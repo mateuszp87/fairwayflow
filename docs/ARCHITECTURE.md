@@ -44,4 +44,3 @@ Those are requirements for a live pilot, not deployed features. See PRODUCT_REQU
 
 ## Queue propagation refinement
 The schedule model gives each hole an entry and exit time for every group. The illustrative 08:20 hold delays the 08:30 group by 10 minutes and the 08:40 group by 4 minutes. A four-minute green-clearance headway is a demo capacity parameter, not a universal course target, safety distance or instruction to hit. Followers approach, wait, and release in playing order; their lost time carries into later holes and finish estimates. Completed groups leave the map. Catch-up guidance requires a sustained five-minute gap, sufficient open space in the model, and no blocked or uncertain observation. Physical safety and the course's rules always govern actual shots.
-
