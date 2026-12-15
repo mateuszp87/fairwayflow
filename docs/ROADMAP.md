@@ -18,4 +18,4 @@ Collect baseline and comparable sessions; measure participation, usable coverage
 
 ## Commercial expansion
 
-Subscription economics and repeatable onboarding first. Consider express sessions only after reliability, capacity, demand and costs are demonstrated. No automatic penalties in initial scope.
+Subscription economics and repeatable onboarding first. Focus on predictable ordinary rounds, voluntary group compatibility and useful pro-shop interventions. Paid express sessions are excluded. No automatic penalties in initial scope.
