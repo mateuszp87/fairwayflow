@@ -1,5 +1,12 @@
 # Architecture
 
+## Connected platform release
+
+The primary home is `index.html`; `round.html` provides golfer, course, logbook and settings views. `session-model.js` owns the pure state machine and local persistence; `session-app.js` renders and maps it. Same-browser tabs synchronize by storage events, with last-write-wins limits. The foreground tracking lab is isolated and retains device observations in memory only. No shared backend, authentication, booking provider API or native background service is deployed. See DATA_CONTRACTS.md and ROADMAP.md.
+
+The following documents the retained earlier prototypes; their routes remain accessible but are not the new connected session.
+
+
 ## Current deployment
 
 A static HTML/CSS/ES-module site is served from `dist/`, with a retained Sites identity in `.openai/hosting.json`. No app server, shared database or private service credentials are deployed. This GitHub repository is a source mirror/review location; pushing here does not automatically publish the Sites deployment.

@@ -164,3 +164,7 @@ Par-weighted illustrative 18-hole targets sum to each course's configured round 
 ## Close zoom and group dots
 
 The main map permits zoom level 20 and transitions from historical aerial tiles to local vector terrain beyond level 16.75. Native photographic resolution remains level 16. Group marker dots retain 44px interaction targets and reveal identity/context on hover, focus or selection. Same-hole player-relative yardages are approximate simulated straight-line distances, suppressed across holes, in spectator mode and for stale locations; they are not a safe-to-hit signal. Organizer submission provenance is documented separately in docs/SUBMISSION_CHECKLIST.md; no portal completion or official fork is implied by a source push.
+
+## Connected platform identity release
+
+The product home now introduces the course-funded golfer companion and course console. Existing media and geographic datasets keep their original attribution. New session forecasts, group positions, reports and staff responses are authored simulation; no economic or field-accuracy result is asserted. Phone/watch artwork remains an interface concept. The foreground location lab uses browser geolocation after consent, retains observations only in memory, and uses OpenStreetMap tiles with visible attribution. It does not upload coordinates or establish background tracking.

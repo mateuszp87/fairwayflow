@@ -1,5 +1,9 @@
 # Product requirements
 
+Current identity and boundaries: see PRODUCT_BRIEF.md. New connected workflow: see DATA_CONTRACTS.md, ROADMAP.md and PILOT_PLAN.md. The following is the retained earlier implementation inventory, including optional blockchain experiments outside primary scope.
+
+
+
 The primary job is to help golfers keep reasonable pace, understand traffic ahead and anticipate finishing time. Staff use a separate operations interface. This matrix distinguishes working demonstration behavior from production requirements.
 
 | ID | Requirement / acceptance criterion | Current status |
