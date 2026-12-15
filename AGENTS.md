@@ -1,6 +1,6 @@
 # Shared project instructions
 
-- Product: Fairway Flow, a course-funded golfer companion and operations console. Blockchain is outside the primary workflow.
+- Product: Fairway Flow, a course-funded golfer companion and operations console. Rewards, wallets and blockchain are removed from product scope.
 - Preserve existing course data, licensed media, attribution and other contributors' work.
 - Work on a feature branch and open a pull request. Do not force-push or overwrite shared changes.
 - Serve `dist/`. New connected workflow: `round.html`, `session-app.js`, `session-model.js`, `platform.css`.

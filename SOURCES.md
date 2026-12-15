@@ -168,3 +168,7 @@ The main map permits zoom level 20 and transitions from historical aerial tiles 
 ## Connected platform identity release
 
 The product home now introduces the course-funded golfer companion and course console. Existing media and geographic datasets keep their original attribution. New session forecasts, group positions, reports and staff responses are authored simulation; no economic or field-accuracy result is asserted. Phone/watch artwork remains an interface concept. The foreground location lab uses browser geolocation after consent, retains observations only in memory, and uses OpenStreetMap tiles with visible attribution. It does not upload coordinates or establish background tracking.
+
+## Product scope update
+
+Removed the rewards feature, associated wallet/contract code, build dependencies and user-facing promotion. Fairway Flow now focuses on course traffic, round forecasts, golfer communication and staff operations. Historical source remains available through Git history.

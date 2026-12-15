@@ -10,6 +10,6 @@ Incident: ID, group, kind (wait/help/incorrect/gap), status (open/acknowledged/r
 
 Observation in production (proposed): server ID, course/session/group ID, observed/received timestamps, source, coordinates, reported accuracy and confidence state. Never substitute an estimated position for an observed one. Coordinate retention/access policy needs partner agreement and server enforcement. No such observation service exists in the demo.
 
-Future APIs (not deployed): session membership; consent lifecycle; observation ingestion; server-generated incident events; staff review; notification delivery; restricted exports. Use server-assigned IDs, role authorization, idempotency and server ordering. Local demo state must not become authoritative staff approval or financial eligibility.
+Future APIs (not deployed): session membership; consent lifecycle; observation ingestion; server-generated incident events; staff review; notification delivery; restricted exports. Use server-assigned IDs, role authorization, idempotency and server ordering. Local demo state must not become authoritative staff approval or financial authorization.
 
 Store: `fairway-flow-connected-v1`; localStorage when available, in-memory fallback on failure. Storage events synchronize browser tabs, not devices. Course selection/reset starts a new local session. Exports label data browser-local-demo. Last write wins between tabs; production requires transactional conflict handling.

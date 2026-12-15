@@ -14,7 +14,7 @@ Course job: review actionable observations, coordinate an appropriate response a
 
 Course subscription hypothesis; golfer access included. One participating phone per group is a hypothesis requiring device and coverage validation. Anonymous session-limited group visibility; no automated penalties. Forecast ranges reflect uncertainty. Staff review consequential instructions. Waiting and stale data must never be treated as proof of fault.
 
-Keep all four geographic previews. Native watch app, booking integrations, background location and shared authenticated sessions are pending. Express sessions and course-funded rewards require separate operational/economic validation. A preference for faster play cannot create capacity or justify unsafe play-throughs.
+Keep all four geographic previews. Native watch app, booking integrations, background location and shared authenticated sessions are pending. Express sessions require separate operational/economic validation. A preference for faster play cannot create capacity or justify unsafe play-throughs.
 
 ## Demo journey
 

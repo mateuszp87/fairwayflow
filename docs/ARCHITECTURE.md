@@ -16,7 +16,6 @@ A static HTML/CSS/ES-module site is served from `dist/`, with a retained Sites i
 - `play-model.js` / `traffic-model.js` / `group-context.js`: chronological tee-time groups, per-hole targets, scripted delay timing, context and straight-line distance.
 - `operations.js` / `operations.html`: independent course staff simulation. It uses the same model but not the same live session.
 - `course-map.js`: optional device geolocation overlay, accuracy circle and status; no upload path.
-- `wallet.js`: injected wallet discovery, account connection, Monad Testnet network setup and balance reads. The separate rewards page has explicit testnet transaction paths; see MONAD_REWARDS.md.
 - `preview.*`, `course-preview.html`, media and older dashboard modules: separate course previews and retained product experiments. They are not the live location service.
 
 ### Map behavior
@@ -31,7 +30,7 @@ The 08:20 demonstration group begins 10 minutes before the player's 08:30 tee ti
 
 ### Storage and privacy
 
-Hole targets, quiet mode and staff observations may be browser-local. Groups and locations are simulated. Optional real device coordinates remain in browser memory; no shared history, server retention process or remote push is implemented. Production authorization must not rely on local storage, a public code or wallet connection.
+Hole targets, quiet mode and staff observations may be browser-local. Groups and locations are simulated. Optional real device coordinates remain in browser memory; no shared history, server retention process or remote push is implemented. Production authorization must not rely on local storage, a public code.
 
 ## Proposed production services
 
@@ -40,12 +39,9 @@ Hole targets, quiet mode and staff observations may be browser-local. Groups and
 - Location observations with timestamp/accuracy, stale detection, safe rate limiting and retention deletion.
 - Calibrated map matching and per-hole target versions; uncertain classification when evidence is weak.
 - Pace events, finish estimate uncertainty, golfer-first notifications and verified staff interventions.
-- Optional reward eligibility/attestation service, course funding and reviewed Monad claim contract. Keep precise locations and personal data off-chain.
 
 Those are requirements for a live pilot, not deployed features. See PRODUCT_REQUIREMENTS.md for acceptance criteria.
 
 ## Queue propagation refinement
 The schedule model gives each hole an entry and exit time for every group. The illustrative 08:20 hold delays the 08:30 group by 10 minutes and the 08:40 group by 4 minutes. A four-minute green-clearance headway is a demo capacity parameter, not a universal course target, safety distance or instruction to hit. Followers approach, wait, and release in playing order; their lost time carries into later holes and finish estimates. Completed groups leave the map. Catch-up guidance requires a sustained five-minute gap, sufficient open space in the model, and no blocked or uncertain observation. Physical safety and the course's rules always govern actual shots.
 
-## Testnet reward implementation
-The compiled DemoPaceRewards contract, ABI client and rewards page support user-confirmed deployment, owner approval, one claim per wallet/round and points reads. Runtime bytecode is checked before using an entered contract address. No predeployed address is configured and the assistant has not performed a Monad transaction. This is a non-cash points demonstration, not production reward funding or independently verified pace eligibility.
