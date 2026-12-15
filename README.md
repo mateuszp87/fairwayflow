@@ -18,7 +18,6 @@ Live site: https://fairway-flow-monad.ripethyme64.chatgpt.site
 
 The companion and console share a browser-local session and synchronize through storage events between tabs of the same browser. They do **not** synchronize across people or devices. Scenario controls model traffic, a gap, or stale tracking; they do not infer real golfer behavior. Forecasts are illustrative, not validated guarantees. No real staff member receives a report. No payments, automatic penalties or course benefits are issued by the connected demo.
 
-The primary product no longer requires blockchain. Existing rewards contracts and experiments are retained under their original paths for source history; they are outside the new primary workflow.
 
 ## Run and verify
 
@@ -36,13 +35,13 @@ npm test
 npm run check
 ```
 
-The retained Solidity experiment has compiler/local-chain development dependencies. They are not required to serve the website. Never commit secrets or real golfer data.
+Never commit secrets or real golfer data.
 
 ## Production status
 
 Implemented: the connected browser demo, maps/media, local state transitions, settings/import validation, suppression of inappropriate nudges, log export and a foreground location lab.
 
-Not implemented: authenticated course accounts, a shared location/event backend, course-issued secure membership, provider booking integration, remote staff dispatch, reliable native background tracking, actual watch app, calibrated forecasts, paid express commitments or real reward eligibility. A public demo code is not authentication.
+Not implemented: authenticated course accounts, a shared location/event backend, course-issued secure membership, provider booking integration, remote staff dispatch, reliable native background tracking, actual watch app, calibrated forecasts, paid express commitments. A public demo code is not authentication.
 
 See [product brief](docs/PRODUCT_BRIEF.md), [data contracts](docs/DATA_CONTRACTS.md), [architecture](docs/ARCHITECTURE.md), [delivery roadmap](docs/ROADMAP.md), [pilot plan](docs/PILOT_PLAN.md) and [contribution instructions](CONTRIBUTING.md). Media and map attribution remain in SOURCES.md.
 

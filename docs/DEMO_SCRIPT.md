@@ -1,18 +1,12 @@
-# Judge demo script
+# Connected demo walkthrough
 
-1. Open the demo on a phone. Explain: “Fairway Flow is golf traffic guidance: understand the group ahead, keep reasonable pace, and help staff find bottlenecks.”
-2. Choose one of four courses. Watch without joining, then join the 08:30 demo group with FLOW0830. State that all other group positions are simulated.
-3. Pan/zoom and tap a dot. Show tee time, hole, phase and pace. Return to your group. Show whole-course view to look ahead.
-4. Choose Round settings → Show hole 5 delay. Tap View affected hole. Explain target, elapsed time and grace. Explicitly call the recovery-shot reason a scripted course note, not a GPS finding.
-5. Choose **Show the queue behind it** to see the 08:30 and 08:40 groups waiting, then let play resume in order. Show that the reference group is not blamed for waiting. Demonstrate same-hole yardage when available; don't manufacture a number when groups are on different holes.
-6. Open operations.html. Inspect the delayed group, edit a hole target, and save a local observation. Explain that staff sessions and observations are not yet shared.
-7. If asked about Monad, open dashboard.html?view=rewards. Wallet connection and balance reading are implemented; claims, tokens, credits and funded rewards are not.
-8. Close with the pilot plan: course-validated targets, consented shared GPS, measured reliability and calibrated pace guidance.
+1. Open the product home and explain the golfer companion and course console. Group traffic and forecasts are simulated.
+2. Open round.html?view=golfer, join with FLOW0830 and accept the demo terms.
+3. Report waiting ahead. Switch to the course console and acknowledge the report.
+4. Return to the companion and inspect the course response.
+5. Resolve the incident in the console, then inspect/export the logbook.
+6. Try gap and stale scenarios. Waiting and stale context suppress catch-up nudges.
+7. Review local targets/import in settings. End the demo round.
+8. Optionally open tracking-lab.html for an explicit-consent foreground device test. Coordinates stay in page memory.
 
-## Before presenting
-
-- Verify the live URL can be opened by a judge outside the editing account. Current Sites permissions must be checked; don't assume a production URL is publicly accessible.
-- Test on real phones and the presentation network. Do not rely only on DOM tests.
-- Keep a local static copy available. Native map libraries and course geometry are local; external aerial tiles still need connectivity.
-- Aerial zoom beyond source detail switches to vector geometry. Explain that a licensed high-resolution source remains future work.
-- Portal entry, team confirmation, any requested video/screenshots and event-specific eligibility are not replaced by this script.
+Demo state synchronizes same-browser tabs only. Shared backend, authentication, booking integration, real staff delivery and reliable background tracking require pilot work. Do not present the demo as a live course service.

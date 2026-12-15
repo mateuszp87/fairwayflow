@@ -2,7 +2,6 @@
 
 # Fairway Flow
 
-The current front page is **Bandon Dunes**, using a CoursePreview-style split hole map / scroll flyover, six tee sets, pointer yardages, hole selection, scorecard, handicap chart, map and course tabs. Open `/?hole=3` to start at the requested reference hole. Fairway Flow product tools and MetaMask rewards are at `/dashboard.html?view=rewards`. The earlier Pinehurst work is retained in source/history.
 
 A golf course traffic and pace-of-play prototype for Monad Good.
 
@@ -25,7 +24,6 @@ Open http://localhost:8000. Use `npm test` for ETA tests and `npm run check` for
 - Group detail views with current-hole targets, upcoming hole arrival estimates, and round finish ETAs.
 - Five-minute simulation steps, local marshal check-in notes, player group selection and manual demo hole check-out.
 - Browser-local persistence and reset. No data is shared between devices yet.
-- Monad rewards integration preview, clearly marked as not connected.
 
 Pinehurst No. 2 course facts and hole previews are sourced in SOURCES.md. Weather, staff profiles, groups, positions, and tee times are sample data. Simulation starts at 11:30; it is not a live clock. The map is schematic, not GPS.
 
@@ -39,9 +37,7 @@ Pinehurst No. 2 course facts and hole previews are sourced in SOURCES.md. Weathe
 2. A shared backend for tee sheets, groups, hole check-ins and staff audit events.
 3. Consented GPS tracking or QR check-ins, retention controls and offline handling.
 4. ETA calibration against real course rounds and bottleneck measurements.
-5. Monad testnet: course attestation service and a reviewed badge contract (MetaMask connection is implemented). Keep location and personal data off-chain. Prevent replay and duplicate claims; do not reward unverified phone check-ins.
 
-The current app sends no messages, requests no GPS permissions and performs no blockchain transactions. Never commit private keys or service credentials.
 
 ## Pinehurst No. 2 immersive flight
 
@@ -65,15 +61,8 @@ The approved Fairway Flow logo is the three-golfer fairway-F design. Both the da
 
 ## How it works
 
-Use the How it works navigation link from the flight or sidebar, or continue below the course walkthrough for an introduction. The separate guide explains the product’s purpose, the golfer and course-team experience, a four-step interactive walkthrough, and the distinction between the current simulation and planned shared tracking/Monad features. Each step links to the matching app view.
+Use the How it works navigation link from the flight or sidebar, or continue below the course walkthrough for an introduction. The separate guide explains the product’s purpose, the golfer and course-team experience, a four-step interactive walkthrough, and the distinction between the current simulation and planned shared tracking features. Each step links to the matching app view.
 
-## MetaMask / Monad Testnet
-
-Open `/?view=rewards` and click **Connect MetaMask + Monad Testnet** in a browser with MetaMask installed, or use MetaMask’s mobile browser. Approve the account connection and network addition/switch in the wallet. The app uses injected EIP-1193 providers and EIP-6963 discovery, verifies chain ID 10143 (`0x279f`), and reads the public account and MON balance. It handles account/network changes, rejected or pending requests, balance refresh and disconnect/revocation.
-
-Only account access, network management and read operations are used. No signing, asset approvals, transfers, contract deployment or badge minting is implemented. Wallet addresses are kept in session memory, not stored in browser persistence. Wallet connection is not a verified login. Badges still need a contract and course attestation backend.
-
-Official configuration: https://docs.monad.xyz/developer-essentials/testnet and https://docs.monad.xyz/guides/add-monad-to-wallet/testnet . RPC: https://testnet-rpc.monad.xyz ; explorer: https://testnet.monadvision.com ; faucet: https://faucet.monad.xyz . Public endpoints may be rate limited. Provider tests use mocks; actual MetaMask approval and end-to-end network access must be completed in the user’s browser.
 
 ## Yardage and ball-flight preview
 
@@ -81,7 +70,7 @@ In the course view, open **Yardage & ball flight**. Choose U.S. Open, Blue or Wh
 
 The carry/remaining arithmetic uses the selected tee’s hole length. Yardage marker placement and shot geometry over the footage are illustrative screen projections, not measured terrain, real shot tracking, hazard carries or advice for choosing a club. Source: Pinehurst’s official scorecard at https://www.pinehurst.com/golf/courses/no-2/ . UX reference: https://coursepreview.golf/bandondunes/?hole=3 ; no reference source code, graphics or footage were reused.
 
-Direct links support `?view=journey&hole=3`, plus overview, groups, player, rewards and about views. In-app navigation works with browser Back. Unit and control-handler tests cover tee changes, carry updates, layer toggles and replay; actual browser click-through remains unverified because the managed desktop JavaScript tool is unavailable.
+Direct links support `?view=journey&hole=3`, plus overview, groups, player and about views. In-app navigation works with browser Back. Unit and control-handler tests cover tee changes, carry updates, layer toggles and replay; actual browser click-through remains unverified because the managed desktop JavaScript tool is unavailable.
 
 ## Current traffic demo
 

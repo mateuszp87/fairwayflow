@@ -1,6 +1,5 @@
 # Product requirements
 
-Current identity and boundaries: see PRODUCT_BRIEF.md. New connected workflow: see DATA_CONTRACTS.md, ROADMAP.md and PILOT_PLAN.md. The following is the retained earlier implementation inventory, including optional blockchain experiments outside primary scope.
 
 
 
@@ -19,7 +18,7 @@ The primary job is to help golfers keep reasonable pace, understand traffic ahea
 | PACE-03 | Scripted 08:20 group holds on hole 5; over-target alert follows a 3-minute grace period | Demo implemented; targets/grace require course validation |
 | PACE-04 | Tapping a delay opens affected hole and shows target, elapsed time, overrun, evidence and attributed reason | Demo implemented; live reasons require golfer/staff confirmation |
 | PACE-05 | Alerts do not move a browsing user's camera without an explicit action | Demo implemented |
-| PACE-06 | Waiting behind traffic does not create a catch-up warning or reward penalty | Demo implemented; production eligibility engine not built |
+| PACE-06 | Waiting behind traffic does not create a catch-up warning | Demo implemented; production traffic validation required |
 | PACE-08 | A hold queues following groups, releases in order, carries elapsed delay forward and ends the round at modeled completion | Demo implemented; capacity assumptions require course validation |
 | PACE-09 | Catch-up nudges require a sustained gap and must be suppressed for waiting or uncertain positions | Demo implemented; not a safe-to-hit signal |
 | PACE-07 | Finish estimate reflects modeled delay rather than adding every upstream delay indiscriminately | Demo heuristic; not a validated prediction |
@@ -29,9 +28,6 @@ The primary job is to help golfers keep reasonable pace, understand traffic ahea
 | LOC-02 | Background collection and reliable remote push on supported mobile devices | Not implemented; native platform work and field testing required |
 | PRIV-01 | Anonymous group display by default; staff access scoped to course and active round | Demo anonymous labels; production identity/authorization pending |
 | PRIV-02 | Retain raw location history no longer than the agreed one-week policy; retain aggregated pace data separately | Proposed policy; no shared location history currently collected |
-| CHAIN-01 | Optional MetaMask connection to Monad Testnet and public balance read | Implemented, mocked tests; actual user wallet verification needed |
-| CHAIN-02 | Owner approval and one-time claim of non-cash demo points on testnet | Contract/client implemented and local-bytecode tested; actual Monad deployment and user wallet confirmations pending |
-| CHAIN-03 | Independently verified pace eligibility and funded real course benefits | Not implemented; requires staff identity, reviewed attestation and redemption/funding |
 
 ## Production release gates
 
@@ -41,11 +37,9 @@ The primary job is to help golfers keep reasonable pace, understand traffic ahea
 4. Measure background reliability and battery use on actual iOS/Android devices over full rounds. Battery consumption goals are unverified, not guarantees.
 5. Test the main phone tasks outdoors, one-handed, with novice users, reduced motion, keyboard/screen-reader access, weak connectivity and denied GPS.
 6. Verify map/media licensing, attribution, provider limits and imagery coverage. Vector zoom cannot invent photographic resolution or survey accuracy.
-7. Review reward economics, course funding, attestation security, privacy and contract behavior before any live claims.
 
 ## Product pushback
 
 - Keep playing order ahead of distance. Adjacent holes can be close in space and far apart in round progress.
 - Over a target is a signal to investigate, not proof of blame. Ball searches, medical issues, course maintenance, weather and upstream waiting require context.
 - Keep alerts quiet and actionable. Prefer a gentle golfer-first nudge, then a verified staff workflow for persistent issues.
-- Keep wallets out of the core golfer round. Course traffic must remain useful without one.

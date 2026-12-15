@@ -17,7 +17,3 @@ body[data-map-mode=geo] .map-help{display:block;top:145px;max-width:310px;backgr
 
 /* Keep all markers as dots until the visitor deliberately inspects one. */
 #atlas .group-pin.selected .group-hover{display:none!important}body[data-detail=group] #atlas .group-pin.selected .group-hover,#atlas .traffic-marker:focus .group-hover{display:block!important}@media(hover:hover){#atlas .traffic-marker:hover .group-hover{display:block!important}}.play-safety{font-size:12px!important;line-height:1.6!important;color:#765d31!important;background:#faf3df;border-radius:10px;padding:12px}body:not(.sheet-open) .play-safety{display:none}
-
-.reward-entry{display:block;padding:15px;margin:20px 0;border:1px solid #b8cbb1;border-radius:12px;background:#eaf1e2;color:#244e32;font-size:14px;font-weight:650;text-decoration:none;text-align:center}
-
-.reward-finish{display:block;text-align:center;text-decoration:none;margin:18px 0;color:white!important}
