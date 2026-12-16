@@ -37,6 +37,8 @@ export function readCard(holes, tees, n) {
 export function withCard(map, card, from = {}) {
   const n = map.holes.length, long = map.holes.map(h => lengthOf(h.path) * YARDS), all = sum(long), full = card.tees.filter(t => t.yards), shape = full.length ? full.sort((a, b) => b.total - a.total)[0].yards : long, whole = sum(shape);
   const tees = card.tees.map(t => (t.yards ? t : t.total > all * 0.5 && t.total < all * 1.2 ? { ...t, yards: shape.map(y => Math.round((y * t.total) / whole)), about: true } : null)).filter(Boolean).sort((a, b) => sum(b.yards) - sum(a.yards));
+  // Longer tees cannot rate easier than much shorter ones. Where the list says so, show no rating instead of a wrong one.
+  for (const who of ['men', 'women']) for (const t of tees) if (t[who] && tees.some(x => x !== t && x[who] && sum(t.yards) - sum(x.yards) > 150 && x[who][0] > t[who][0] + 0.5 && tees.filter(y => y[who] && y !== x && sum(y.yards) < sum(t.yards) && y[who][0] > t[who][0]).length > 0)) delete t[who];
   const seen = new Set(), keep = tees.filter(t => { const k = t.name.toLowerCase().replace(/[^a-z0-9]/g, ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8); if (!keep.length) return map;
   return { ...map, holes: map.holes.map((h, i) => ({ ...h, par: card.holes[i]?.par || h.par, ...(card.holes[i]?.hcp ? { hcp: card.holes[i].hcp } : {}) })), tees: keep.map(({ name, color, yards, men, women, about }) => ({ name, ...(color ? { color } : {}), yards: yards.slice(0, n), ...(men ? { men } : {}), ...(women ? { women } : {}), ...(about ? { about } : {}) })), card: { by: CARD_BY, ...from } };
 }

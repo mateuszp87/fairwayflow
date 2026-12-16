@@ -15,6 +15,10 @@ test('the right card is used: its tees, yards, handicaps and ratings', () => {
   assert.equal(m.tees[0].name, 'Blue'); assert.deepEqual(m.tees.map(t => t.name).sort(), ['Blue', 'Gold', 'Red']); assert.deepEqual(m.tees[0].men, [71.2, 124]); assert.equal(m.tees[0].yards[4], long[4] - 8); assert.equal(m.holes[1].hcp, 8);
   const gold = m.tees.find(t => t.name === 'Gold'); assert.ok(gold.about, 'a tee with only a total says its yards are worked out'); assert.ok(Math.abs(gold.yards.reduce((a, b) => a + b, 0) - 5200) < 18);
 });
+test('a rating that cannot be right is left out', () => {
+  const list = [['Navy', 7000, 74.7], ['Blue', 6600, 65.3], ['Sand', 6200, 71.7], ['White', 5800, 69.5]].map(([name, total, r]) => ({ name, total, yards: long.map(y => Math.round((y * total) / long.reduce((a, b) => a + b, 0))), men: [r, 120] }));
+  assert.deepEqual(withCard(map, { holes: map.holes.map(h => ({ par: h.par })), tees: list }).tees.map(t => !!t.men), [true, false, true, true]);
+});
 test('a card from another course with the same name is turned away', () => {
   const other = [4, 3, 5, 4, 3, 4, 4, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4], yards = [400, 193, 492, 371, 163, 361, 348, 486, 333, 364, 146, 395, 473, 339, 153, 342, 495, 413];
   assert.equal(fits(map, readCard(rows(i => ({ blue: yards[i] }), i => other[i]), { tees }, 18), true), 0);
