@@ -1,14 +1,22 @@
 // What course staff see. `api` is the live server, or the in-page demo.
-import { html, useState, useEffect } from './vendor/preact.js';
-import { useLive, useToast, CourseMap, HoleLine, Sheet, HolePicker, STATUS, tone, clockText, duration, minutes, Root } from './ui.mjs';
+import { html, useState, useEffect, useRef } from './vendor/preact.js';
+import { useLive, useToast, CourseMap, HoleLine, Sheet, HolePicker, STATUS, tone, clockText, duration, minutes, Root, saved } from './ui.mjs';
 
 const TABS = [['now', 'Now'], ['spot', 'Spotter'], ['grounds', 'Grounds crew'], ['food', 'Food orders'], ['sheet', 'Tee sheet'], ['learned', 'What we learned'], ['settings', 'Settings']];
 
-const KIND = { slow: 'bad', report: 'bad', jam: 'wait', hold: 'wait', unseen: 'unsure', late: 'unsure' };
+const ALERTS = 'ff-staff-alerts';
+const KIND = { closing: 'wait', slow: 'bad', report: 'bad', jam: 'wait', hold: 'wait', unseen: 'unsure', late: 'unsure' };
 
 // `only` locks it to one screen, which the public site uses to show real screens.
 export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, only }) {
   const [view, linked] = useLive(api), [say, toast] = useToast(), [chosen, setTab] = useState('now'), [group, setGroup] = useState(null), [write, setWrite] = useState(null), tab = only || chosen;
+  // Pop up on this computer when something new needs doing. Only while this page is open.
+  const known = useRef(null);
+  useEffect(() => {
+    if (!view || only || globalThis.FF_PREVIEW) return;
+    const before = known.current; known.current = new Set(view.todo.map(x => x.key));
+    if (before && saved.get(ALERTS) === 'on' && globalThis.Notification?.permission === 'granted') for (const x of view.todo) if (!before.has(x.key)) try { new Notification(x.title, { body: x.why, tag: x.key }); } catch { /* some phones only allow this from an installed app */ }
+  }, [view]);
   if (!view) return html`<${Root()} class="manage"><p class="loading">Opening the course…</p></${Root()}>`;
   const t = ms => (ms ? clockText(ms, view.tz) : '');
   const act = async (action, body, done) => { try { await api.post(`staff/${action}`, { name, ...body }); if (done) say(done); return true; } catch (e) { say(e.message, true); return false; } };
@@ -41,6 +49,7 @@ function buttons(x, { act, setWrite, setGroup }) {
   const msg = cls => html`<button class=${cls} onClick=${() => setWrite({ to: x.group, text: x.text || '', todo: x.key })}>Message them</button>`;
   if (x.kind === 'slow') return html`${msg('main')}${done('Went to see them', 'I went to see them')}`;
   if (x.kind === 'unseen') return html`<button class="main" onClick=${() => setGroup(x.group)}>Set their hole</button>${msg('quiet')}`;
+  if (x.kind === 'closing') return html`${msg('main')}${done('Took care of it')}`;
   if (x.kind === 'late') return html`<button class="main" onClick=${() => act('move', { group: x.group, hole: 1 }, 'Started them on hole 1.')}>They teed off</button><button class="quiet" onClick=${() => act('remove', { group: x.group }, 'Taken off the sheet.')}>No-show</button>`;
   if (x.kind === 'hold') return html`<button class="main" onClick=${async () => { if (await act('hold', { group: x.group, minutes: x.minutes }, `Moved back ${x.minutes} minutes.`)) act('handle', { key: x.key, did: `Held ${x.minutes} minutes` }); }}>Hold ${x.minutes} minutes</button>${done('Let them go on time', 'Send them anyway')}`;
   return html`${done('Took care of it', 'Took care of it', 'main')}${x.group ? msg('quiet') : ''}`;
@@ -92,7 +101,7 @@ function Learned({ view, t }) {
       <p>${l.finished ? `${l.finished} group${l.finished === 1 ? ' has' : 's have'} finished, averaging ${duration(l.averageRound)} against a target of ${duration(l.target)}.` : `No group has finished yet. The target is ${duration(l.target)}.`}</p>
       <h3>Minutes lost to waiting, by hole</h3><ol class="bars">${l.holes.map(h => html`<li key=${h.hole} class=${h.wait === most && h.wait >= 10 ? 'top' : ''}><em>${h.wait || ''}</em><i style=${`height:${(h.wait / most) * 100}%`}></i><b>${h.hole}</b></li>`)}</ol></section>
     <div class="cols"><section class="todo" aria-label="What to change"><header><h2>${l.advice.length ? 'What to change' : 'Nothing to change yet'}</h2>${!l.advice.length && html`<p>Suggestions appear once enough groups have played through.</p>`}</header><ul>${l.advice.map(a => html`<li key=${a.title} class="plainitem"><h3>${a.title}</h3><p>${a.why}</p></li>`)}</ul></section>
-      <section class="log"><h2>What staff did</h2>${log.length ? html`<ul>${log.map(e => html`<li key=${e.id}><time>${t(e.at)}</time><div><b>${e.did}</b><p>${e.title}. ${e.by}.</p>${e.before !== null && html`<p class="result">${e.after === null ? `Gap was ${minutes(e.before)}. Checking again 20 minutes after.` : e.after < e.before - 2 ? `The gap closed, from ${e.before} to ${Math.max(0, e.after)} minutes.` : `The gap did not close. It went from ${e.before} to ${e.after} minutes.`}</p>`}</div></li>`)}</ul>` : html`<p>Actions you take on the to-do list are logged here, with whether they helped.</p>`}</section></div>`;
+      <section class="log">${l.said.count > 0 && html`<div class="said"><h2>Golfers rated today ${l.said.enjoy} out of 5</h2><p>${l.said.count} group${l.said.count === 1 ? '' : 's'} answered. ${l.said.rushed ? `${l.said.rushed} felt rushed.` : 'Nobody felt rushed.'}</p>${l.said.notes.length > 0 && html`<ul>${l.said.notes.map(n => html`<li><div>${n}</div></li>`)}</ul>`}</div>`}<h2>What staff did</h2>${log.length ? html`<ul>${log.map(e => html`<li key=${e.id}><time>${t(e.at)}</time><div><b>${e.did}</b><p>${e.title}. ${e.by}.</p>${e.before !== null && html`<p class="result">${e.after === null ? `Gap was ${minutes(e.before)}. Checking again 20 minutes after.` : e.after < e.before - 2 ? `The gap closed, from ${e.before} to ${Math.max(0, e.after)} minutes.` : `The gap did not close. It went from ${e.before} to ${e.after} minutes.`}</p>`}</div></li>`)}</ul>` : html`<p>Actions you take on the to-do list are logged here, with whether they helped.</p>`}</section></div>`;
 }
 
 // For a starter, ranger or anyone standing at a tee. One tap per group, so the course is covered even if golfers leave their phones in the bag.
@@ -117,9 +126,12 @@ function Food({ view, t, act }) {
     <ul class="orders">${view.orders.map(o => { const left = Math.round((o.due - view.now) / 60_000); return html`<li key=${o.id} class=${o.state}><div><h3>${o.items.map(i => `${i.n} ${i.name}`).join(', ')}</h3><p>${t(o.tee)} group, ${o.after === 9 ? 'at the turn' : 'at the finish'}${o.hole ? `, now on hole ${o.hole}` : ''}</p></div><p class="due"><b>${left <= 1 ? 'Here now' : `${left} min`}</b><span>${t(o.due)}</span></p><button class=${o.state === 'new' ? 'main' : 'quiet'} onClick=${() => act('orderstate', { id: o.id, state: o.state === 'new' ? 'ready' : 'done' }, o.state === 'new' ? 'The group can see it is ready.' : 'Done.')}>${o.state === 'new' ? 'Ready' : 'Picked up'}</button></li>`; })}</ul></section>`;
 }
 
-function Settings({ view, act, t }) {
+function Settings({ view, act, t, say }) {
   const { food, perk } = view.settings, [menu, setMenu] = useState(food.menu.join('\n')), [foodOn, setFood] = useState(food.on), [perkOn, setPerk] = useState(perk.on), [gift, setGift] = useState(perk.text), [limit, setLimit] = useState(perk.minutes || view.learned.target);
-  return html`<section class="pad two"><form onSubmit=${e => { e.preventDefault(); act('food', { on: foodOn, menu: menu.split('\n') }, 'Food settings saved.'); }}><h2>Food orders</h2><label class="switch"><input type="checkbox" checked=${foodOn} onChange=${e => setFood(e.target.checked)}/><span><b>Let golfers order for the turn and the finish</b>They pay at the counter.</span></label><label for="menu">Menu, one item per line</label><textarea id="menu" rows="7" value=${menu} onInput=${e => setMenu(e.target.value)}></textarea><button class="main">Save food settings</button></form>
+  const rules = view.settings, hhmm = m => (m === null ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`), [flagAfter, setFlag] = useState(rules.flagAfter), [closes, setCloses] = useState(hhmm(rules.closes)), [alerts, setAlerts] = useState(saved.get(ALERTS) === 'on');
+  const ring = async want => { if (want && (!globalThis.Notification || (await Notification.requestPermission()) !== 'granted')) { say('This browser did not allow alerts.', true); return setAlerts(false); } saved.set(ALERTS, want ? 'on' : null); setAlerts(want); };
+  return html`<section class="pad two"><form onSubmit=${e => { e.preventDefault(); const [h, m] = closes.split(':').map(Number); act('rules', { flagAfter: +flagAfter, closes: closes ? h * 60 + m : null }, 'Alert settings saved.'); }}><h2>When to tell staff</h2><label for="flag">Tell us when a group's own delay reaches, in minutes</label><input id="flag" type="number" inputmode="numeric" min="8" max="30" value=${flagAfter} onInput=${e => setFlag(e.target.value)}/><p class="hint">Time spent waiting on others is not part of this.</p><label for="closes">Course closes at (optional)</label><input id="closes" type="time" value=${closes} onInput=${e => setCloses(e.target.value)}/><p class="hint">You will hear early about groups that may not finish.</p><button class="main">Save alert settings</button>${!globalThis.FF_PREVIEW && html`<label class="switch"><input type="checkbox" checked=${alerts} onChange=${e => ring(e.target.checked)}/><span><b>Pop up on this computer</b>When something new needs doing, while this page is open.</span></label>`}</form>
+    <form onSubmit=${e => { e.preventDefault(); act('food', { on: foodOn, menu: menu.split('\n') }, 'Food settings saved.'); }}><h2>Food orders</h2><label class="switch"><input type="checkbox" checked=${foodOn} onChange=${e => setFood(e.target.checked)}/><span><b>Let golfers order for the turn and the finish</b>They pay at the counter.</span></label><label for="menu">Menu, one item per line</label><textarea id="menu" rows="7" value=${menu} onInput=${e => setMenu(e.target.value)}></textarea><button class="main">Save food settings</button></form>
     <form onSubmit=${e => { e.preventDefault(); act('perk', { on: perkOn, text: gift, minutes: +limit }, 'Good pace settings saved.'); }}><h2>Thank good pace</h2><label class="switch"><input type="checkbox" checked=${perkOn} onChange=${e => setPerk(e.target.checked)}/><span><b>Offer something for a good-paced round</b>Time spent waiting on others never counts against a group.</span></label><label for="gift">What they get</label><input id="gift" value=${gift} maxlength="60" onInput=${e => setGift(e.target.value)}/><label for="limit">Finish within, in minutes of golf</label><input id="limit" type="number" inputmode="numeric" value=${limit} onInput=${e => setLimit(e.target.value)}/><button class="main">Save good pace settings</button>
       ${view.perks.length > 0 && html`<div><h3>Earned today</h3><ul class="plainlist">${view.perks.map(p => html`<li key=${p.id}><span>${t(p.tee)} group, code <b>${p.code}</b></span>${p.used ? 'Picked up' : html`<button type="button" class="plain" onClick=${() => act('redeem', { group: p.id }, 'Marked as picked up.')}>Mark picked up</button>`}</li>`)}</ul></div>`}</form></section>`;
 }

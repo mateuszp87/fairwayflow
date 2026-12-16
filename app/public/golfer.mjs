@@ -35,13 +35,14 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
     <section class="round">
       ${!linked && html`<p class="offline" role="status">No signal. Showing the last update from ${t(view.now)}.</p>`}
       ${view.messages?.map(m => html`<div class="note" key=${m.id} role="status"><p><b>From the course</b>${m.text}</p><button onClick=${() => act('seen', { id: m.id })}>Got it</button></div>`)}
-      ${me ? html`<${Round} me=${me} view=${view} map=${map} t=${t} next=${next} busy=${busy} checkIn=${checkIn} setOpen=${setOpen} gps=${gps} setGps=${setGps} canLocate=${canLocate} shown=${shown} setFocus=${setFocus}/>`
+      ${me ? html`<${Round} act=${act} me=${me} view=${view} map=${map} t=${t} next=${next} busy=${busy} checkIn=${checkIn} setOpen=${setOpen} gps=${gps} setGps=${setGps} canLocate=${canLocate} shown=${shown} setFocus=${setFocus}/>`
         : html`<${Watching} view=${view} t=${t} map=${map} dayKey=${dayKey} focus=${shown} setFocus=${setFocus} join=${key => { setDayKey(key); setOpen('join'); }}/>`}
     </section>
     ${open === 'join' && html`<${Join} api=${api} dayKey=${dayKey} t=${t} onClose=${() => setOpen(null)} onWrong=${() => setDayKey(null)} onJoined=${() => { setOpen(null); setFocus('auto'); setAgain(n => n + 1); say('You are in. Check in at each tee.'); }}/>`}
     ${open === 'hole' && html`<${Sheet} title="Which tee are you on?" onClose=${() => setOpen(null)}><p>This fixes your finish time and the wait for groups behind you.</p><${HolePicker} from=${next} onPick=${h => checkIn(h)}/></${Sheet}>`}
     ${open === 'tell' && html`<${Sheet} title="Tell the course" onClose=${() => setOpen(null)}><p>Only staff see this, with your hole number. Other golfers do not. For an emergency, call 911 first.</p><div class="choices">${REPORTS.map(([k, label]) => html`<button key=${k} onClick=${async () => { if (await act('report', { kind: k, hole: me.hole }, 'Sent to the course.')) setOpen(null); }}>${label}</button>`)}</div></${Sheet}>`}
     ${open === 'food' && view.food && html`<${Food} food=${view.food} onClose=${() => setOpen(null)} send=${async items => { if (await act('order', { items, after: view.food.after }, 'Order sent to the kitchen.')) setOpen(null); }}/>`}
+    ${open === 'by' && html`<${By} by=${me.by} t=${t} onClose=${() => setOpen(null)} save=${async m => { if (await act('finishby', { minutes: m }, m === null ? 'Cleared.' : 'Set. Only you see this.')) setOpen(null); }}/>`}
     ${open === 'leave' && html`<${Sheet} title="Leave this round?" onClose=${() => setOpen(null)}><p>Your group stays on the course map. You can join again with today's code.</p><button class="main" onClick=${async () => { if (await act('leave')) { setOpen(null); setFocus('auto'); setAgain(n => n + 1); } }}>Leave round</button></${Sheet}>`}
     ${toast}</${Root()}>`;
 }
@@ -75,15 +76,16 @@ function Look({ look, map }) {
     <p>${out ? `About ${out} yards out, ${look.age < 60 ? 'seen just now' : `seen ${minutes(Math.round(look.age / 60))} ago`}. ` : look.zone && !look.measured ? 'Estimated from check-ins. ' : ''}Always look before you hit.</p></div>`;
 }
 
-function Round({ me, view, map, t, next, busy, checkIn, setOpen, gps, setGps, canLocate, shown, setFocus }) {
+function Round({ act, me, view, map, t, next, busy, checkIn, setOpen, gps, setGps, canLocate, shown, setFocus }) {
   const { food, perk } = view;
   if (me.finished) return html`<div class="done"><h2>Round done in ${duration(me.elapsed)}</h2>
     <p>${me.waited >= 5 ? `You spent about ${minutes(me.waited)} waiting on groups ahead. Without that, it was ${duration(me.elapsed - me.waited)} of golf.` : 'Hardly any waiting today.'} The course target is ${duration(me.target)}.</p>
     ${perk?.earned && html`<div class="perk"><b>Good pace. You earned ${perk.text}.</b><p>${perk.used ? 'Already picked up. Enjoy.' : html`Show this code in the pro shop: <strong>${perk.code}</strong>`}</p></div>`}
+    ${me.rated ? html`<p>Thanks for telling the course how it went.</p>` : html`<${Rate} act=${act}/>`}
     <button class="quiet" onClick=${() => setOpen('leave')}>Leave round</button></div>`;
   const [title, text] = headline(me, view, t), [lo, hi] = me.finish, sent = food?.order?.after === food?.after ? food.order : null;
   return html`<${Distance} me=${me} map=${map} gps=${gps} pins=${view.pins}/>
-    <p class="finish"><span>You should finish</span><b>${t(lo)} to ${t(hi)}</b></p>
+    <div class="finish"><p><span>You should finish</span><b>${t(lo)} to ${t(hi)}</b></p>${me.started && html`<button class=${`by ${me.by?.chance || ''}`} onClick=${() => setOpen('by')}>${me.by ? { likely: `You should make ${t(me.by.at)}`, close: `${t(me.by.at)} will be close`, unlikely: `You will probably miss ${t(me.by.at)}` }[me.by.chance] : 'Need to finish by a certain time?'}</button>`}</div>
     <div><h2>${title}</h2><p class="why">${text}</p></div>
     <button class="main" disabled=${busy} onClick=${() => (me.status === 'unseen' ? setOpen('hole') : checkIn(next))}>${me.status === 'unseen' ? 'Pick our hole' : next === 1 ? 'We are teeing off' : next === 19 ? 'We finished the round' : `We are on the ${ordinal(next)} tee`}</button>
     ${me.status !== 'unseen' && html`<${Look} look=${view.look} map=${map}/>`}
@@ -94,6 +96,17 @@ function Round({ me, view, map, t, next, busy, checkIn, setOpen, gps, setGps, ca
     ${view.upcoming.length > 0 && html`<div><h3>Coming up</h3><ul class="next">${view.upcoming.map(u => html`<li key=${u.hole}><button onClick=${() => setFocus(u.hole)} aria-pressed=${shown === u.hole}><b>${u.hole}</b><span>Par ${u.par}</span><span>around ${t(u.at)}</span><em class=${u.wait >= 2 ? 'wait' : ''}>${u.wait >= 2 ? `${u.wait} min wait` : 'No wait'}</em></button></li>`)}</ul></div>`}
     ${perk && html`<p class="hint">Finish in ${duration(perk.minutes)} of golf or less and get ${perk.text}. Time spent waiting does not count. Check in on at least 12 holes.</p>`}
     <button class="plain leave" onClick=${() => setOpen('leave')}>Leave round</button>`;
+}
+
+function By({ by, t, onClose, save }) {
+  const [at, set] = useState(() => { if (!by) return ''; let [h, m] = t(by.at).split(':').map(Number); if (h < 7) h += 12; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; });
+  return html`<${Sheet} title="When do you need to be done?" onClose=${onClose}><form onSubmit=${e => { e.preventDefault(); const [h, m] = at.split(':').map(Number); save(h * 60 + m); }}><label for="by">Finish by</label><input id="by" type="time" value=${at} required onInput=${e => set(e.target.value)}/><p>We will tell you if you are on track. Only you see this.</p><button class="main">Set time</button>${by && html`<button type="button" class="quiet" onClick=${() => save(null)}>Clear</button>`}</form></${Sheet}>`;
+}
+
+function Rate({ act }) {
+  const [enjoy, setEnjoy] = useState(0), [rushed, setRushed] = useState(false), [note, setNote] = useState('');
+  return html`<form class="rate" onSubmit=${e => { e.preventDefault(); act('feedback', { enjoy, rushed, note }, 'Sent. Thank you.'); }}><fieldset><legend>How was your round?</legend><div class="five">${[1, 2, 3, 4, 5].map(n => html`<button type="button" key=${n} aria-pressed=${enjoy === n} aria-label=${`${n} out of 5`} onClick=${() => setEnjoy(n)}>${n}</button>`)}</div><p class="ends"><span>Not fun</span><span>Great</span></p></fieldset>
+    <label class="switch"><input type="checkbox" checked=${rushed} onChange=${e => setRushed(e.target.checked)}/><span><b>I felt rushed</b></span></label><label for="note">Anything the course should know? (optional)</label><input id="note" maxlength="200" value=${note} onInput=${e => setNote(e.target.value)}/><p class="hint">The course sees this without your tee time.</p><button class="main" disabled=${!enjoy}>Send</button></form>`;
 }
 
 function Food({ food, onClose, send }) {

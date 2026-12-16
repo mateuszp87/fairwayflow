@@ -10,7 +10,7 @@ export class Morning {
   reset() { const { day, sim } = demoDay(this.course, Date.UTC(2026, 5, 13, 14, 30), '2026-06-13', 'DEMO'); this.settings = demoSettings(); this.day = day; this.sim = sim; demoSpots(sim, day, sim.now); this.now = sim.now; this.mine = day.groups[6].id; }
   push() { this.cache = {}; for (const f of this.subs) f(); }
   view(as) { return (this.cache ||= {})[as] ||= this.work(as); }
-  work(as) { const base = { tz: TZ, demo: true }; if (as === 'staff') return { ...base, ...E.staffView(this.course, this.day, this.now, time, this.settings) }; return { ...base, ...(this.mine && this.day.groups.some(g => g.id === this.mine) ? E.playerView(this.course, this.day, this.mine, this.now, this.settings) : E.publicView(this.course, this.day, this.now)) }; }
+  work(as) { const base = { tz: TZ, demo: true }; if (as === 'staff') return { ...base, ...E.staffView(this.course, this.day, this.now, time, this.settings, this.settings.closes === null ? null : Date.UTC(2026, 5, 13, 7) + this.settings.closes * E.MIN) }; return { ...base, ...(this.mine && this.day.groups.some(g => g.id === this.mine) ? E.playerView(this.course, this.day, this.mine, this.now, this.settings) : E.publicView(this.course, this.day, this.now)) }; }
   api(as) { return { subscribe: (onView, onLink) => { const f = () => { onLink(true); onView(this.view(as)); }; f(); this.subs.add(f); return () => this.subs.delete(f); }, post: async (action, b = {}) => { const out = this.run(action, b); this.push(); return out || {}; } }; }
   run(action, b) {
     const { day, sim, now, mine, settings, course } = this;
@@ -32,6 +32,9 @@ export class Morning {
       case 'staff/pin': return E.setPin(settings, b.hole, b.depth, b.side);
       case 'staff/food': return E.setFood(settings, b.on, b.menu);
       case 'staff/perk': return E.setPerk(course, settings, b.on, b.text, b.minutes);
+      case 'finishby': return E.finishBy(day, mine, b.minutes === null ? null : Date.UTC(2026, 5, 13, 7) + b.minutes * E.MIN);
+      case 'feedback': return E.feedback(day, mine, b.enjoy, b.rushed, b.note);
+      case 'staff/rules': return E.setRules(settings, b.flagAfter, b.closes);
       case 'staff/redeem': return E.usePerk(day, b.group);
       case 'staff/orderstate': return E.orderState(day, b.id, b.state);
       case 'staff/newkey': day.key = Math.random().toString(36).slice(2, 8).toUpperCase(); return;

@@ -36,6 +36,8 @@ export const newSettings = () => ({
   pins: {}, // hole number -> { depth: 'front' | 'middle' | 'back', side: 'left' | 'center' | 'right' }
   food: { on: false, menu: ['Hot dog', 'Turkey sandwich', 'Breakfast burrito', 'Water', 'Sports drink'] },
   perk: { on: false, text: 'a free bucket of range balls', minutes: null },
+  flagAfter: FLAG, // minutes of a group's own delay before staff are told
+  closes: null, // minutes after midnight, course time
 });
 
 // ---------- Commands. Each one changes the day or throws an Error with a message people can read. ----------
@@ -122,6 +124,20 @@ export function setPerk(course, settings, on, text, minutes) {
   if (on && !clean) fail('Say what golfers get.');
   if (limit !== null && !(limit >= course.target * 0.9 && limit <= 360)) fail(`Choose a time between ${Math.ceil(course.target * 0.9)} and 360 minutes. Lower than that rewards rushing.`);
   settings.perk = { on: !!on, text: clean, minutes: limit };
+}
+export function setRules(settings, flagAfter, closes) {
+  if (!Number.isInteger(flagAfter) || flagAfter < 8 || flagAfter > 30) fail('Choose between 8 and 30 minutes.');
+  if (closes !== null && !(Number.isInteger(closes) && closes >= 600 && closes < 1440)) fail('Choose a closing time after 10 in the morning.');
+  settings.flagAfter = flagAfter; settings.closes = closes;
+}
+// The golfer's own deadline. Only they see it.
+export function finishBy(day, id, at) { const g = findGroup(day, id); if (at !== null && !Number.isFinite(at)) fail('Pick a time.'); g.by = at; }
+// Optional, after the round. Staff see the answers without the tee time.
+export function feedback(day, id, enjoy, rushed, note) {
+  const g = findGroup(day, id);
+  if (!g.finished) fail('You can rate the round when you finish.');
+  if (!Number.isInteger(enjoy) || enjoy < 1 || enjoy > 5) fail('Pick a number from 1 to 5.');
+  g.said = { enjoy, rushed: !!rushed, note: String(note || '').trim().slice(0, 200) };
 }
 export function usePerk(day, id) { const g = findGroup(day, id); if (!g.finished) fail('They have not finished yet.'); g.perkUsed = true; }
 
@@ -240,7 +256,7 @@ export function playingOrder(groups) {
 }
 
 export function analyse(course, day, now, extra = []) {
-  const { holes } = course, N = holes.length, out = [];
+  const { holes } = course, N = holes.length, out = [], flag = course.flagAfter ?? FLAG;
   const order = playingOrder([...day.groups, ...extra]);
   const before = [0]; // target minutes to reach each tee
   for (const h of holes) before.push(before.at(-1) + h.target);
@@ -345,7 +361,7 @@ export function analyse(course, day, now, extra = []) {
     else if (late) status = 'late';
     else if (!started) status = 'scheduled';
     else if (unseen) status = 'unseen';
-    else if (waitingNow < 2 && blame >= FLAG && blame > waitedHere) status = 'slow';
+    else if (waitingNow < 2 && blame >= flag && blame > waitedHere) status = 'slow';
     else if (waitingNow >= 2) status = 'waiting';
     else if (behind >= BEHIND && waitedHere >= own) status = 'heldup';
     else if (behind >= BEHIND) status = 'behind';
@@ -398,10 +414,11 @@ export function publicView(course, day, now) {
 
 // A golfer in a group: their own round in full, other groups as unlabelled markers.
 export function playerView(course, day, id, now, settings = newSettings()) {
+  course = { ...course, flagAfter: settings.flagAfter };
   const groups = analyse(course, day, now), i = groups.findIndex(g => g.id === id);
   if (i < 0) fail('That tee time is no longer on the sheet.');
   const me = groups[i], ahead = groups[i - 1] && !groups[i - 1].finished ? groups[i - 1] : null;
-  const upcoming = [];
+  const upcoming = [], mine = day.groups.find(g => g.id === id);
   if (!me.finished) for (let h = me.hole; h < course.holes.length && upcoming.length < 4; h++) upcoming.push({ hole: h + 1, par: course.holes[h].par, at: me.arrive[h], wait: Math.round(me.waits[h]) });
   return {
     role: 'player', now, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0 })),
@@ -409,6 +426,7 @@ export function playerView(course, day, id, now, settings = newSettings()) {
     me: {
       id: me.id, tee: me.tee, size: me.size, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
       waiting: Math.ceil(me.waitingNow), waited: Math.round(me.waited), behind: Math.round(me.behind), gapOpen: Math.round(me.gapOpen), finish: range(me), elapsed: me.started ? Math.round(((me.finished ? me.finish : now) - me.arr[0]) / MIN) : 0,
+      by: mine.by ? { at: mine.by, chance: me.finishHigh <= mine.by ? 'likely' : me.finishLow > mine.by ? 'unlikely' : 'close' } : null, rated: !!mine.said,
       lastHole: me.lastHole, lastAt: me.lastAt, guess: me.status === 'unseen' || (me.lastHole && me.hole > me.lastHole), target: course.target,
     },
     ahead: ahead && active(ahead) ? { hole: ahead.hole, phase: phase(ahead), near: ahead.hole + ahead.frac - me.hole - me.frac < 1.2 } : null,
@@ -446,7 +464,8 @@ export function groundsView(course, groups, now) {
 
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
-export function staffView(course, day, now, time = t => new Date(t).toISOString().slice(11, 16), settings = newSettings()) {
+export function staffView(course, day, now, time = t => new Date(t).toISOString().slice(11, 16), settings = newSettings(), closesAt = null) {
+  course = { ...course, flagAfter: settings.flagAfter };
   const groups = analyse(course, day, now), load = holeLoad(course, groups, now), todo = [];
   const name = g => `${time(g.tee)} group`;
   groups.forEach((g, i) => {
@@ -471,6 +490,10 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
     const wait = Math.round(next.waits[0] + next.waits[1] + next.waits[2]);
     if (wait >= 6) todo.push({ key: `hold-${next.id}`, kind: 'hold', group: next.id, hole: 1, minutes: Math.min(15, wait), rank: 50 + wait, title: `Hold the ${time(next.tee)} start ${Math.min(15, wait)} minutes`, why: `If they go on time they will stand around for about ${wait} minutes on the first three holes.` });
   }
+  if (closesAt) {
+    const late = groups.filter(g => !g.finished && g.finishLow > closesAt);
+    if (late.length && closesAt - now < 5 * 60 * MIN) todo.push({ key: `closing-${late[0].id}`, kind: 'closing', group: late[0].id, hole: late[0].hole, rank: 45, title: `${plural(late.length, 'group')} may not finish by ${time(closesAt)}`, why: `The first is the ${name(late[0])}, likely in around ${time(roundTo(late[0].finish, 5))}. Let them know early.`, text: `We close at ${time(closesAt)}. You may not finish all 18 today. Please check with the pro shop.` });
+  }
   const orders = (day.orders || []).filter(o => o.state !== 'done').map(o => { const g = groups.find(g => g.id === o.group); return g && { ...o, tee: g.tee, hole: g.finished ? null : g.hole, due: g.finished ? g.finish : o.after === 9 ? (g.hole > 9 ? g.arr[9] : g.arrive[9]) : g.finish }; }).filter(Boolean).sort((a, b) => a.due - b.due);
   for (const r of day.reports) if (!r.done) {
     const g = groups.find(g => g.id === r.group);
@@ -483,8 +506,13 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
     grounds: groundsView(course, groups, now), orders, settings,
     checking: groups.filter(g => active(g) && g.status !== 'unseen').length, onCourse: groups.filter(active).length,
     perks: groups.filter(g => perkEarned(course, settings, g)).map(g => ({ id: g.id, tee: g.tee, code: perkCode(g), used: g.perkUsed })),
-    log: day.log.slice(0, 40), messages: day.messages.slice(-20).reverse().map(m => ({ ...m, seen: m.seen.length })), learned: learned(course, groups, now, time),
+    log: day.log.slice(0, 40), messages: day.messages.slice(-20).reverse().map(m => ({ ...m, seen: m.seen.length })), learned: { ...learned(course, groups, now, time), said: said(day) },
   };
+}
+
+function said(day) {
+  const all = day.groups.map(g => g.said).filter(Boolean);
+  return { count: all.length, enjoy: all.length ? +(all.reduce((n, s) => n + s.enjoy, 0) / all.length).toFixed(1) : null, rushed: all.filter(s => s.rushed).length, notes: all.map(s => s.note).filter(Boolean).sort() };
 }
 
 // What the day so far says about the course itself.

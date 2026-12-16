@@ -76,7 +76,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
   function viewFor(id, role, group) {
     const { course } = courses[id], day = today(id), now = clock(id), time = t => localTime(t, course.tz);
     const base = { tz: course.tz, demo, speed: demo ? speed : 1 };
-    if (role === 'staff') return { ...base, ...E.staffView(course, day, now, time, courses[id].settings) };
+    if (role === 'staff') return { ...base, ...E.staffView(course, day, now, time, courses[id].settings, courses[id].settings.closes === null ? null : atLocal(day.date, courses[id].settings.closes, course.tz)) };
     if (role === 'player' && day.groups.some(g => g.id === group)) return { ...base, ...E.playerView(course, day, group, now, courses[id].settings) };
     return { ...base, ...E.publicView(course, day, now) };
   }
@@ -134,6 +134,8 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     async report(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.report(today(c), g, b.kind, clock(c), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
     async spot(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.spot(today(c), g, b.hole, b.frac, clock(c)); return {}; },
     async order(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.order(today(c), courses[c].settings, g, b.items, clock(c), b.after === 9 ? 9 : 18); return {}; },
+    async finishby(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'), day = today(c); E.finishBy(day, g, b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, courses[c].course.tz) : NaN); return {}; },
+    async feedback(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.feedback(today(c), g, b.enjoy, b.rushed, b.note); return {}; },
     async seen(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.seenMessage(today(c), g, b.id); return {}; },
   };
   const byName = b => String(b.name || 'Staff').trim().slice(0, 24) || 'Staff';
@@ -153,6 +155,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     async pin(c, b) { E.setPin(courses[c].settings, b.hole, b.depth, b.side); return {}; },
     async food(c, b) { E.setFood(courses[c].settings, b.on, b.menu); return {}; },
     async perk(c, b) { E.setPerk(courses[c].course, courses[c].settings, b.on, b.text, b.minutes ?? null); return {}; },
+    async rules(c, b) { E.setRules(courses[c].settings, b.flagAfter, b.closes ?? null); return {}; },
     async redeem(c, b) { E.usePerk(today(c), b.group); return {}; },
     async orderstate(c, b) { E.orderState(today(c), b.id, b.state); return {}; },
     async newkey(c) { today(c).key = key(); return {}; },

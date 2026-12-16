@@ -179,3 +179,26 @@ test('the grounds crew sees which holes are clear and for how long', () => {
   assert.ok(g[17].busy === 0 && g[17].next > now + 150 * MIN, 'hole 18 is clear for hours');
   for (const h of g) if (h.until) assert.ok(h.until - h.from >= 12 * MIN);
 });
+
+test('a finish-by time is judged against the range, and stays private', () => {
+  const day = started(), g = day.groups[0], now = T0 + 10 * MIN, chance = at => { E.finishBy(day, g.id, at); return E.playerView(course, day, g.id, now).me.by?.chance; };
+  assert.equal(chance(T0 + 400 * MIN), 'likely'); assert.equal(chance(T0 + 60 * MIN), 'unlikely');
+  const mid = E.analyse(course, day, now)[0].finish; assert.equal(chance(mid), 'close');
+  assert.ok(!JSON.stringify(E.staffView(course, day, now).groups).includes('"by"'));
+  assert.equal(chance(null), undefined); assert.throws(() => E.finishBy(day, g.id, NaN), /Pick a time/);
+});
+
+test('round ratings reach staff without the tee time', () => {
+  const day = started(1), g = day.groups[0];
+  assert.throws(() => E.feedback(day, g.id, 4, false, ''), /when you finish/);
+  E.checkIn(day, g.id, 19, g.tee + 240 * MIN, 'staff'); assert.throws(() => E.feedback(day, g.id, 9), /1 to 5/);
+  E.feedback(day, g.id, 4, true, 'Hole 6 was slow');
+  assert.deepEqual(E.staffView(course, day, g.tee + 241 * MIN).learned.said, { count: 1, enjoy: 4, rushed: 1, notes: ['Hole 6 was slow'] });
+});
+
+test('staff choose when to be told, and hear early about closing time', () => {
+  const s = E.newSettings(); assert.throws(() => E.setRules(s, 3, null), /8 and 30/); assert.throws(() => E.setRules(s, 12, 60), /closing time/);
+  const { day, sim } = demoDay(course, T0, '2026-06-01', 'K'), has = (kind, set, closes) => E.staffView(course, day, sim.now, undefined, set, closes).todo.some(t => t.kind === kind);
+  assert.ok(has('slow', s)); E.setRules(s, 30, 1080); assert.ok(!has('slow', s));
+  assert.ok(!has('closing', s, T0 + 900 * MIN)); assert.ok(has('closing', s, T0 + 300 * MIN));
+});
