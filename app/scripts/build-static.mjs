@@ -5,6 +5,7 @@
 // CONTACT_EMAIL=you@example.com turns the request forms on. They open an email to that address.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { compose, PAGES } from '../site/compose.mjs';
 
@@ -34,6 +35,15 @@ const swap = (file, a, b) => { const f = path.join(out, file), s = fs.readFileSy
 swap('morning.mjs', '../shared/', './shared/'); swap('app.css', 'url(/fonts/', 'url(fonts/');
 for (const a of ['"/play"', '"/icon-']) swap('manifest.webmanifest', a, a.replace('"/', `"${base}`)); swap('manifest.webmanifest', '"scope": "/"', `"scope": "${base}"`);
 for (const a of ['"/logo.png"', '"/manage?', '"/courses"', '"/play"']) swap('manage.mjs', a, a.replace('"/', `"${base}`)); swap('manage.mjs', '<a href="/">', `<a href="${base}">`);
+// Hosts tell browsers to keep scripts and styles for a while. Adding a version to each address, worked out from the files themselves, means a refresh always gets the newest ones.
+const code = fs.readdirSync(out, { recursive: true }).map(f => f.replaceAll(path.sep, '/')).filter(f => /\.(mjs|js|css|html)$/.test(f)).sort(), hash = createHash('sha256');
+for (const f of code) hash.update(f).update(fs.readFileSync(path.join(out, f)));
+const version = hash.digest('hex').slice(0, 10);
+for (const f of code) {
+  const file = path.join(out, f), text = fs.readFileSync(file, 'utf8');
+  if (f.endsWith('.html')) fs.writeFileSync(file, text.replace(/((?:href|src)="[^"]+\.(?:css|mjs))"/g, `$1?v=${version}"`));
+  else if (!f.endsWith('.css')) fs.writeFileSync(file, text.replace(/(\bfrom\s*|\bimport\s*\(?\s*)'(\.{1,2}\/[^'?]+\.m?js)'/g, `$1'$2?v=${version}'`));
+}
 put('.nojekyll', '');
 if (site) {
   put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(PAGES).map(p => `<url><loc>${at(p)}</loc></url>`).join('\n')}\n</urlset>\n`);

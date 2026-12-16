@@ -41,6 +41,13 @@ test('the hosted copy works from a folder and only shows forms when they can be 
       assert.ok(fs.existsSync(/\/$/.test(file) || file === out ? path.join(file, 'index.html') : file), `${f} links to ${link}`);
     }
   }
+  // Every script and style carries the same version, or browsers keep showing the old site after a change.
+  const version = fs.readFileSync(path.join(out, 'index.html'), 'utf8').match(/site\.mjs\?v=(\w+)"/)[1];
+  for (const f of pages) assert.ok(!/\.(css|mjs)"/.test(fs.readFileSync(path.join(out, f), 'utf8')), `${f} has a script or style with no version`);
+  for (const f of fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith('.mjs'))) for (const [, at] of fs.readFileSync(path.join(out, f), 'utf8').matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)) {
+    assert.ok(at.endsWith(`?v=${version}`), `${f} imports ${at}`);
+    assert.ok(fs.existsSync(path.join(out, path.dirname(f), at.split('?')[0])), `${f} imports ${at}, which is missing`);
+  }
   fs.rmSync(out, { recursive: true });
   const open = build({ CONTACT_EMAIL: 'hello@example.com', SITE_URL: 'https://example.com/' });
   assert.match(fs.readFileSync(path.join(open, 'about/index.html'), 'utf8'), /rel="canonical" href="https:\/\/example\.com\/about\/"/);
