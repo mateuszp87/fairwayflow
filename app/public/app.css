@@ -382,3 +382,4 @@ tr.a-past{color:var(--soft)}
 
 .p-hero{height:410px}.p-hero::before,.k-page>header::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 46px 34px #1c2b1f}.p-hero .gmap,.k-page .gmap{background:#1c2b1f}.p-hero::after{inset:46% 0 0;z-index:1}.golfer .s-hole b{font:640 18px/1 var(--sans);letter-spacing:-.02em}
 .golfer .a-past p b{font:640 23px/1 var(--sans);letter-spacing:-.035em}
+.golfer .b-page .switch{border-top:0;padding-top:4px}

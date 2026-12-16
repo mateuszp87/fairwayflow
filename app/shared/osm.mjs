@@ -56,13 +56,15 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
     const g = green(path.at(-1)), yards = Math.round(lengthOf(path) * YARDS), par = (+o.way.tags.par >= 3 && +o.way.tags.par <= 6 && +o.way.tags.par) || (yards < 245 ? 3 : yards < 475 ? 4 : 5);
     return { hole: i + 1, par: Math.max(3, Math.min(5, par)), ...(+o.way.tags.handicap ? { hcp: +o.way.tags.handicap } : {}), path, green: g && g.d < 32 ? g.g : null, yards };
   });
-  const label = (c, i) => c.name || `Course ${i + 1}, ${c.ways.length} holes`, full = which !== null && chosen.name ? (shared(chosen.name, name) ? chosen.name : `${name}, ${chosen.name}`) : name;
+  const label = (c, i) => c.name.replace(/^#\s*(\d+)$/, 'No. $1') || `Course ${i + 1}, ${c.ways.length} holes`, full = which !== null && chosen.name ? (shared(chosen.name, name) ? chosen.name : `${name}, ${chosen.name}`) : name;
   return { id, name: full, region, tz, ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths };
 }
 
 // Clubs with 27 or 36 holes have several of each number. Use the course names on the map when it has them.
 // Otherwise follow the shortest walk from each green to the next tee.
-const number = w => { const m = String(w.tags.ref || w.tags.name || '').match(/(\d+)(?!.*\d)/); return m ? +m[1] : NaN; };
+// People write "7", "Hole 7", "Black - 7", and at places with many courses "7 - #2", which is the seventh hole of number two.
+const lead = w => String(w.tags.ref || '').match(/^\s*(\d{1,2})\s*[-–:/]\s*(\S.*)$/);
+const number = w => { const l = lead(w); if (l) return +l[1]; const m = String(w.tags.ref || w.tags.name || '').match(/(\d+)(?!.*\d)/); return m ? +m[1] : NaN; };
 const words = s => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(x => x && !/^(the|golf|course|courses|club|country|resort|links|at|of|and|gc|cc)$/.test(x))), shared = (a, b) => { const A = words(a), B = words(b); return [...A].filter(x => B.has(x)).length; };
 // "Pacific Dunes Hole 7" says which course the hole is on.
 const spoken = w => (String(w.tags.name || '').match(/^(.*[A-Za-z]{3}.*?)[\s,:-]*\b(?:hole|#|no\.?)\s*\d+$/i)?.[1] || '').trim();
@@ -73,7 +75,7 @@ function nearest(all, line, name, at, ways) {
   const clubs = [...ways.values()].filter(w => w.tags?.leisure === 'golf_course' && shared(w.tags.name, name)).map(line);
   return all.map(c => { const tee = line(c.ways[0])[0]; return { c, tee, d: dist(tee, [at.lat, at.lon]) }; }).filter(x => clubs.some(p => inside(p, x.tee))).sort((a, b) => a.d - b.d)[0]?.c;
 }
-const title = w => w.tags['golf:course:name'] || w.tags['course:name'] || (String(w.tags.ref || '').match(/^([A-Za-z][A-Za-z ]+)/)?.[1] || '').trim();
+const title = w => w.tags['golf:course:name'] || w.tags['course:name'] || lead(w)?.[2].trim() || (String(w.tags.ref || '').match(/^([A-Za-z][A-Za-z ]+)/)?.[1] || '').trim();
 function rounds(ways, line) {
   const said = new Map(); for (const w of ways) { const k = spoken(w); if (k) said.set(k, (said.get(k) || 0) + 1); }
   const sets = new Map(); for (const w of ways) { const k = title(w) || (said.get(spoken(w)) >= 9 ? spoken(w) : ''); (sets.get(k) || sets.set(k, []).get(k)).push(w); }

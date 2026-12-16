@@ -16,9 +16,9 @@ const nudge = async d => { const t = slowOne(d); if (!t) return; const staff = d
 export const STEPS = [
   { join: true, screen: 'sheet', ring: [() => null, '.poster'], after: ['.times', '.poster'], read: 9 },
   { who: behind, tab: 'hole', screen: 'live', ring: ['.g-low .main', null], read: 5, then: async (d, press) => { await press(0, '.g-low .main'); await wait(1300); await press(0, '.s-tiles button:nth-child(3)'); await wait(2200); await press(0, '.s-save .main'); }, after: ['.g-title', null] },
-  { who: behind, tab: 'pace', screen: 'live', ring: ['.mood', '.todo li'], read: 10 },
+  { who: behind, tab: 'pace', screen: 'live', ring: ['.p-top', '.todo li'], read: 10 },
   { who: d => slowOne(d)?.group, tab: 'hole', screen: 'live', ring: [null, '.todo li .main'], read: 7, then: async (d, press) => { await press(1, '.todo li .main'); await wait(2200); await press(1, '.sheet-in .main'); }, after: ['.g-ping', null] },
-  { who: behind, tab: 'pace', screen: 'live', begin: nudge, ring: ['.finish', '.l-top'], forward: 35, read: 8, after: ['.mood', '.calm'] },
+  { who: behind, tab: 'pace', screen: 'live', begin: nudge, ring: ['.p-top', '.l-top'], forward: 35, read: 8, after: ['.p-top', '.calm'] },
 ];
 
 export function startTour(root, map) {

@@ -72,3 +72,7 @@ test('a course that is only a dot opens the round with its name, and never a nei
   const m = await loadCourse(dot('Bigtown Red'), { get }); assert.equal(m.rounds[m.which], 'Red'); assert.equal(m.holes.length, 18); assert.equal(asked, 5, 'too much at once, so it asked in quarters');
   await assert.rejects(loadCourse(dot('Faraway Links'), { get }), /none/);
 });
+test('at a resort where holes are written "7 - #2", the seventh hole goes to course two', () => {
+  const els = club(36, i => ({ ref: `${(i % 18) + 1} - #${i < 18 ? 4 : 2}` })), m = courseFromOsm(els, { id: 'w7', name: 'Pinetown No. 2' });
+  assert.deepEqual(m.rounds, ['No. 4', 'No. 2']); assert.equal(m.which, 1); assert.equal(m.holes.length, 18);
+});
