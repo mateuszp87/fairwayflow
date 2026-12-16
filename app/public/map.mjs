@@ -75,7 +75,7 @@ function shade(map) {
 }
 
 // ---------- The part people touch ----------
-const COLOUR = { ok: '#22332a', me: '#1f6feb', ahead: '#22332a', other: '#22332a', bad: '#c1452b', wait: '#e0a030', late: '#5d6b62', unsure: '#8a948d' };
+const COLOUR = { front: '#ffcf52', ok: '#22332a', me: '#1f6feb', ahead: '#22332a', other: '#22332a', bad: '#c1452b', wait: '#e0a030', late: '#5d6b62', unsure: '#8a948d' };
 const DARK = new Set(['ok', 'me', 'ahead', 'other', 'bad', 'late', 'unsure']);
 const easeOut = k => 1 - (1 - k) ** 3;
 
@@ -136,12 +136,13 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
       const f = E.to(flag); disc(f, 3, '#16221b'); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(...f); c.lineTo(f[0], f[1] - 27); c.stroke(); c.fillStyle = '#d8452e'; c.beginPath(); c.moveTo(f[0] + 1, f[1] - 27); c.lineTo(f[0] + 17, f[1] - 21.5); c.lineTo(f[0] + 1, f[1] - 16); c.fill();
     }
     // People
-    const list = P.actors?.() || [], near = E.s < 1.25, tags = [];
+    const list = P.actors?.() || [], near = E.s < 1.25, tags = [], fronts = [];
     for (const g of list) {
       if (P.hole && g.hole !== P.hole && !g.always) continue;
       let at = g.at; if (!g.people) { const was = S.seen.get(g.id); at = was && !calm() && dist(was, at) < 900 ? [was[0] + (at[0] - was[0]) * 0.05, was[1] + (at[1] - was[1]) * 0.05] : at; S.seen.set(g.id, at); } else at = centre(g.people);
       const col = COLOUR[g.kind] || COLOUR.ok, p = E.to(at); if (!P.hole) for (const o of P.map.holes) { const f = E.to(o.path.at(-1)), d = dist(f, p); if (d < (tiny ? 14 : 19)) { const a = d > 1 ? Math.atan2(p[1] - f[1], p[0] - f[0]) : 2.4; p[0] = f[0] + Math.cos(a) * (tiny ? 14 : 19); p[1] = f[1] + Math.sin(a) * (tiny ? 14 : 19); } }
       if (g.shots) for (const q of g.shots) { const k = Math.min(1, q.age / 0.16), a = E.to(q.from), b = E.to(q.to), lift = Math.min(60, dist(a, b) * 0.22), fade = Math.max(0, 1 - Math.max(0, q.age - 0.3) / 0.7), arc = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * lift]; if (!near) continue; c.beginPath(); for (let i = 0; i <= 14; i++) { const z = arc((k * i) / 14); i ? c.lineTo(...z) : c.moveTo(...z); } c.strokeStyle = `rgba(255,255,255,${0.75 * fade})`; c.lineWidth = 1.8; c.stroke(); disc(arc(k), 2.6, `rgba(255,255,255,${Math.max(0.35, fade)})`); }
+      if (g.kind === 'front') { fronts.push({ g, p, col }); S.hits.push({ p, r: 24, id: g.id }); continue; }
       if (g.people && near) { g.people.forEach((q, i) => { const z = E.to(q); disc([z[0] + 1, z[1] + 2], 5, '#0b1a1440'); disc(z, 5, col, '#fff', 1.8); }); }
       else { c.save(); c.shadowColor = '#0b1a1480'; c.shadowBlur = 5; c.shadowOffsetY = 1.5; disc(p, g.kind === 'me' ? 9 : tiny ? 5.5 : 7.5, g.dim ? '#ffffffb0' : col); c.restore(); disc(p, g.kind === 'me' ? 9 : tiny ? 5.5 : 7.5, null, '#fff', 2.4); }
       S.hits.push({ p, r: 24, id: g.id }); if (g.label && (g.strong || P.hole || g.kind === 'me' || g.tag)) tags.push({ g, p, col });
@@ -150,7 +151,18 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
     // You, and the target you drag
     if (P.you) { const p = E.to(P.you), beat = calm() ? 0.5 : (performance.now() / 1800) % 1; if (P.spread > 8) disc(p, P.spread / E.s, '#1f6feb1f'); disc(p, 10 + beat * 14, `rgba(31,111,235,${0.28 * (1 - beat)})`); c.save(); c.shadowColor = '#0b1a1473'; c.shadowBlur = 6; disc(p, 10, '#fff'); c.restore(); disc(p, 7, '#1f6feb'); if (P.onYou) S.hits.push({ p, r: 30, you: true }); }
     if (H && P.target && !P.ruler) { const p = E.to(P.target), from = P.you || H.path[0], a = E.to(from), f = E.to(pinAt(H, P.pin)), side = p[0] < S.w * 0.5 ? 1 : -1; const R = S.hold === 'target' ? 36 : 23; disc(p, R, '#ffffff38', '#fff', 2.6); disc(p, 3, '#fff'); for (const [x, y] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { c.beginPath(); c.moveTo(p[0] + x * R, p[1] + y * R); c.lineTo(p[0] + x * 15, p[1] + y * 15); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.stroke(); }
-      const one = yards(from, P.target), two = yards(P.target, pinAt(H, P.pin)); if (dist(p, a) > 64) pill(`${one}`, [(p[0] + a[0]) / 2 + side * 2, (p[1] + a[1]) / 2], '#fff', '#16221b', 17, 700); if (dist(p, f) > 64) pill(`${two}`, [(p[0] + f[0]) / 2, (p[1] + f[1]) / 2], '#16221be6', '#fff', 17, 700); S.hits.push({ p, r: 34, target: true }); }
+      const one = yards(from, P.target), two = yards(P.target, pinAt(H, P.pin)); const clear = q => (fronts.some(o => dist(o.p, q) < 52) ? [q[0] + 62 * (q[0] > S.w * 0.55 ? -1 : 1), q[1]] : q); if (dist(p, a) > 64) pill(`${one}`, clear([(p[0] + a[0]) / 2 + side * 2, (p[1] + a[1]) / 2]), '#fff', '#16221b', 17, 700); if (dist(p, f) > 64) pill(`${two}`, clear([(p[0] + f[0]) / 2, (p[1] + f[1]) / 2]), '#16221be6', '#fff', 17, 700); S.hits.push({ p, r: 34, target: true }); }
+    // A group ahead on your hole: how many players, roughly where, and how far. Its label goes wherever nothing else is.
+    const taken = [[0, 0, (P.pad?.panel?.[0] ?? 0) + 6, P.pad?.panel?.[1] ?? 0], ...fronts.map(({ p }) => [p[0] - 24, p[1] - 24, p[0] + 24, p[1] + 24]), ...(H && P.target && !P.ruler ? [P.target].map(t => { const q = E.to(t); return [q[0] - 18, q[1] - 18, q[0] + 18, q[1] + 18]; }) : [])], floor = S.h - (P.pad?.bottom || 0) + 20;
+    for (const { g, p, col } of fronts) {
+      const r = Math.max(19, Math.min(34, 11 / E.s)), n = Math.min(5, g.size || 1), beat = calm() ? 1 : (performance.now() / 2400) % 1; if (g.sure && !calm()) disc(p, r + beat * 16, null, `rgba(255,207,82,${0.75 * (1 - beat)})`, 2); if (!g.sure) c.setLineDash([5, 5]); disc(p, r, '#0c1c15b3', col, 2.8); c.setLineDash([]);
+      for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i / n) * TAU + (n === 2 ? 0.9 : 0), k = n === 1 ? 0 : r * 0.46; disc([p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k], r * 0.21, col, '#fff', 1.4); }
+      const bold = '700 15px "Hanken Grotesk",system-ui,sans-serif', thin = '600 14px "Hanken Grotesk",system-ui,sans-serif'; c.font = bold; const w1 = c.measureText(g.label).width; c.font = thin; const w = Math.max(w1, c.measureText(g.note).width) + 22, h = 43, far = r + 9;
+      const spots = [[p[0] + far + w / 2, p[1]], [p[0] - far - w / 2, p[1]], [p[0], p[1] + far + h / 2], [p[0], p[1] - far - h / 2], [p[0] + far + w / 2 - 14, p[1] + 34], [p[0] - far - w / 2 + 14, p[1] + 34]].map(([x, y]) => [Math.abs(x - p[0]) < 1 ? Math.max((y - h / 2 < taken[0][3] ? taken[0][2] : 0) + w / 2 + 6, Math.min(S.w - (P.pad?.right || 0) - w / 2 - 6, x)) : x, y]);
+      const cost = ([x, y]) => { const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; return (b[0] < 5 || b[2] > S.w - (P.pad?.right || 0) - 4 || b[1] < 8 || b[3] > floor ? 9 : 0) + taken.reduce((sum, t, i) => sum + (fronts[i - 1]?.g !== g && b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1] ? (i > fronts.length ? 1 : 4) : 0), 0); };
+      const [x, y] = spots.reduce((best, q) => (cost(q) < cost(best) ? q : best)); taken.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
+      c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = '#ffcf52'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 12); c.fill(); c.restore(); c.fillStyle = '#2a2006'; c.font = bold; c.fillText(g.label, x, y - 8.5); c.font = thin; c.fillText(g.note, x, y + 10);
+    }
     if (P.ruler) { const q = P.ruler.points; if (q.length > 1) { line(q, 6, '#0c1c1580'); line(q, 3, '#ffd45e'); } q.forEach((m, i) => { const p = E.to(m), on = S.hold === 'point' && S.which === i; disc(p, on ? 26 : 15, '#ffd45e2e', '#ffd45e', 2.6); disc(p, 3, '#fff'); S.hits.push({ p, r: 28, point: i }); }); for (let i = 1; i < q.length; i++) { const a = E.to(q[i - 1]), b = E.to(q[i]); pill(P.ruler.show(yards(q[i - 1], q[i])), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], '#ffd45e', '#2a2006', 17, 700); } }
     S.box = E;
   }

@@ -109,7 +109,7 @@ test('each audience sees only what it should', () => {
   const open = JSON.stringify(E.publicView(course, day, now)), mine = E.playerView(course, day, day.groups[6].id, now), text = JSON.stringify(mine);
   assert.ok(!open.includes('SECRET') && !open.includes('"tee"') && !open.includes('frac'));
   assert.ok(!text.includes('SECRET'));
-  assert.ok(mine.others.every(o => Object.keys(o).sort().join() === 'ahead,frac,hole,key,side,sure'));
+  assert.ok(mine.others.every(o => Object.keys(o).sort().join() === 'ahead,frac,hole,key,side,size,sure'));
   assert.ok(mine.others.every(o => o.sure || (o.side === 0 && [0.06, 0.5, 0.92].includes(o.frac))), 'groups that do not share location are only on the tee, in the fairway or near the green');
 });
 
