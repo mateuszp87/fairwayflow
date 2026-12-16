@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../shared/engine.mjs';
 import { Sim } from '../shared/sim.mjs';
-import { demoDay } from '../shared/demo.mjs';
+import { demoDay, demoReact, demoSettings, demoSpots } from '../shared/demo.mjs';
 import { backtest } from './backtest.mjs';
 
 const { MIN } = E, T0 = Date.UTC(2026, 5, 1, 15);
@@ -201,4 +201,25 @@ test('staff choose when to be told, and hear early about closing time', () => {
   const { day, sim } = demoDay(course, T0, '2026-06-01', 'K'), has = (kind, set, closes) => E.staffView(course, day, sim.now, undefined, set, closes).todo.some(t => t.kind === kind);
   assert.ok(has('slow', s)); E.setRules(s, 30, 1080); assert.ok(!has('slow', s));
   assert.ok(!has('closing', s, T0 + 900 * MIN)); assert.ok(has('closing', s, T0 + 300 * MIN));
+});
+
+// The practice morning on the public site, played to the end with or without one message to the slow group.
+function morning(help) {
+  const { day, sim } = demoDay(course, Date.UTC(2026, 5, 13, 14, 30), '2026-06-13', 'DEMO'), settings = demoSettings(), clock = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(t).replace(/\s?[AP]M/, '');
+  let now = sim.now; demoSpots(sim, day, now);
+  const go = min => { for (let i = 0; i < min; i++) { now += MIN; sim.run(now); demoSpots(sim, day, now); E.tick(course, day, now); } }, staff = () => E.staffView(course, day, now, clock, settings), me = () => E.playerView(course, day, day.groups[6].id, now, settings).me;
+  go(1); const top = staff().todo.find(t => t.kind === 'slow');
+  if (help) { E.handle(course, day, top.key, 'Sent a message', now, 'You', clock); demoReact(sim, { type: 'message', group: top.group }, now); }
+  return { go, staff, me, clock };
+}
+
+test('the two endings on the home page are what the engine really gives', () => {
+  const home = fs.readFileSync(new URL('../site/pages/home.html', import.meta.url), 'utf8'), end = [true, false].map(help => { const m = morning(help); m.go(273); return { at: m.clock(m.me().finish[0]), waited: Math.round(m.me().waited) }; });
+  assert.ok(home.includes(`<td>${end[0].at}</td><td>${end[1].at}</td>`), JSON.stringify(end));
+  assert.ok(home.includes(`<td>${end[0].waited} min</td><td>${end[1].waited} min</td>`), JSON.stringify(end));
+});
+
+test('a group that was stuck stops being held up once the way is clear', () => {
+  const m = morning(true); assert.equal(m.me().status, 'heldup');
+  m.go(62); assert.equal(m.me().status, 'again'); assert.equal(m.staff().holes.filter(h => h.waiting).length, 0);
 });

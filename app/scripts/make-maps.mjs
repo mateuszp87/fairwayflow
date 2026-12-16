@@ -5,6 +5,8 @@ import { previewCourses } from '../../dist/preview-courses.js';
 
 const root = new URL('../../', import.meta.url), out = new URL('../public/maps/', import.meta.url);
 fs.mkdirSync(out, { recursive: true });
+// The maps are examples, so visitors see where a course is and never whose it is.
+const NAME = {'bandon': 'Oregon coast', 'pebble': 'California coast', 'pinehurst': 'North Carolina pines', 'sawgrass': 'Florida lakes'};
 const ZONE = { bandon: 'America/Los_Angeles', pebble: 'America/Los_Angeles', pinehurst: 'America/New_York', sawgrass: 'America/New_York' };
 const KIND = { fairway: 'fairway', green: 'green', tee: 'tee', bunker: 'sand', sand: 'sand', water: 'water', wood: 'wood', forest: 'wood' };
 
@@ -40,7 +42,7 @@ for (const id of ['bandon', 'pinehurst', 'pebble', 'sawgrass']) {
   const greens = areas.filter(a => a.k === 'green');
   const centre = p => [p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length];
   const greenFor = path => { const end = path.at(-1), best = greens.map(g => ({ g, d: Math.hypot(centre(g.p)[0] - end[0], centre(g.p)[1] - end[1]) })).sort((a, b) => a.d - b.d)[0]; return best && best.d < 30 ? best.g.p : null; };
-  const map = { id, name: d.name, region: d.region, target: d.target, tz: ZONE[id], tees: rows, w, h, origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: d.holes.map(x => ({ hole: x.hole, par: x.par, path: x.route.map(xy), green: greenFor(x.route.map(xy)) })), areas };
+  const map = { id, name: NAME[id], region: 'Example course', target: d.target, tz: ZONE[id], tees: rows, w, h, origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: d.holes.map(x => ({ hole: x.hole, par: x.par, path: x.route.map(xy), green: greenFor(x.route.map(xy)) })), areas };
   fs.writeFileSync(new URL(`${id}.json`, out), JSON.stringify(map));
   console.log(id, `${w} x ${h} m`, `${(JSON.stringify(map).length / 1024).toFixed(0)} KB`);
 }

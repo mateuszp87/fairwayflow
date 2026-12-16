@@ -1,11 +1,10 @@
 import { html, render, useState, useEffect, useMemo } from './vendor/preact.js';
-import qrcode from './vendor/qr.js';
 import { httpApi } from './ui.mjs';
+import { qr } from './qr.mjs';
 import { Manage, Login } from './manage.mjs';
 
 const still = globalThis.FF_STATIC; // the public copy of the site, which has no server
 
-const qr = url => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 function App() {

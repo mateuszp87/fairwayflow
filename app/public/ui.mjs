@@ -185,7 +185,7 @@ export function CourseMap({ map, holes, groups, focus = null, onHole, onGroup, h
 }
 
 // ---------- The course as one line: every hole in order, every group where it stands. Gaps and bunches show up at once. ----------
-export const STATUS = { slow: 'Opening a gap', waiting: 'Waiting', heldup: 'Held up', behind: 'Running late', unseen: 'No check-in', late: 'Not started', scheduled: 'Not started', moving: 'Moving well', finished: 'Finished' };
+export const STATUS = { slow: 'Opening a gap', waiting: 'Waiting', heldup: 'Held up', again: 'Moving again', behind: 'Running late', unseen: 'No check-in', late: 'Not started', scheduled: 'Not started', moving: 'Moving well', finished: 'Finished' };
 export const tone = s => (s === 'slow' ? 'bad' : ['waiting', 'heldup'].includes(s) ? 'wait' : ['unseen', 'late'].includes(s) ? 'unsure' : s === 'behind' ? 'late' : 'ok');
 
 export function HoleLine({ course, holes, groups, tz, selected, onGroup }) {

@@ -3,6 +3,7 @@ import { html, render } from './vendor/preact.js';
 import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Morning } from './morning.mjs';
+import { startTour } from './tour.mjs';
 import { Blame, BlindHole } from './flyover.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
@@ -42,9 +43,11 @@ const near = new IntersectionObserver(list => list.forEach(({ isIntersecting, ta
 $$('.film').forEach(box => near.observe(box));
 
 // ---------- Live screens, all sharing one pretend morning ----------
-const spots = $$('[data-live]'), asked = new URLSearchParams(location.search); // links can ask for one side or screen, like /demo?side=course&view=food
-if (spots.length) {
+const spots = $$('[data-live]'), tourBox = document.querySelector('[data-tour-root]'), asked = new URLSearchParams(location.search); // links can ask for one side or screen, like /demo?side=course&view=food
+if (spots.length || tourBox) {
   fetch(new URL('maps/bandon.json', import.meta.url)).then(r => r.json()).then(map => {
+    map.name = 'Your course'; // the demo map is only an example
+    if (tourBox) startTour(tourBox, map);
     const morning = new Morning(map), golfer = morning.api('golfer'), staff = morning.api('staff');
     let round = 0;
     const draw = el => {

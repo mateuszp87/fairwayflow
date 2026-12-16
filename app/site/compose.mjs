@@ -2,6 +2,7 @@
 // Pages can use a few short codes, all handled in this file:
 //   {{i:clock}}            a line icon from public/icons.mjs
 //   {{pic:links:30:60}}    a real photo from public/photos/real, and which part to show (percent across, percent down)
+//   {{tour}}              the step by step walkthrough, from parts/tour.html
 //   {{film:course}}        a short silent loop from public/film, with a still behind it
 //   {{tools}}              every tool in tools.mjs, grouped by who uses it
 //   {{guides}} {{news:3}}  cards from guides.mjs and news.mjs
@@ -42,7 +43,7 @@ const newsCard = n => `<li><a class="item" href="/whats-new#${n.id}"><time datet
 
 export function compose(route, { contact = true } = {}) {
   const [file, title, about] = PAGES[route];
-  return read('layout.html').replace('{{main}}', () => read(`pages/${file}.html`)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
+  return read('layout.html').replace('{{main}}', () => read(`pages/${file}.html`)).replace('{{tour}}', () => read('parts/tour.html')).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
     .replace(/{{contact}}([\s\S]*?)(?:{{else}}([\s\S]*?))?{{\/contact}}/g, (_, yes, no = '') => (contact ? yes : no))
     .replace(/{{pic:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => pic(id, x, y))
     .replace(/{{film:(\w+)}}/g, (_, id) => film(id))

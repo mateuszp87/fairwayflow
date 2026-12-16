@@ -363,7 +363,8 @@ export function analyse(course, day, now, extra = []) {
     else if (unseen) status = 'unseen';
     else if (waitingNow < 2 && blame >= flag && blame > waitedHere) status = 'slow';
     else if (waitingNow >= 2) status = 'waiting';
-    else if (behind >= BEHIND && waitedHere >= own) status = 'heldup';
+    // Late because of waiting. They are only held up while the group ahead is still close. After that they are simply playing again.
+    else if (behind >= BEHIND && waitedHere >= own) status = ahead && !ahead.finished && ahead.hole + ahead.frac - at - 1 - frac < 1.2 ? 'heldup' : 'again';
     else if (behind >= BEHIND) status = 'behind';
 
     const finish = finished ? g.finished : done[N - 1];

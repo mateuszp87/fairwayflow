@@ -55,3 +55,9 @@ test('the hosted copy works from a folder and only shows forms when they can be 
   assert.match(fs.readFileSync(path.join(open, 'contact/index.html'), 'utf8'), /<form[\s\S]*Request a demo/);
   fs.rmSync(open, { recursive: true });
 });
+
+test('no real course is named anywhere a visitor can see', () => {
+  const names = /Bandon|Pebble Beach|Pinehurst|Sawgrass/, maps = new URL('../public/maps/', import.meta.url);
+  for (const page of Object.keys(PAGES)) assert.ok(!names.test(compose(page)), `${page} names a course`);
+  for (const f of fs.readdirSync(maps)) { const { name, region } = JSON.parse(fs.readFileSync(new URL(f, maps), 'utf8')); assert.ok(!names.test(`${name} ${region}`), f); }
+});
