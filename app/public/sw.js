@@ -1,9 +1,15 @@
 // Keeps the app opening on a weak signal. Always tries the network first, so updates show up right away. Live data is never saved.
-const CACHE = 'fairway-flow-2';
+const CACHE = 'fairway-flow-3', PHOTOS = 'fairway-flow-photos';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+// Photos of the course never change, so the saved copy is used first. The oldest go once there are about 25 courses' worth.
+const photo = async (request, key) => {
+  const box = await caches.open(PHOTOS), hit = await box.match(key); if (hit) return hit;
+  const res = await fetch(request); if (res.ok && res.type === 'cors') { await box.put(key, res.clone()).catch(() => {}); if (Math.random() < 0.02) { const all = await box.keys(); await Promise.all(all.slice(0, Math.max(0, all.length - 2500)).map(k => box.delete(k))); } } return res;
+};
 self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
+  const url = new URL(e.request.url), tile = url.href.match(/^https:\/\/(planetarycomputer)\.microsoft\.com\/.*\/WebMercatorQuad\/(\d+\/\d+\/\d+)@|^https:\/\/(basemap)\.nationalmap\.gov\/.*\/tile\/(\d+\/\d+\/\d+)/);
+  if (tile && e.request.method === 'GET') return e.respondWith(photo(e.request, `https://photos.invalid/${tile[1] || tile[3]}/${tile[2] || tile[4]}`));
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || /\/manage\/?$/.test(url.pathname) || e.request.headers.has('range')) return;
   // A page address can carry today's code, so save it without that part.
   const key = e.request.mode === 'navigate' ? url.origin + url.pathname : e.request;

@@ -51,8 +51,8 @@ if (spots.length || tourBox) {
   fetch(new URL('maps/pine-ridge.json', import.meta.url)).then(r => r.json()).then(map => {
     map.name = 'Your course'; map.region = ''; // the demo map is only an example
     if (tourBox) startTour(tourBox, map);
-    const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 7, speed: lab ? 6 : 5 };
-    let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
+    const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 23, speed: lab ? 6 : 5 };
+    let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
       const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day && kind !== 'hole') start();
       render(kind === 'hole' ? html`<${BlindHole} map=${map} hole=${+el.dataset.hole}/>`

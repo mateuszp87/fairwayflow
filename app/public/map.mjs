@@ -1,7 +1,8 @@
-// The course map both apps share. The ground is drawn from the real layout: fairways, greens, bunkers, water, paths and trees.
+// The course map both apps share. The ground is a real photo from above. Where there is none, or no signal, it is drawn from the layout instead.
 // On top of it go the live parts: people, your spot, the target you drag, and distances.
 import { html, useState, useEffect, useRef } from './vendor/preact.js';
 import { beside, locate, rng } from '../shared/walk.mjs';
+import { skyOver, inReach } from './sky.mjs';
 
 const YD = 1.09361, TAU = Math.PI * 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const lengthOf = path => path.slice(1).reduce((n, p, i) => n + dist(path[i], p), 0);
@@ -43,7 +44,7 @@ function ground(map) {
   made.set(map, out); return out;
 }
 let speckle;
-function paintGround(c, map, s, photo, eye) {
+function paintGround(c, map, s, eye) {
   const g = ground(map), big = 4000;
   c.fillStyle = LOOK.rough; c.fillRect(-big, -big, big * 2 + map.w, big * 2 + map.h);
   if (!speckle) { const t = document.createElement('canvas'); t.width = t.height = 96; const x = t.getContext('2d'), r = rng(5); for (let i = 0; i < 420; i++) { x.fillStyle = r() < 0.5 ? '#ffffff12' : '#1f3d1a14'; const q = 1 + r() * 3.4; x.beginPath(); x.arc(r() * 96, r() * 96, q, 0, TAU); x.fill(); } speckle = t; }
@@ -59,17 +60,18 @@ function paintGround(c, map, s, photo, eye) {
   c.strokeStyle = LOOK.fringe; c.lineWidth = 7; c.stroke(g.green); c.fillStyle = LOOK.green; c.fill(g.green);
   c.fillStyle = LOOK.sand; c.fill(g.sand); c.strokeStyle = LOOK.sandEdge; c.lineWidth = Math.max(0.7, s * 0.7); c.stroke(g.sand);
   c.save(); c.translate(1.6, 2); c.fillStyle = '#1b2b1a40'; c.fill(g.house); c.restore(); c.fillStyle = LOOK.house; c.fill(g.house); c.strokeStyle = '#b9b09e'; c.lineWidth = 0.6; c.stroke(g.house);
-  const shown = photo?.filter(p => p.img.complete && p.img.naturalWidth) || [];
-  if (!shown.length) { const see = g.tiles.filter(t => Math.hypot(t.x - eye[0], t.y - eye[1]) < eye[2] + 120); c.fillStyle = '#16301a47'; for (const t of see) c.fill(t.shade); TREES.forEach((col, i) => { c.fillStyle = col; for (const t of see) c.fill(t.tops[i]); }); if (s < 1.9) LIGHT.forEach((col, i) => { c.fillStyle = col; for (const t of see) c.fill(t.lights[i]); }); }
-  for (const p of shown) c.drawImage(p.img, p.x, p.y, p.w, p.h);
+  const see = g.tiles.filter(t => Math.hypot(t.x - eye[0], t.y - eye[1]) < eye[2] + 120); c.fillStyle = '#16301a47'; for (const t of see) c.fill(t.shade); TREES.forEach((col, i) => { c.fillStyle = col; for (const t of see) c.fill(t.tops[i]); }); if (s < 1.9) LIGHT.forEach((col, i) => { c.fillStyle = col; for (const t of see) c.fill(t.lights[i]); });
 }
+export const hasPhoto = inReach, keepPhotos = map => skyOver(map).keep();
 
-// Some courses also come with a photo from above (US Geological Survey, public domain). scripts/get-photos.mjs makes them.
-const WIDER = [900, 450], photos = new Map();
-export const hasPhoto = map => ['pine-ridge', 'bandon', 'pebble', 'pinehurst', 'sawgrass'].includes(map.id);
-function photoFor(map, done) {
-  const want = (key, src, x, y, w, h) => { if (!photos.has(key)) { const img = new Image(); img.src = new URL(src, import.meta.url).href; photos.set(key, { img, x, y, w, h }); } const one = photos.get(key); if (!one.img.complete) one.img.addEventListener('load', done, { once: true }); return one; };
-  return [want(`${map.id}-wide`, `photos/wide/${map.id}.webp`, -WIDER[0], -WIDER[1], map.w + 2 * WIDER[0], map.h + 2 * WIDER[1]), want(map.id, `photos/${map.id}.webp`, 0, 0, map.w, map.h)];
+// On a photo, the land around the course is darkened a little, so the holes stand out.
+const shades = new WeakMap(), STEP = 5, EDGE = 1400;
+function shade(map) {
+  if (shades.has(map)) return shades.get(map); const t = document.createElement('canvas'); t.width = Math.ceil((map.w + EDGE * 2) / STEP); t.height = Math.ceil((map.h + EDGE * 2) / STEP); const c = t.getContext('2d');
+  c.fillStyle = '#0a1a12'; c.globalAlpha = 0.5; c.fillRect(0, 0, t.width, t.height); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.scale(1 / STEP, 1 / STEP); c.translate(EDGE, EDGE); c.lineCap = c.lineJoin = 'round';
+  const all = new Path2D(); for (const h of map.holes) h.path.forEach((p, i) => (i ? all.lineTo(...p) : all.moveTo(...p))); const clear = new Path2D(); for (const a of map.areas) if (['green', 'fairway', 'tee'].includes(a.k)) poly(clear, a.p);
+  for (let i = 0; i < 16; i++) { c.strokeStyle = c.fillStyle = `rgba(0,0,0,${0.09 + i * 0.012})`; c.lineWidth = 215 - i * 9; c.stroke(all); c.lineWidth = 120 - i * 7; c.stroke(clear); c.fill(clear); }
+  shades.set(map, t); return t;
 }
 
 // ---------- The part people touch ----------
@@ -78,7 +80,7 @@ const DARK = new Set(['ok', 'me', 'ahead', 'other', 'bad', 'late', 'unsure']);
 const easeOut = k => 1 - (1 - k) ** 3;
 
 // actors(): everyone to draw right now. { id, at: [x, y], people?, shots?, kind, label, strong, dim }
-export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks = true, touch = true, label, tall = true }) {
+export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks = true, touch = true, label, tall = true }) {
   const box = useRef(), under = useRef(), over = useRef(), st = useRef({ view: null, goal: null, user: { z: 1, x: 0, y: 0 }, seen: new Map(), ptr: new Map() }), live = useRef({}), [moved, setMoved] = useState(false);
   live.current = { map, hole, photo, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks, pad, touch, tall };
   const { top = 20, right = 20, bottom = 20, left = 20 } = pad;
@@ -87,10 +89,13 @@ export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, acto
     const S = st.current, { w, h } = S; if (!w || !h) return;
     const fw = Math.max(50, w - left - right), fh = Math.max(50, h - top - bottom); let a = 0, pts;
     if (hole) { const o = map.holes[hole - 1], c = cupOf(o), t = o.path[0]; a = (tall || fw < fh * 1.6 ? -90 : 0) - (Math.atan2(c[1] - t[1], c[0] - t[0]) * 180) / Math.PI; pts = [...o.path, ...(o.green || [])]; }
-    else { pts = map.holes.flatMap(o => o.path); }
+    else { pts = map.making ? [[0, 0], [map.w, 0], [map.w, map.h], [0, map.h]] : map.holes.flatMap(o => o.path); }
     const r = (a * Math.PI) / 180, e = hole ? 14 : 26, q = pts.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
     const x0 = Math.min(...xs) - e, x1 = Math.max(...xs) + e, y0 = Math.min(...ys) - e, y1 = Math.max(...ys) + e, s = Math.max((x1 - x0) / fw, (y1 - y0) / fh, 0.16), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     S.goal = { x: mx * Math.cos(-r) - my * Math.sin(-r), y: mx * Math.sin(-r) + my * Math.cos(-r), s, a, ox: left + fw / 2, oy: top + fh / 2 };
+    if (hole && pad.panel) { // slide the hole sideways if it would run under the yardages
+      const [pw, ph] = pad.panel, g = S.goal, way = map.holes[hole - 1].path, len = lengthOf(way), on = [...Array(25)].map((_, i) => beside(way, (len * i) / 24)).map(([x, y]) => [g.ox + ((x - g.x) * Math.cos(r) - (y - g.y) * Math.sin(r)) / s, g.oy + ((x - g.x) * Math.sin(r) + (y - g.y) * Math.cos(r)) / s]);
+      const need = Math.max(0, ...on.filter(q => q[1] < ph + 26).map(q => pw + 30 - q[0])), room = Math.max(0, w - right - Math.max(...on.map(q => q[0]))); g.ox += Math.min(need, room); }
     S.from = S.view; S.t0 = performance.now(); if (!S.view || calm()) { S.view = { ...S.goal }; S.from = null; } S.dirty = true;
   };
   useEffect(() => {
@@ -102,7 +107,9 @@ export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, acto
   st.current.aim = aim;
   useEffect(() => { st.current.user = { z: 1, x: 0, y: 0 }; setMoved(false); st.current.seen.clear(); aim(); }, [map, hole]);
   useEffect(() => { aim(); }, [top, right, bottom, left, tall]);
-  useEffect(() => { st.current.dirty = true; if (photo) st.current.photos = photoFor(map, () => { st.current.dirty = true; }); else st.current.photos = null; }, [photo, map]);
+  const real = photo && inReach(map), [by, setBy] = useState(real);
+  useEffect(() => { const S = st.current; S.dirty = true; setBy(real); if (!real) { S.sky = null; return; } const sky = (S.sky = skyOver(map)), f = () => { S.dirty = true; setBy(sky.state !== 'off'); }; sky.watch.add(f); const late = setTimeout(f, 4100); return () => { sky.watch.delete(f); clearTimeout(late); }; }, [real, map]);
+  useEffect(() => { if (real && hole) { const t = setTimeout(() => skyOver(map).ahead(hole), 1500); return () => clearTimeout(t); } }, [real, map, hole]);
 
   // Where a point on the course is on the screen, and back again.
   const eye = () => { const S = st.current, v = S.view, u = S.user, s = v.s / u.z, r = (v.a * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r), ox = v.ox + u.x, oy = v.oy + u.y; return { s, v, ox, oy, to: ([x, y]) => { const dx = (x - v.x) / s, dy = (y - v.y) / s; return [ox + dx * cos - dy * sin, oy + dx * sin + dy * cos]; }, back: ([px, py]) => { const dx = (px - ox) * s, dy = (py - oy) * s; return [v.x + dx * cos + dy * sin, v.y - dx * sin + dy * cos]; } }; };
@@ -111,18 +118,19 @@ export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, acto
     const S = st.current, P = live.current; if (!S.goal) return;
     if (S.from) { const k = Math.min(1, (performance.now() - S.t0) / 620), e = easeOut(k), f = S.from, g = S.goal, spin = ((((g.a - f.a) % 360) + 540) % 360) - 180, m = n => f[n] + (g[n] - f[n]) * e; S.view = { x: m('x'), y: m('y'), s: Math.exp(Math.log(f.s) + (Math.log(g.s) - Math.log(f.s)) * e), ox: m('ox'), oy: m('oy'), a: f.a + spin * e }; S.dirty = true; if (k >= 1) { S.view = { ...g }; S.from = null; } }
     const E = eye(), d = S.dpr;
-    if (S.dirty) { S.dirty = false; const c = under.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.translate(E.ox, E.oy); c.rotate((E.v.a * Math.PI) / 180); c.scale(1 / E.s, 1 / E.s); c.translate(-E.v.x, -E.v.y); const mid = E.back([S.w / 2, S.h / 2]); paintGround(c, P.map, E.s, S.photos, [mid[0], mid[1], (Math.hypot(S.w, S.h) / 2) * E.s]); }
+    if (S.dirty) { S.dirty = false; const c = under.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.translate(E.ox, E.oy); c.rotate((E.v.a * Math.PI) / 180); c.scale(1 / E.s, 1 / E.s); c.translate(-E.v.x, -E.v.y); const mid = E.back([S.w / 2, S.h / 2]), eyeAt = [mid[0], mid[1], (Math.hypot(S.w, S.h) / 2) * E.s], state = S.sky?.state;
+      if (!S.sky || state === 'off') paintGround(c, P.map, E.s, eyeAt); else { c.fillStyle = '#46553f'; c.fillRect(mid[0] - eyeAt[2], mid[1] - eyeAt[2], eyeAt[2] * 2, eyeAt[2] * 2); } if (S.sky) { c.imageSmoothingQuality = S.from || S.ptr.size ? 'low' : 'high'; S.sky.paint(c, E.s, d, eyeAt, P.hole); if (state === 'on' && !P.map.making) c.drawImage(shade(P.map), -EDGE, -EDGE, P.map.w + EDGE * 2, P.map.h + EDGE * 2); } }
     const c = over.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S.w, S.h); c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const line = (pts, w, col, dash) => { c.beginPath(); pts.map(E.to).forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
     const disc = ([x, y], r, fill, edge, w = 2) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
     const pill = (text, [x, y], bg, fg, size = 14, weight = 650) => { c.font = `${weight} ${size}px "Hanken Grotesk",system-ui,sans-serif`; const w = c.measureText(text).width + size * 1.15, h = size * 1.75; x = Math.max(w / 2 + 4, Math.min(S.w - w / 2 - 4, x)); c.save(); c.shadowColor = '#0b1a1459'; c.shadowBlur = 7; c.shadowOffsetY = 2; c.fillStyle = bg; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.restore(); c.fillStyle = fg; c.fillText(text, x, y + 0.5); return [x, y, w, h]; };
-    const H = P.hole ? P.map.holes[P.hole - 1] : null; S.hits = [];
+    const H = P.hole ? P.map.holes[P.hole - 1] : null, tiny = !H && Math.min(S.w, S.h) < 430; S.hits = [];
     // Holes
     P.map.holes.forEach(o => { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting); if (P.hole && o.hole !== P.hole) return; if (jam && !P.hole) line(o.path, 7, '#f0b03ce0'); else if (!P.hole) line(o.path, 2, '#ffffff8c'); });
-    if (!H) for (const o of P.map.holes) { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting), p = E.to(o.path.at(-1)); c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 5; c.shadowOffsetY = 1; disc(p, 11, jam ? '#f0b03c' : '#ffffffe6'); c.restore(); c.fillStyle = '#16221b'; c.font = '700 12.5px "Hanken Grotesk",system-ui,sans-serif'; c.fillText(o.hole, p[0], p[1] + 0.5); S.hits.push({ p, r: 20, hole: o.hole }); }
+    if (!H) for (const o of P.map.holes) { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting), p = E.to(o.path.at(-1)); c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 5; c.shadowOffsetY = 1; disc(p, tiny ? 8 : 11, jam ? '#f0b03c' : '#ffffffe6'); c.restore(); c.fillStyle = '#16221b'; c.font = `700 ${tiny ? 10.5 : 12.5}px "Hanken Grotesk",system-ui,sans-serif`; c.fillText(o.hole, p[0], p[1] + 0.5); S.hits.push({ p, r: 20, hole: o.hole }); }
     if (H) {
       const flag = pinAt(H, P.pin), from = P.you || H.path[0], aimAt = P.target || null;
-      if (P.marks && !P.photo) for (const y of [100, 150, 200]) { const l = lengthOf(H.path) - y / YD; if (l > 70) { const [a, b] = [beside(H.path, l, -2.5), beside(H.path, l, 2.5)]; line([a, b], 3, { 100: '#d8452e', 150: '#ffffff', 200: '#2c66c9' }[y]); } }
+      if (P.marks && !S.sky) for (const y of [100, 150, 200]) { const l = lengthOf(H.path) - y / YD; if (l > 70) { const [a, b] = [beside(H.path, l, -2.5), beside(H.path, l, 2.5)]; line([a, b], 3, { 100: '#d8452e', 150: '#ffffff', 200: '#2c66c9' }[y]); } }
       if (aimAt) { line([from, aimAt], 3.5, '#0c1c1566'); line([aimAt, flag], 3.5, '#0c1c1566'); line([from, aimAt], 2, '#fff'); line([aimAt, flag], 2, '#fff', [2, 7]); }
       const f = E.to(flag); disc(f, 3, '#16221b'); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(...f); c.lineTo(f[0], f[1] - 27); c.stroke(); c.fillStyle = '#d8452e'; c.beginPath(); c.moveTo(f[0] + 1, f[1] - 27); c.lineTo(f[0] + 17, f[1] - 21.5); c.lineTo(f[0] + 1, f[1] - 16); c.fill();
     }
@@ -131,13 +139,13 @@ export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, acto
     for (const g of list) {
       if (P.hole && g.hole !== P.hole && !g.always) continue;
       let at = g.at; if (!g.people) { const was = S.seen.get(g.id); at = was && !calm() && dist(was, at) < 900 ? [was[0] + (at[0] - was[0]) * 0.05, was[1] + (at[1] - was[1]) * 0.05] : at; S.seen.set(g.id, at); } else at = centre(g.people);
-      const col = COLOUR[g.kind] || COLOUR.ok, p = E.to(at); if (!P.hole) for (const o of P.map.holes) { const f = E.to(o.path.at(-1)), d = dist(f, p); if (d < 19) { const a = d > 1 ? Math.atan2(p[1] - f[1], p[0] - f[0]) : 2.4; p[0] = f[0] + Math.cos(a) * 19; p[1] = f[1] + Math.sin(a) * 19; } }
+      const col = COLOUR[g.kind] || COLOUR.ok, p = E.to(at); if (!P.hole) for (const o of P.map.holes) { const f = E.to(o.path.at(-1)), d = dist(f, p); if (d < (tiny ? 14 : 19)) { const a = d > 1 ? Math.atan2(p[1] - f[1], p[0] - f[0]) : 2.4; p[0] = f[0] + Math.cos(a) * (tiny ? 14 : 19); p[1] = f[1] + Math.sin(a) * (tiny ? 14 : 19); } }
       if (g.shots) for (const q of g.shots) { const k = Math.min(1, q.age / 0.16), a = E.to(q.from), b = E.to(q.to), lift = Math.min(60, dist(a, b) * 0.22), fade = Math.max(0, 1 - Math.max(0, q.age - 0.3) / 0.7), arc = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * lift]; if (!near) continue; c.beginPath(); for (let i = 0; i <= 14; i++) { const z = arc((k * i) / 14); i ? c.lineTo(...z) : c.moveTo(...z); } c.strokeStyle = `rgba(255,255,255,${0.75 * fade})`; c.lineWidth = 1.8; c.stroke(); disc(arc(k), 2.6, `rgba(255,255,255,${Math.max(0.35, fade)})`); }
       if (g.people && near) { g.people.forEach((q, i) => { const z = E.to(q); disc([z[0] + 1, z[1] + 2], 5, '#0b1a1440'); disc(z, 5, col, '#fff', 1.8); }); }
-      else { c.save(); c.shadowColor = '#0b1a1480'; c.shadowBlur = 5; c.shadowOffsetY = 1.5; disc(p, g.kind === 'me' ? 9 : 7.5, g.dim ? '#ffffffb0' : col); c.restore(); disc(p, g.kind === 'me' ? 9 : 7.5, null, '#fff', 2.4); }
+      else { c.save(); c.shadowColor = '#0b1a1480'; c.shadowBlur = 5; c.shadowOffsetY = 1.5; disc(p, g.kind === 'me' ? 9 : tiny ? 5.5 : 7.5, g.dim ? '#ffffffb0' : col); c.restore(); disc(p, g.kind === 'me' ? 9 : tiny ? 5.5 : 7.5, null, '#fff', 2.4); }
       S.hits.push({ p, r: 24, id: g.id }); if (g.label && (g.strong || P.hole || g.kind === 'me' || g.tag)) tags.push({ g, p, col });
     }
-    tags.sort((a, b) => !!a.g.strong - !!b.g.strong || a.p[1] - b.p[1]); const put = []; for (const { g, p, col } of tags) { const small = !P.hole && !g.strong, gap = small ? 20 : 25; let y = p[1] - (near && g.people ? 26 : small ? 20 : 23); for (let n = 0; n < 4 && put.some(q => Math.abs(q[0] - p[0]) < (small ? 46 : 62) && Math.abs(q[1] - y) < gap); n++) y -= gap + 1; put.push([p[0], y]); pill(g.label, [p[0], y], DARK.has(g.kind) ? col : '#f4c463', DARK.has(g.kind) ? '#fff' : '#3b2806', small ? 12 : 14); }
+    tags.sort((a, b) => !!a.g.strong - !!b.g.strong || a.p[1] - b.p[1]); const put = []; for (const { g, p, col } of tags) { const small = !P.hole && !g.strong, gap = small ? 20 : 25; const aim = P.hole && P.target && E.to(P.target), under = aim && Math.abs(aim[0] - p[0]) < 70 && p[1] - aim[1] > -10 && p[1] - aim[1] < 62; let y = under ? p[1] + 25 : p[1] - (near && g.people ? 26 : small ? 20 : 23); if (!under) for (let n = 0; n < 4 && put.some(q => Math.abs(q[0] - p[0]) < (small ? 46 : 62) && Math.abs(q[1] - y) < gap); n++) y -= gap + 1; put.push([p[0], y]); pill(g.label, [p[0], y], DARK.has(g.kind) ? col : '#f4c463', DARK.has(g.kind) ? '#fff' : '#3b2806', small ? 12 : 14); }
     // You, and the target you drag
     if (P.you) { const p = E.to(P.you), beat = calm() ? 0.5 : (performance.now() / 1800) % 1; if (P.spread > 8) disc(p, P.spread / E.s, '#1f6feb1f'); disc(p, 10 + beat * 14, `rgba(31,111,235,${0.28 * (1 - beat)})`); c.save(); c.shadowColor = '#0b1a1473'; c.shadowBlur = 6; disc(p, 10, '#fff'); c.restore(); disc(p, 7, '#1f6feb'); if (P.onYou) S.hits.push({ p, r: 30, you: true }); }
     if (H && P.target) { const p = E.to(P.target), from = P.you || H.path[0], a = E.to(from), f = E.to(pinAt(H, P.pin)), side = p[0] < S.w * 0.5 ? 1 : -1; disc(p, 23, '#ffffff38', '#fff', 2.6); disc(p, 3, '#fff'); for (const [x, y] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { c.beginPath(); c.moveTo(p[0] + x * 23, p[1] + y * 23); c.lineTo(p[0] + x * 15, p[1] + y * 15); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.stroke(); }
@@ -156,10 +164,10 @@ export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, acto
     S.dirty = true; if (!moved) setMoved(true);
   };
   const zoom = (k, p) => { const S = st.current, u = S.user, z = Math.max(0.7, Math.min(9, u.z * k)), f = z / u.z, ox = S.view.ox, oy = S.view.oy; u.x = p[0] - ox - (p[0] - ox - u.x) * f; u.y = p[1] - oy - (p[1] - oy - u.y) * f; u.z = z; S.dirty = true; if (!moved) setMoved(true); };
-  const up = e => { const S = st.current, P = live.current; if (!S.ptr.delete(e.pointerId) || S.hold) { S.hold = null; return; } if (S.far || e.type === 'pointercancel') return; const p = at(e), hit = S.hits.filter(h => h.id !== undefined || h.hole).filter(h => dist(h.p, p) < h.r && (h.hole ? P.onHole : P.onPick)).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; if (hit) return hit.hole ? P.onHole(hit.hole) : P.onPick(hit.id); if (P.onTarget) P.onTarget(S.box.back(p)); };
+  const up = e => { const S = st.current, P = live.current; S.dirty = true; if (!S.ptr.delete(e.pointerId) || S.hold) { S.hold = null; return; } if (S.far || e.type === 'pointercancel') return; const p = at(e), hit = S.hits.filter(h => h.id !== undefined || h.hole).filter(h => dist(h.p, p) < h.r && (h.hole ? P.onHole : P.onPick)).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; if (hit) return hit.hole ? P.onHole(hit.hole) : P.onPick(hit.id); if (P.onTarget) P.onTarget(S.box.back(p)); };
   const wheel = e => { if (!live.current.touch || !(e.ctrlKey || live.current.touch === 'wheel')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0016), at(e)); };
   useEffect(() => { const c = over.current; c.addEventListener('wheel', wheel, { passive: false }); return () => c.removeEventListener('wheel', wheel); }, []);
-  return html`<div class="gmap" ref=${box}><canvas ref=${under}/><canvas ref=${over} class="top" role="img" aria-label=${label || (hole ? `Map of hole ${hole}` : `Map of ${map.name}`)} style=${`touch-action:${touch ? 'none' : onTarget ? 'pan-y' : 'auto'}`} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}/>
+  return html`<div class=${`gmap${by ? ' real' : ''}`} ref=${box}><canvas ref=${under}/><canvas ref=${over} class="top" role="img" aria-label=${label || (hole ? `Map of hole ${hole}` : `Map of ${map.name}`)} style=${`touch-action:${touch ? 'none' : onTarget ? 'pan-y' : 'auto'}`} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}/>
     ${moved && html`<button class="recentre" onClick=${() => { st.current.user = { z: 1, x: 0, y: 0 }; st.current.dirty = true; setMoved(false); }}>Reset view</button>`}
-    <small class="credit">${photo ? 'Photo: USGS. ' : ''}Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small></div>`;
+    <small class="credit" style=${pad.credit ? `bottom:${pad.credit}px` : undefined}>${by ? `Photo: ${skyOver(map).by}. ` : ''}Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small></div>`;
 }

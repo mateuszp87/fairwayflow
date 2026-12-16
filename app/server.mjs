@@ -180,7 +180,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, st
   async function route(req, res) {
     const url = new URL(req.url, 'http://x'), p = url.pathname;
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
     if (p.startsWith('/api/') && !p.startsWith('/api/staff/') && APP_ORIGINS.includes(req.headers.origin)) {
       res.setHeader('Access-Control-Allow-Origin', req.headers.origin); res.setHeader('Vary', 'Origin');

@@ -258,7 +258,7 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
     if (g.status === 'unseen' && old.status !== 'unseen') tell('unseen', `No check-in from the ${name} for a while`, g.hole, g.id);
     if (!real.joined) return;
     if (old.waiting && g.waitingNow < 1) note('open', 'You are up', `The ${ord(g.hole)} tee looks open. Have a look before you hit.`, true);
-    else if (g.status === 'slow' && old.status !== 'slow') note('ahead', 'It is open ahead', 'The next hole is clear. Play on when you are ready.');
+    else if (g.status === 'slow' && old.status !== 'slow') note('ahead', 'Please move up', 'There is a gap in front of you. Pick up the pace when you can.');
     else if (g.at < g.n - 1 && g.frac >= 0.5 && g.waits[g.at + 1] >= 5 && !g.finished) note('wait', `About ${Math.round(g.waits[g.at + 1])} minutes to wait on ${upTo}`, 'No need to hurry this one.');
     const turn = g.n > 9 && g.at === 7, home = g.at === g.n - 2; if (settings.food.on && (turn || home) && old.at < g.at && !day.orders.some(o => o.group === g.id && o.after === (turn ? 9 : 18))) note('food', turn ? 'Hungry at the turn?' : 'Food when you finish?', `Order now and it will be ready around ${time(roundTo(g.real(turn ? g.arrive[9] : g.finish), 5))}.`);
     if (g.n > 9 && g.at === 9 && old.at < 9) { const took = Math.round((g.arr[9] - g.arr[0]) / MIN); note('turn', `Front nine in ${Math.floor(took / 60)}h ${took % 60}m`, `You should finish around ${time(roundTo(g.real(g.finish), 5))}.`); }

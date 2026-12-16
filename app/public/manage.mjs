@@ -39,7 +39,7 @@ export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, on
 
 // ---------- Live ----------
 function Live({ view, t, act, setGroup, setWrite, setHold, map, api, group }) {
-  const [hole, setHole] = useState(null), [side, setSide] = useState('todo'), [photo, setPhoto] = useState(false), on = view.groups.filter(g => g.started && !g.finished), g = view.groups.find(x => x.id === group), box = useRef();
+  const [hole, setHole] = useState(null), [side, setSide] = useState('todo'), [photo, setPhoto] = useState(true), on = view.groups.filter(g => g.started && !g.finished), g = view.groups.find(x => x.id === group), box = useRef();
   const held = useRef({}); held.current = { on, group, hole };
   // One dot for each phone that shares its location. Groups that only check in get a single dot where they should be.
   const actors = () => { const small = (box.current?.clientWidth || 900) < 560; return held.current.on.map(g => {

@@ -88,7 +88,7 @@ function teeSets(holes, boxes) {
     found.sort((x, y) => x - y); return { back: full - Math.min(0, found[0]), mid: full - found[Math.floor(found.length / 2)], front: full - Math.max(0, found.at(-1)) };
   });
   const set = (name, k) => ({ name, yards: rows.map(r => Math.round(r[k] * YARDS)) }), all = [set('Forward', 'front'), set('Middle', 'mid'), set('Back', 'back')], sum = s => s.yards.reduce((a, b) => a + b, 0);
-  return all.filter((s, i) => !i || sum(s) - sum(all[i - 1]) > 120 * (holes.length / 18));
+  const sets = all.filter((s, i) => !i || sum(s) - sum(all[i - 1]) > 120 * (holes.length / 18)); return sets.length > 1 ? sets : [{ ...sets[0], name: 'Main' }];
 }
 
 // ---------- Finding a course. One search per tap on the button, and each course is fetched once and kept. ----------
@@ -114,6 +114,6 @@ export async function loadCourse(c, { get = fetch, first = 7000 } = {}) {
   const tries = [() => get(`${MAP}?bbox=${[w, s, e, n].map(x => x.toFixed(5))}`), () => get(OVER, { method: 'POST', body: new URLSearchParams({ data: q }) })];
   for (const go of tries) { try { const r = await within(first * 3, go()); if (r.ok) { elements = (await r.json()).elements; if (elements?.length) break; } } catch { /* try the next one */ } }
   if (!elements) throw new Error('offline');
-  const map = courseFromOsm(elements, c); if (!map || map.holes.length < 9) throw new Error('none');
+  const map = courseFromOsm(elements, c); if (!map || map.holes.length < 9) throw Object.assign(new Error('none'), { elements });
   return map;
 }

@@ -23,6 +23,8 @@ export class Day {
     if (run) { let last = performance.now(), n = 0; this.timer = setInterval(() => { const t = performance.now(), real = Math.min(1500, t - last); last = t; if (document.hidden || !this.speed) return; this.go(this.now + real * this.speed); this.stamp = performance.now(); if (++n % 3 === 0) this.push(); }, 250); }
   }
   stop() { clearInterval(this.timer); }
+  // Skip ahead to the next time our group stands on the tee of a longer hole, which shows the most on the phone.
+  toTee(among) { for (let i = 0; i < 500; i++) { this.go(this.now + 20000); this.cache = {}; const w = this.where(); if (!w) continue; const h = this.map.holes[w.hole - 1]; if ((!among || among.includes(w.hole)) && h.par > 3 && Math.hypot(w.at[0] - h.path[0][0], w.at[1] - h.path[0][1]) < 25 && this.view('golfer').me?.lastHole === w.hole) break; } this.stamp = performance.now(); this.push(); return this; }
   begin(seed, place) {
     const s = SCENES[this.scene], r = this.rand = rng(seed), first = MIDNIGHT + (7 * 60 + 30) * MIN, pick = (a, b) => Math.round(a + r() * (b - a)); this.seed = seed;
     const day = this.day = E.newDay('2026-06-13', 'DEMO', this.map.holes.length), N = this.map.holes.length;

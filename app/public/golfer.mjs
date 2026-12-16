@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { useLive, useToast, Sheet, HolePicker, clockText, ordinal, duration, minutes, toMap, saved, Root } from './ui.mjs';
-import { GolfMap, hasPhoto, pinAt, yards as yardsBetween, cupOf, lengthOf } from './map.mjs';
+import { GolfMap, hasPhoto, keepPhotos, pinAt, yards as yardsBetween, cupOf, lengthOf } from './map.mjs';
 import { beside, locate } from '../shared/walk.mjs';
 import * as R from './round.mjs';
 
@@ -19,7 +19,7 @@ const unit = () => (R.units() === 'metres' ? 'metres' : 'yards');
 export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate = true, first = null, memory = false, start = 'hole', onHome, tabs = true }) {
   const link = api || SOLO, [again, setAgain] = useState(0), [view, linked] = useLive(link, again), [say, toast] = useToast(), [dayKey, setDayKey] = useState(scanned);
   const [r, put, finish] = R.useRound(first && first.course === map.id ? first : null, memory), [tab, setTab] = useState(start), [open, setOpen] = useState(startJoin && scanned ? { is: 'join' } : null), [look, setLook] = useState('auto'), [busy, setBusy] = useState(false);
-  const [photo, setPhoto] = useState(false), [target, setTarget] = useState(null), [drag, setDrag] = useState(null), [where, setWhere] = useState(null), [ping, setPing] = useState(null), [, redraw] = useState(0);
+  const [photo, setPhoto] = useState(true), [target, setTarget] = useState(null), [drag, setDrag] = useState(null), [where, setWhere] = useState(null), [ping, setPing] = useState(null), [, redraw] = useState(0);
   const me = view?.me || null, t = ms => clockText(ms, view?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone), seq = r ? R.seqOf(r) : map.holes.map(h => h.hole);
 
   // Where the round is. The course knows best when they have joined, otherwise the phone does.
@@ -58,9 +58,10 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
   // Everyone else on the course. No names or tee times. Groups that share their location are placed closely, the rest roughly.
   const actors = useRef([]); actors.current = [...(me && view.others ? view.others.map(g => { const o = map.holes[g.hole - 1]; return { id: g.key, hole: g.hole, at: beside(o.path, lengthOf(o.path) * g.frac, g.side), kind: g.ahead ? 'ahead' : 'other', label: g.ahead ? 'Group ahead' : '', strong: g.ahead }; }) : [])];
   const mates = onHoleNow?.people ? [{ id: 'us', hole, at: onHoleNow.at, people: onHoleNow.people, shots: onHoleNow.shots, kind: 'me' }] : [];
-  const [title, text, tone] = me ? headline(me, view, t) : [];
-  const seenGroup = me && started && view.look?.zone && view.look.hole === hole && view.look.zone !== 'tee', chips = (me && !over && hole === cur ? 1 : 0) + (seenGroup ? 1.3 : 0);
+  const [title, text, tone, same] = me ? headline(me, view, t) : [];
+  const seenGroup = me && started && view.look?.zone && view.look.hole === hole && view.look.zone !== 'tee', chips = (me && !over && hole === cur && !(same && seenGroup) ? 1 : 0) + (seenGroup ? 1.3 : 0);
   const bar = useRef(), [inset, setInset] = useState(0); useEffect(() => { if (bar.current) setInset(Math.max(0, parseFloat(getComputedStyle(bar.current).top) - 12 || 0)); });
+  useEffect(() => { if (playing && !memory && hasPhoto(map)) keepPhotos(map); }, [playing, map]); // the whole course, for holes with no signal
   const wide = useWide(), body = { map, r, put, view, me, t, act, setOpen, say, seq, cur, next, started, over, hole, tee, gps, setGps, canLocate, setTab, setLook, redraw, link, api, memory, finish, onHome };
   if (api && !view) return html`<${Root()} class="golfer"><p class="loading">${linked ? 'Finding the course…' : 'No signal yet. Still trying…'}</p></${Root()}>`;
 
@@ -72,13 +73,13 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
     : html`<button class="main a-big" disabled=${busy} onClick=${() => setOpen({ is: 'score', hole: cur, go: true })}>Finish hole ${cur}</button>`;
 
   const holeScreen = html`<section class="g-hole" aria-label=${`Hole ${hole}`}>
-    <${GolfMap} map=${map} hole=${hole} photo=${photo} pin=${pin} you=${you} spread=${live ? gps.accuracy || 0 : 0} target=${aimAt} onTarget=${setTarget} onYou=${live ? null : setDrag} actors=${() => [...actors.current.filter(g => g.hole === hole), ...mates]} touch=${tabs ? true : false} pad=${{ top: 92 + inset, bottom: (wide ? 152 : 170) + chips * 52, left: 70, right: 54 }}/>
+    <${GolfMap} map=${map} hole=${hole} photo=${photo} pin=${pin} you=${you} spread=${live ? gps.accuracy || 0 : 0} target=${aimAt} onTarget=${setTarget} onYou=${live ? null : setDrag} actors=${() => [...actors.current.filter(g => g.hole === hole), ...mates]} touch=${tabs ? true : false} pad=${{ top: 92 + inset, bottom: (wide ? 152 : 170) + chips * 52, left: 70, right: 58, panel: [130, 270 + inset], credit: (wide ? 136 : 154) + chips * 52 }}/>
     <header class="g-top" ref=${bar}><button class="round-b" aria-label="Hole before" onClick=${() => setLook(hole > 1 ? hole - 1 : map.holes.length)}><${Icon} name="chevron-left"/></button>
       <button class="g-title" onClick=${() => setOpen({ is: 'holes' })}><b>Hole ${hole}</b><span>Par ${H.par}<i></i>${R.show(tee.yards[hole - 1] / 1.09361)}${H.hcp ? html`<i></i>Index ${H.hcp}` : ''}</span></button>
       <button class="round-b" aria-label="Next hole" onClick=${() => setLook(hole < map.holes.length ? hole + 1 : 1)}><${Icon} name="chevron-right"/></button></header>
     <div class="g-yards" aria-live="off">${to.on ? html`<b class="on">On the green</b>` : html`${to.back !== null && html`<span><i>Back</i>${to.back}</span>`}<b>${R.show(Math.hypot(flag[0] - you[0], flag[1] - you[1]))}</b>${to.front !== null && html`<span><i>Front</i>${to.front}</span>`}`}<em>${from}</em>${pin && html`<em>Pin ${pin.depth}${pin.side === 'center' ? '' : `, ${pin.side}`}</em>`}</div>
     <div class="g-tools">${hasPhoto(map) && html`<button class="round-b" aria-pressed=${photo} aria-label=${photo ? 'Show the drawn map' : 'Show the photo'} onClick=${() => setPhoto(!photo)}><${Icon} name=${photo ? 'map' : 'satellite'}/></button>`}<button class="round-b" aria-label="Bunkers and water" onClick=${() => setOpen({ is: 'hazards' })}><${Icon} name="waves"/></button>${(target || drag) && html`<button class="round-b" aria-label="Put the target back" onClick=${() => { setTarget(null); setDrag(null); }}><${Icon} name="rotate-ccw"/></button>`}</div>
-    <div class="g-low">${me && !over && hole === cur && html`<button class="a-chip ${tone}" onClick=${() => setTab('pace')}><${Icon} name=${{ wait: 'hourglass', move: 'arrow-up-right', good: 'check' }[tone]}/><span>${title}</span></button>`}
+    <div class="g-low">${me && !over && hole === cur && !(same && seenGroup) && html`<button class="a-chip ${tone}" onClick=${() => setTab('pace')}><${Icon} name=${{ wait: 'hourglass', move: 'arrow-up-right', good: 'check' }[tone]}/><span>${title}</span></button>`}
       ${seenGroup && html`<p class="a-chip seen" role="status"><${Icon} name="eye"/><span>Group ${LOOK[view.look.zone]}${view.look.out ? `, ${R.show(lengthOf(H.path) * view.look.out)} out` : ''}<small>Always look before you hit</small></span></p>`}
       <div class="g-plan">${aimAt ? html`<p><span>To the target</span><b>${R.show(Math.hypot(aimAt[0] - you[0], aimAt[1] - you[1]))}</b><em>${R.clubFor(yardsBetween(you, aimAt)) || ''}</em></p><p><span>Then to the pin</span><b>${R.show(Math.hypot(flag[0] - aimAt[0], flag[1] - aimAt[1]))}</b><em>${R.clubFor(yardsBetween(aimAt, flag)) || ''}</em></p>`
         : html`<p class="one"><span>To the pin</span><b>${R.show(Math.hypot(flag[0] - you[0], flag[1] - you[1]))}</b><em>${R.clubFor(yardsBetween(you, flag)) || ''}</em></p>`}</div>${mainButton}</div></section>`;
@@ -118,11 +119,12 @@ function headline(me, view, t) {
   if (!me.started) { const late = Math.round(((view.upcoming[0]?.at ?? me.tee) - me.tee) / 60000) + (view.upcoming[0]?.wait || 0); return me.status === 'late' ? ['Have you teed off?', 'Tap when you do, so your finish time starts counting.', 'good'] : [`You tee off at ${t(me.tee)}${me.start > 1 ? ` on ${me.start}` : ''}`, late >= 4 ? `The first tee is running about ${minutes(late)} behind.` : 'The first tee is running on time.', late >= 4 ? 'wait' : 'good']; }
   if (me.status === 'unseen') return ['Which hole are you on?', `Your last check-in was hole ${me.lastHole || me.start}. We think you are near hole ${me.hole}.`, 'move'];
   if (me.waiting >= 2) return [`Wait about ${minutes(me.waiting)}`, `${where} This wait does not count against you.`, 'wait'];
-  if (me.status === 'slow' || (me.status === 'behind' && me.gapOpen >= 8)) return ['It is open ahead', `You are about ${minutes(Math.max(1, me.gapOpen))} off the group ahead. Please move up when you can.`, 'move'];
+  if (view.look?.hole === me.hole && view.look.zone && view.look.zone !== 'tee') return ['Group ahead on this hole', `${where} Wait until they are well out of reach.`, 'wait', true];
+  if (me.status === 'slow' || (me.status === 'behind' && me.gapOpen >= 8)) return ['Please move up', `You are about ${minutes(Math.max(1, me.gapOpen))} off the group ahead. Pick up the pace when you can.`, 'move'];
   if (me.status === 'heldup' && a?.near) return ['Held up, not slow', `${minutes(me.waited)} of waiting so far. ${where}`, 'wait'];
   const soon = view.upcoming.find(u => u.wait >= 4);
   if (soon) return [`${soon.wait} min wait on ${soon.hole}`, `Expect about ${minutes(soon.wait)} at that tee. ${where}`, 'wait'];
-  return ['Clear ahead', me.waited >= 5 ? `${where} You have waited ${minutes(me.waited)} so far today.` : where, 'good'];
+  return ['No waits ahead', me.waited >= 5 ? `${where} You have waited ${minutes(me.waited)} so far today.` : where, 'good'];
 }
 
 // ---------- Score ----------

@@ -1,4 +1,5 @@
-// Gets the aerial photos of each course from the US Geological Survey. They are public domain: https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map
+// Gets a small photo of each course from above, from the US Geological Survey, for the list of courses.
+// The photos under the map are separate: see get-aerials.mjs and shared/aerial.mjs. They are public domain: https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map
 // Each photo covers exactly the same ground as that course's map file, so anything drawn on the map lands in the right spot on the photo.
 //   node app/scripts/get-photos.mjs [course]      needs ImageMagick installed (brew install imagemagick)
 import fs from 'node:fs';
@@ -36,12 +37,6 @@ const save = (from, name, width, quality, look = []) => { execFileSync('convert'
 
 const LOOK = { pebble: ['-modulate', '96,118', '-sigmoidal-contrast', '4,42%'], pinehurst: ['-modulate', '98,108', '-sigmoidal-contrast', '2,42%'] }; // these two come out hazy or too bright
 const only = process.argv[2], maps = fs.readdirSync(at('maps/')).map(f => JSON.parse(fs.readFileSync(at(`maps/${f}`), 'utf8')));
-const WIDER = [900, 450]; // same as in public/ui.mjs
-for (const d of ['small', 'wide']) fs.mkdirSync(at(`photos/${d}/`), { recursive: true });
-// Three sizes. `wide` has extra ground on every side and shows the whole course. The main one is sharp and loads when somebody looks at a single hole. `small` is for pictures on the public site.
-for (const m of maps.filter(m => !only || m.id === only)) {
-  const width = Math.min(3600, Math.round(m.w / 0.46)), whole = await stitch(m, [0, 0, m.w, m.h], width, SHARP), look = LOOK[m.id] || ['-modulate', '112,112', '-sigmoidal-contrast', '2.4,40%'];
-  save(whole, m.id, width, 44, look); save(whole, `small/${m.id}`, 1000, 52, look);
-  save(await stitch(m, [-WIDER[0], -WIDER[1], m.w + WIDER[0], m.h + WIDER[1]], Math.round((m.w + 2 * WIDER[0]) / 1.35), SHARP), `wide/${m.id}`, Math.round((m.w + 2 * WIDER[0]) / 2), 44, look);
-}
+fs.mkdirSync(at('photos/small/'), { recursive: true });
+for (const m of maps.filter(m => !only || m.id === only)) save(await stitch(m, [0, 0, m.w, m.h], 1000, SHARP), `small/${m.id}`, 1000, 52, LOOK[m.id] || ['-modulate', '112,112', '-sigmoidal-contrast', '2.4,40%']);
 fs.rmSync(tmp, { recursive: true });
