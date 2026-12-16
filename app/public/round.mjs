@@ -1,0 +1,86 @@
+// A golfer's own round: scores, clubs, distances and history. It all stays on the phone and works without signal.
+import { useState, useRef } from './vendor/preact.js';
+import { saved } from './ui.mjs';
+import { beside, locate } from '../shared/walk.mjs';
+import { centre, cupOf, lengthOf } from './map.mjs';
+
+const YD = 1.09361, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+export const read = (k, or) => { try { return JSON.parse(saved.get(k)) ?? or; } catch { return or; } };
+export const write = (k, v) => saved.set(k, v === null ? null : JSON.stringify(v));
+
+// ---------- Clubs ----------
+export const CLUBS = [['Driver', 230], ['3 wood', 210], ['5 wood', 195], ['4 hybrid', 182], ['5 iron', 170], ['6 iron', 160], ['7 iron', 150], ['8 iron', 139], ['9 iron', 127], ['Pitching wedge', 114], ['Gap wedge', 100], ['Sand wedge', 84], ['Lob wedge', 65]];
+export const bag = () => read('ff-bag', null) || CLUBS.map(([name, yards]) => ({ name, yards, on: true }));
+// One number is enough to start: how far they hit a 7 iron. The rest follows, and any of them can be changed.
+export const bagFrom = seven => CLUBS.map(([name, y]) => ({ name, yards: Math.round((y * seven) / 150), on: true }));
+export function clubFor(yards, clubs = bag()) { const on = clubs.filter(c => c.on && c.yards > 0); if (!on.length || yards < 25) return null; const best = [...on].sort((a, b) => Math.abs(a.yards - yards) - Math.abs(b.yards - yards))[0]; return yards > Math.max(...on.map(c => c.yards)) + 15 || yards < Math.min(...on.map(c => c.yards)) * 0.75 ? null : best.name; }
+
+// ---------- Distances ----------
+export const units = () => saved.get('ff-units') || 'yards';
+export const show = metres => Math.round(units() === 'metres' ? metres : metres * YD);
+export function toGreen(hole, p) {
+  const c = cupOf(hole), d = dist(p, c), poly = hole.green; if (!poly || d < 1) return { middle: show(d), front: null, back: null, on: d < 8 };
+  const ux = (c[0] - p[0]) / d, uy = (c[1] - p[1]) / d, along = []; let inside = false;
+  poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], ex = b[0] - a[0], ey = b[1] - a[1], det = ex * uy - ey * ux; if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside; if (!det) return; const s = (ux * (a[1] - p[1]) - uy * (a[0] - p[0])) / det, t = (ex * (a[1] - p[1]) - ey * (a[0] - p[0])) / det; if (s >= 0 && s <= 1 && t > 0) along.push(t); });
+  return { middle: show(d), front: along.length > 1 ? show(Math.min(...along)) : null, back: along.length ? show(Math.max(...along)) : null, on: inside };
+}
+// Bunkers and water between here and the green: how far to reach each one, and how far to clear it.
+export function hazards(map, hole, from) {
+  const total = lengthOf(hole.path), me = locate(hole.path, from), start = me.frac * total, cup = cupOf(hole), out = [];
+  for (const a of map.areas) {
+    if (a.k !== 'sand' && a.k !== 'water') continue;
+    const at = a.p.map(p => ({ p, ...locate(hole.path, p) })), near = at.filter(x => Math.abs(x.side) < (a.k === 'water' ? 45 : 38) && x.frac * total > start + 12 && (x.frac < 0.999 || dist(x.p, cup) < 38)); if (!near.length) continue;
+    const d = near.map(x => dist(x.p, from)), side = near.reduce((n, x) => n + x.side, 0) / near.length, crosses = near.some(x => x.side > 4) && near.some(x => x.side < -4);
+    out.push({ k: a.k, reach: Math.min(...d), clear: Math.max(...d), side: crosses ? 'across' : side > 0 ? 'right' : 'left', green: dist(centre(near.map(x => x.p)), cup) < 36 });
+  }
+  out.sort((a, b) => a.reach - b.reach); const merged = [];
+  for (const h of out) { const m = merged.find(m => m.k === h.k && m.side === h.side && m.green === h.green && h.reach < m.clear + 10); if (m) { m.clear = Math.max(m.clear, h.clear); m.n++; } else merged.push({ ...h, n: 1 }); }
+  return merged.filter(h => h.reach > 15).slice(0, 8).map(h => ({ ...h, what: h.k === 'water' ? 'Water' : h.n > 1 ? 'Bunkers' : 'Bunker', where: h.green ? (h.side === 'across' ? 'by the green' : `${h.side} of the green`) : h.side }));
+}
+// A sensible first place to aim: the middle of the hole, as far as their longest club goes, unless the green is in reach.
+export function aim(hole, from, clubs = bag()) {
+  const total = lengthOf(hole.path), long = Math.max(150, ...clubs.filter(c => c.on).map(c => c.yards)) / YD, left = dist(from, cupOf(hole)), at = locate(hole.path, from).frac * total; if (left < long * 1.05 || hole.par === 3) return null;
+  return beside(hole.path, Math.min(at + long, total - 75));
+}
+
+// ---------- The card ----------
+export const seqOf = r => Array.from({ length: r.plan }, (_, k) => ((r.start - 1 + k) % r.size) + 1);
+export const newRound = (map, { plan, start = 1, tee, players = ['You'] } = {}) => ({ id: Date.now(), course: map.id, name: map.name, region: map.region, size: map.holes.length, plan: Math.min(map.holes.length, plan || map.holes.length), start, tee: tee || map.tees[Math.floor((map.tees.length - 1) / 2)].name, players, scores: {}, at: null, hole: start, began: null, marks: {}, done: null });
+export const parOf = (map, hole) => map.holes[hole - 1].par;
+export function totals(map, r, who = 0, holes = seqOf(r)) {
+  const in_ = holes.filter(h => r.scores[h]?.strokes?.[who]), strokes = in_.reduce((n, h) => n + r.scores[h].strokes[who], 0), par = in_.reduce((n, h) => n + parOf(map, h), 0);
+  return { holes: in_.length, strokes, par, to: strokes - par };
+}
+export const toPar = n => (n === 0 ? 'Even' : n > 0 ? `+${n}` : `−${-n}`);
+export const nameOf = (strokes, par) => (strokes === 1 ? 'Hole in one' : { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey', 3: 'Triple bogey' }[strokes - par] || (strokes > par ? `${strokes - par} over` : `${par - strokes} under`));
+export function stats(map, r) {
+  const all = seqOf(r).map(h => ({ h, par: parOf(map, h), s: r.scores[h] })).filter(x => x.s?.strokes?.[0]), putts = all.filter(x => x.s.putts !== undefined && x.s.putts !== null), fair = all.filter(x => x.par > 3 && x.s.fairway);
+  return { putts: putts.length ? putts.reduce((n, x) => n + x.s.putts, 0) : null, puttHoles: putts.length, fairways: fair.length ? [fair.filter(x => x.s.fairway === 'hit').length, fair.length] : null, greens: putts.length ? [putts.filter(x => x.s.strokes[0] - x.s.putts <= x.par - 2).length, putts.length] : null };
+}
+// Skins: the lowest score on a hole wins it. Ties carry over to the next one.
+export function skins(map, r) { const won = r.players.map(() => 0); let pot = 1; for (const h of seqOf(r)) { const s = r.scores[h]?.strokes; if (!s || s.filter(Boolean).length < r.players.length) break; const low = Math.min(...s), who = s.map((x, i) => (x === low ? i : -1)).filter(i => i >= 0); if (who.length === 1) { won[who[0]] += pot; pot = 1; } else pot++; } return { won, carry: pot - 1 }; }
+
+const OPEN = 'ff-round', PAST = 'ff-rounds';
+export const openRound = () => read(OPEN, null);
+export const pastRounds = () => read(PAST, []);
+export const forget = id => write(PAST, pastRounds().filter(r => r.id !== id));
+// `memory` keeps a pretend round out of the golfer's real history.
+export function useRound(first, memory) {
+  const [r, set] = useState(() => first ?? null), now = useRef(r); now.current = r;
+  const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) write(OPEN, v); return v; };
+  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { const t = totals(map, v); if (t.holes) write(PAST, [{ id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, holes: t.holes, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v) }, ...pastRounds().filter(x => x.id !== v.id)].slice(0, 200)); } put(v); };
+  return [r, put, finish];
+}
+
+// A picture of the finished card to share or keep.
+export async function cardPicture(map, r, minutesText) {
+  const c = document.createElement('canvas'), W = 1080, H = 1350; c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), head = '"Archivo Narrowed","Arial Narrow",sans-serif', body = '"Hanken Grotesk",system-ui,sans-serif';
+  await document.fonts?.ready; const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4d38'); g.addColorStop(1, '#12301f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.save(); x.globalAlpha = 0.16; x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; const k = Math.min(760 / map.w, 900 / map.h); x.translate(W - map.w * k - 10, 60); x.scale(k, k); x.lineWidth = 5 / k; for (const h of map.holes) { x.beginPath(); h.path.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.stroke(); } x.restore();
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `600 44px ${body}`; x.fillText(r.name, 80, 130, 900); x.fillStyle = '#cfe3d3'; x.font = `500 32px ${body}`; x.fillText([r.region, new Date(r.done || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join('  '), 80, 180, 900);
+  x.fillStyle = '#fff'; x.font = `700 330px ${head}`; x.fillText(String(t.strokes), 66, 520); x.font = `700 84px ${head}`; x.fillStyle = '#ffd37a'; x.fillText(toPar(t.to), 80, 630); x.fillStyle = '#cfe3d3'; x.font = `500 34px ${body}`; x.fillText(`${t.holes} holes, par ${t.par}`, 250, 626);
+  const facts = [['Time', minutesText], ['Putts', s.putts], ['Fairways', s.fairways && `${s.fairways[0]} of ${s.fairways[1]}`], ['Greens', s.greens && `${s.greens[0]} of ${s.greens[1]}`]].filter(f => f[1] !== null && f[1] !== undefined && f[1] !== ''); facts.forEach(([a, b], i) => { const X = 80 + (i % 4) * 240; x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.fillText(a, X, 735); x.fillStyle = '#fff'; x.font = `650 46px ${body}`; x.fillText(String(b), X, 790); });
+  const seq = seqOf(r).filter(h => r.scores[h]?.strokes?.[0]); seq.forEach((h, i) => { const col = i % 9, row = Math.floor(i / 9), X = 80 + col * 104, Y = 870 + row * 170, n = r.scores[h].strokes[0], d = n - parOf(map, h); x.fillStyle = d < 0 ? '#ffd37a' : d === 0 ? '#ffffff26' : '#ffffff12'; x.beginPath(); x.roundRect(X, Y, 88, 88, d < 0 ? 44 : 18); x.fill(); x.fillStyle = d < 0 ? '#1b211d' : '#fff'; x.font = `650 42px ${body}`; x.textAlign = 'center'; x.fillText(String(n), X + 44, Y + 59); x.fillStyle = '#cfe3d3'; x.font = `500 26px ${body}`; x.fillText(String(h), X + 44, Y + 124); x.textAlign = 'left'; });
+  x.fillStyle = '#fff'; x.font = `700 40px ${head}`; x.fillText('Fairway Flow', 80, H - 70); x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.textAlign = 'right'; x.fillText('playfairwayflow.com', W - 80, H - 70);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}

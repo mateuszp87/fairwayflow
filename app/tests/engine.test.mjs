@@ -51,7 +51,11 @@ test('a group that goes quiet is estimated, and shows up for staff to find', () 
   const now = T0 + 80 * MIN, g = E.analyse(course, day, now)[0];
   assert.ok(g.hole >= 5 && g.hole <= 8);
   assert.equal(g.status, 'unseen');
-  assert.ok(E.staffView(course, day, now).todo.some(t => t.key === `unseen-${g.id}`));
+  const todo = E.staffView(course, day, now).todo;
+  assert.equal(todo.length, 1, 'quiet groups share one line instead of filling the list');
+  assert.deepEqual([todo[0].kind, todo[0].groups.length], ['quiet', 3]);
+  const one = sheet(1); E.checkIn(one, one.groups[0].id, 1, T0);
+  assert.equal(E.staffView(course, one, now).todo[0].key, `unseen-${one.groups[0].id}`, 'a single quiet group is named');
 });
 
 test('a later group checking in further on pulls a quiet group forward', () => {
@@ -71,7 +75,7 @@ test('check-ins are guarded', () => {
   const day = sheet(1), g = day.groups[0];
   assert.throws(() => E.checkIn(day, g.id, 1, g.tee - 40 * MIN), /20 minutes/);
   E.checkIn(day, g.id, 3, g.tee + 30 * MIN);
-  assert.throws(() => E.checkIn(day, g.id, 2, g.tee + 31 * MIN), /already checked in/);
+  assert.throws(() => E.checkIn(day, g.id, 2, g.tee + 40 * MIN), /already checked in/);
   assert.throws(() => E.checkIn(day, g.id, 19, g.tee + 32 * MIN), /long way ahead/);
   assert.throws(() => E.checkIn(day, g.id, 2.5, g.tee), /hole from 1 to 18/);
   assert.throws(() => E.checkIn(day, 999, 2, g.tee), /no longer/);
@@ -79,6 +83,8 @@ test('check-ins are guarded', () => {
   assert.equal(g.checks.length, 1, 'a double tap counts once');
   E.checkIn(day, g.id, 2, g.tee + 34 * MIN, 'staff');
   assert.equal(g.checks.at(-1).hole, 2, 'staff can correct it');
+  E.checkIn(day, g.id, 7, g.tee + 46 * MIN); E.checkIn(day, g.id, 3, g.tee + 47 * MIN);
+  assert.deepEqual(g.checks.map(c => c.hole), [2, 3], 'a golfer can step back from a wrong tap they just made');
 });
 
 test('saving the tee sheet again keeps groups that already started', () => {
@@ -86,7 +92,9 @@ test('saving the tee sheet again keeps groups that already started', () => {
   E.checkIn(day, g.id, 1, g.tee);
   E.setTeeSheet(day, [{ tee: T0 + 60 * MIN, size: 2 }]);
   assert.deepEqual(day.groups.map(x => x.tee), [T0, T0 + 60 * MIN]);
-  assert.throws(() => E.setTeeSheet(day, [{ tee: T0, size: 4 }, { tee: T0, size: 4 }]), /same tee time/);
+  E.setTeeSheet(day, [{ tee: T0, size: 2 }, { tee: T0, size: 2 }, { tee: T0, size: 4, start: 10 }]);
+  assert.deepEqual([day.groups.length, day.groups.filter(x => x.checks.length).length], [3, 1], 'two groups can share a time');
+  assert.throws(() => E.setTeeSheet(day, [1, 2, 3].map(() => ({ tee: T0, size: 4 }))), /same time and starting hole/);
   assert.throws(() => E.setTeeSheet(day, [{ tee: NaN }]), /could not be read/);
 });
 
@@ -101,7 +109,8 @@ test('each audience sees only what it should', () => {
   const open = JSON.stringify(E.publicView(course, day, now)), mine = E.playerView(course, day, day.groups[6].id, now), text = JSON.stringify(mine);
   assert.ok(!open.includes('SECRET') && !open.includes('"tee"') && !open.includes('frac'));
   assert.ok(!text.includes('SECRET'));
-  assert.ok(mine.others.every(o => Object.keys(o).sort().join() === 'ahead,frac,hole'));
+  assert.ok(mine.others.every(o => Object.keys(o).sort().join() === 'ahead,frac,hole,key,side,sure'));
+  assert.ok(mine.others.every(o => o.sure || (o.side === 0 && [0.06, 0.5, 0.92].includes(o.frac))), 'groups that do not share location are only on the tee, in the fairway or near the green');
 });
 
 test('handling a to-do logs it, hides it, and later says if the gap closed', () => {
@@ -150,9 +159,9 @@ test('a phone report places a group on its hole, then goes stale', () => {
   E.checkIn(day, b.id, 2, b.tee + 15 * MIN); E.checkIn(day, a.id, 2, a.tee + 13 * MIN); E.checkIn(day, a.id, 3, a.tee + 26 * MIN); E.checkIn(day, b.id, 3, b.tee + 30 * MIN);
   const now = b.tee + 31 * MIN;
   E.spot(day, a.id, 3, 0.72, now);
-  assert.equal(a.spot.frac, 0.7, 'rounded to the nearest tenth');
+  assert.equal(a.spot.frac, 0.725, 'about ten metres, never coordinates');
   const look = E.playerView(course, day, b.id, now + 30_000).look;
-  assert.deepEqual([look.hole, look.measured, look.out], [3, true, 0.7]);
+  assert.deepEqual([look.hole, look.measured, look.out], [3, true, 0.725]);
   E.spot(day, a.id, 9, 0.5, now); assert.equal(a.spot.hole, 3, 'ignores a hole they are not on');
   assert.equal(E.analyse(course, day, now + 10 * MIN)[0].spotAt, null);
 });
@@ -213,13 +222,45 @@ function morning(help) {
   return { go, staff, me, clock };
 }
 
-test('the two endings on the home page are what the engine really gives', () => {
-  const home = fs.readFileSync(new URL('../site/pages/home.html', import.meta.url), 'utf8'), end = [true, false].map(help => { const m = morning(help); m.go(273); return { at: m.clock(m.me().finish[0]), waited: Math.round(m.me().waited) }; });
-  assert.ok(home.includes(`<td>${end[0].at}</td><td>${end[1].at}</td>`), JSON.stringify(end));
-  assert.ok(home.includes(`<td>${end[0].waited} min</td><td>${end[1].waited} min</td>`), JSON.stringify(end));
+test('one message to a slow group helps the group behind it, as the home page says', async () => {
+  const { endings } = await import('./endings.mjs'), r = endings(7, 23); // the page shows the middle of 87 days: node tests/endings.mjs 100
+  assert.ok(r.days >= 4 && r.told.waited + 15 < r.not.waited && r.told.round < r.not.round && r.worse === 0, JSON.stringify(r));
+  const home = fs.readFileSync(new URL('../site/pages/home.html', import.meta.url), 'utf8'); assert.ok(home.includes('87 pretend days') && home.includes('<td>2 min</td><td>43 min</td>') && home.includes('<td>4h 27m</td><td>5h 3m</td>'));
 });
 
 test('a group that was stuck stops being held up once the way is clear', () => {
   const m = morning(true); assert.equal(m.me().status, 'heldup');
   m.go(62); assert.equal(m.me().status, 'again'); assert.equal(m.staff().holes.filter(h => h.waiting).length, 0);
+});
+
+// ---------- Real course days ----------
+const days = (rows, o = {}) => { const day = E.newDay('2026-06-01', 'KEY'); E.setTeeSheet(day, rows); return { day, sim: new Sim(course, day, { seed: 4, checkRate: 1, ...o }) }; };
+
+test('two-tee starts: groups off 1 and 10 both get sensible places and finish times', () => {
+  const rows = []; for (let i = 0; i < 6; i++) for (const start of [1, 10]) rows.push({ tee: T0 + i * 10 * MIN, size: 4, start });
+  const { day, sim } = days(rows); sim.run(T0 + 100 * MIN);
+  const said = E.analyse(course, day, sim.now).map(g => ({ id: g.id, at: g.finish, behind: g.behind })), view = E.staffView(course, day, sim.now);
+  assert.ok(said.every(g => g.behind > -20 && g.behind < 60), 'nobody looks an hour ahead');
+  assert.ok(view.groups.filter(g => g.start === 10).every(g => g.hole >= 10 && g.place === g.hole - 9));
+  sim.run(T0 + 600 * MIN); const miss = said.map(g => Math.abs(sim.players.find(p => p.id === g.id).finish - g.at) / MIN).sort((a, b) => a - b);
+  assert.ok(miss[6] < 14, `middle miss ${miss[6]}`);
+});
+test('shotgun: eighteen groups start at once, and everyone is followed home', () => {
+  const { day, sim } = days(Array.from({ length: 18 }, (_, i) => ({ tee: T0, size: 4, start: i + 1 }))); sim.run(T0 + 120 * MIN);
+  const said = E.analyse(course, day, sim.now).map(g => ({ id: g.id, at: g.finish })), v = E.staffView(course, day, sim.now);
+  assert.equal(v.onCourse, 18); assert.ok(v.todo.filter(t => t.kind === 'unseen').length === 0);
+  sim.run(T0 + 600 * MIN); assert.ok(day.groups.every(g => g.finished));
+  const miss = said.map(g => Math.abs(sim.players.find(p => p.id === g.id).finish - g.at) / MIN).sort((a, b) => a - b); assert.ok(miss[9] < 18, `middle miss ${miss[9]}`);
+});
+test('nine holes ends after nine, and stopping early ends where they were', () => {
+  const day = E.newDay('2026-06-01', 'KEY'); E.setTeeSheet(day, [{ tee: T0, size: 2, holes: 9 }, { tee: T0 + 10 * MIN, size: 4 }]); const [a, b] = day.groups;
+  for (let h = 1; h <= 9; h++) { E.checkIn(day, a.id, h, T0 + (h - 1) * 13 * MIN); if (h < 7) E.checkIn(day, b.id, h, T0 + (10 + (h - 1) * 14) * MIN); }
+  let me = E.playerView(course, day, a.id, T0 + 106 * MIN).me; assert.equal(me.next, 19); assert.ok(me.finish[1] < T0 + 135 * MIN);
+  E.checkIn(day, a.id, 19, T0 + 118 * MIN); E.stopRound(day, b.id, T0 + 119 * MIN);
+  const v = E.staffView(course, day, T0 + 300 * MIN); assert.equal(v.todo.length, 0); assert.deepEqual(v.groups.map(g => [g.plan, g.stopped]), [[9, false], [6, true]]);
+});
+test('a hold stops every clock, and finish times move by that long', () => {
+  const run = hold => { const { day, sim } = days(Array.from({ length: 5 }, (_, i) => ({ tee: T0 + i * 10 * MIN, size: 4 }))); sim.run(T0 + 90 * MIN); const first = E.analyse(course, day, sim.now).at(-1).finish; if (hold) { E.holdCourse(day, true, sim.now, 'lightning'); const v = E.staffView(course, day, sim.now + 60 * MIN); assert.equal(v.todo.length, 0, 'no alerts while everyone is inside'); assert.ok(v.hold); assert.throws(() => E.holdCourse(day, true, sim.now), /already/); sim.run(sim.now + 60 * MIN); E.holdCourse(day, false, sim.now); } const g = E.analyse(course, day, sim.now).at(-1); return { first, then: g.real(g.finish), status: g.status, sim, day }; };
+  const a = run(true); assert.ok(Math.abs(a.then - a.first - 60 * MIN) < 3 * MIN); assert.equal(a.status === 'slow', false);
+  a.sim.run(T0 + 700 * MIN); assert.ok(a.day.groups.every(g => g.finished));
 });

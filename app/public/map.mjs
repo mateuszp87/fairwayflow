@@ -1,0 +1,165 @@
+// The course map both apps share. The ground is drawn from the real layout: fairways, greens, bunkers, water, paths and trees.
+// On top of it go the live parts: people, your spot, the target you drag, and distances.
+import { html, useState, useEffect, useRef } from './vendor/preact.js';
+import { beside, locate, rng } from '../shared/walk.mjs';
+
+const YD = 1.09361, TAU = Math.PI * 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const lengthOf = path => path.slice(1).reduce((n, p, i) => n + dist(path[i], p), 0);
+export const centre = p => [p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length];
+export const cupOf = h => (h.green ? centre(h.green) : h.path.at(-1));
+export const yards = (a, b) => Math.round(dist(a, b) * YD);
+const inside = (poly, [x, y]) => { let hit = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit; } return hit; };
+
+// Where today's flag is, from what the grounds crew set: front, middle or back, and left, center or right.
+export function pinAt(hole, pin) {
+  const c = cupOf(hole); if (!pin || !hole.green) return c;
+  const a = hole.path.at(-2) || hole.path[0], len = dist(a, c) || 1, ux = (c[0] - a[0]) / len, uy = (c[1] - a[1]) / len, r = Math.sqrt(Math.abs(hole.green.reduce((n, p, i) => { const q = hole.green[(i + 1) % hole.green.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2 / Math.PI) * 0.55;
+  const f = { front: -r, middle: 0, back: r }[pin.depth], s = { left: -r, center: 0, right: r }[pin.side]; return [c[0] + ux * f - uy * s, c[1] + uy * f + ux * s];
+}
+
+// ---------- Ground ----------
+const LOOK = { rough: '#6f9f57', roughDark: '#628f4d', cut: '#83b264', fairway: '#97c873', tee: '#a9d686', fringe: '#a5d47e', green: '#c0ea98', sand: '#f2e5bf', sandEdge: '#cdb987', water: '#69adcf', waterEdge: '#8cc6e0', path: '#d9d2c0', house: '#e6e0d4', wood: '#47783f' };
+const TREES = ['#3b6b39', '#447741', '#33603a'], LIGHT = ['#5a9052', '#669b59', '#4d8350'];
+const made = new WeakMap();
+const poly = (path, p) => { p.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath(); };
+
+function ground(map) {
+  if (made.has(map)) return made.get(map);
+  const of = k => { const path = new Path2D(); for (const a of map.areas) if (a.k === k) poly(path, a.p); return path; }, rand = rng(map.w * 31 + map.h), trees = (map.trees || []).map(([x, y]) => [x, y, 3.1 + rand() * 2.4]);
+  const clear = map.areas.filter(a => !['wood'].includes(a.k)).map(a => ({ p: a.p, b: [Math.min(...a.p.map(q => q[0])) - 4, Math.min(...a.p.map(q => q[1])) - 4, Math.max(...a.p.map(q => q[0])) + 4, Math.max(...a.p.map(q => q[1])) + 4] })), free = p => !clear.some(c => p[0] > c.b[0] && p[0] < c.b[2] && p[1] > c.b[1] && p[1] < c.b[3] && inside(c.p, p));
+  // Woods on the map are just an outline, so fill them with trees. Close together at the edge, where people see them.
+  for (const a of map.areas) if (a.k === 'wood') { const xs = a.p.map(p => p[0]), ys = a.p.map(p => p[1]), x0 = Math.max(-700, Math.min(...xs)), x1 = Math.min(map.w + 700, Math.max(...xs)), y0 = Math.max(-500, Math.min(...ys)), y1 = Math.min(map.h + 500, Math.max(...ys));
+    for (let y = y0; y < y1; y += 11) for (let x = x0; x < x1; x += 11) { const far = x < -160 || x > map.w + 160 || y < -160 || y > map.h + 160, p = [x + (rand() - 0.5) * 8, y + (rand() - 0.5) * 8]; if (far && rand() < 0.45) continue; if (trees.length < 26000 && inside(a.p, p) && (far || free(p))) trees.push([...p, (far ? 5 : 3.6) + rand() * 3.2]); } }
+  // Trees are drawn in squares, so a phone only draws the ones it is looking at.
+  trees.sort((a, b) => a[1] - b[1]); const tiles = new Map();
+  trees.forEach(([x, y, r], i) => { const k = i % 3, key = `${Math.floor(x / 160)},${Math.floor(y / 160)}`; let t = tiles.get(key); if (!t) tiles.set(key, (t = { x: (Math.floor(x / 160) + 0.5) * 160, y: (Math.floor(y / 160) + 0.5) * 160, shade: new Path2D(), tops: TREES.map(() => new Path2D()), lights: LIGHT.map(() => new Path2D()) })); t.shade.moveTo(x + 2.2 + r, y + 2.6); t.shade.arc(x + 2.2, y + 2.6, r * 1.02, 0, TAU); t.tops[k].moveTo(x + r, y); t.tops[k].arc(x, y, r, 0, TAU); t.lights[k].moveTo(x - r * 0.28 + r * 0.55, y - r * 0.3); t.lights[k].arc(x - r * 0.28, y - r * 0.3, r * 0.55, 0, TAU); });
+  // Mown stripes run across each fairway, square to the way the hole is played.
+  const stripes = []; const fairways = map.areas.filter(a => a.k === 'fairway');
+  const heading = c => { let best = null; for (const h of map.holes) { const at = locate(h.path, c); if (!best || at.d < best.d) { const a = beside(h.path, Math.max(0, at.frac * lengthOf(h.path) - 8)), b = beside(h.path, at.frac * lengthOf(h.path) + 8); best = { d: at.d, a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; } } return best.a; };
+  for (const f of fairways) { const c = centre(f.p), clip = new Path2D(); poly(clip, f.p); stripes.push({ clip, c, a: heading(c), r: Math.max(...f.p.map(p => dist(p, c))) + 8 }); }
+  const bare = new Path2D(); for (const h of map.holes) if (h.par > 3 && !fairways.some(f => inside(f.p, beside(h.path, lengthOf(h.path) * 0.6)))) { const l = lengthOf(h.path), n = 8; for (let i = 0; i <= n; i++) { const p = beside(h.path, 60 + ((l - 85) * i) / n); i ? bare.lineTo(...p) : bare.moveTo(...p); } }
+  const paths = new Path2D(); for (const p of map.paths || []) p.forEach((q, i) => (i ? paths.lineTo(...q) : paths.moveTo(...q)));
+  const out = { wood: of('wood'), water: of('water'), fairway: of('fairway'), tee: of('tee'), sand: of('sand'), green: of('green'), house: of('house'), tiles: [...tiles.values()], stripes, bare, paths, trees: trees.length };
+  made.set(map, out); return out;
+}
+let speckle;
+function paintGround(c, map, s, photo, eye) {
+  const g = ground(map), big = 4000;
+  c.fillStyle = LOOK.rough; c.fillRect(-big, -big, big * 2 + map.w, big * 2 + map.h);
+  if (!speckle) { const t = document.createElement('canvas'); t.width = t.height = 96; const x = t.getContext('2d'), r = rng(5); for (let i = 0; i < 420; i++) { x.fillStyle = r() < 0.5 ? '#ffffff12' : '#1f3d1a14'; const q = 1 + r() * 3.4; x.beginPath(); x.arc(r() * 96, r() * 96, q, 0, TAU); x.fill(); } speckle = t; }
+  if (s < 1.6) { const p = c.createPattern(speckle, 'repeat'); p.setTransform(new DOMMatrix().scale(0.45)); c.fillStyle = p; c.fillRect(-400, -400, map.w + 800, map.h + 800); }
+  c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = LOOK.wood; c.fill(g.wood);
+  c.strokeStyle = LOOK.waterEdge; c.lineWidth = 3; c.fillStyle = LOOK.water; c.fill(g.water); c.stroke(g.water);
+  c.strokeStyle = LOOK.cut; c.lineWidth = 9; c.stroke(g.fairway); c.strokeStyle = LOOK.cut; c.lineWidth = 40; c.stroke(g.bare); c.strokeStyle = LOOK.fairway; c.lineWidth = 32; c.stroke(g.bare);
+  c.fillStyle = LOOK.fairway; c.fill(g.fairway);
+  if (s < 1.9) for (const f of g.stripes) { c.save(); c.clip(f.clip); c.translate(...f.c); c.rotate(f.a); c.fillStyle = '#ffffff1f'; for (let x = -f.r; x < f.r; x += 18) c.fillRect(x, -f.r, 9, f.r * 2); c.restore(); }
+  c.strokeStyle = '#0000001c'; c.lineWidth = 3.6; c.stroke(g.paths); c.strokeStyle = LOOK.path; c.lineWidth = 2.5; c.stroke(g.paths);
+  c.strokeStyle = LOOK.cut; c.lineWidth = 3; c.stroke(g.tee); c.fillStyle = LOOK.tee; c.fill(g.tee);
+  c.strokeStyle = LOOK.fringe; c.lineWidth = 7; c.stroke(g.green); c.fillStyle = LOOK.green; c.fill(g.green);
+  c.fillStyle = LOOK.sand; c.fill(g.sand); c.strokeStyle = LOOK.sandEdge; c.lineWidth = Math.max(0.7, s * 0.7); c.stroke(g.sand);
+  c.save(); c.translate(1.6, 2); c.fillStyle = '#1b2b1a40'; c.fill(g.house); c.restore(); c.fillStyle = LOOK.house; c.fill(g.house); c.strokeStyle = '#b9b09e'; c.lineWidth = 0.6; c.stroke(g.house);
+  const shown = photo?.filter(p => p.img.complete && p.img.naturalWidth) || [];
+  if (!shown.length) { const see = g.tiles.filter(t => Math.hypot(t.x - eye[0], t.y - eye[1]) < eye[2] + 120); c.fillStyle = '#16301a47'; for (const t of see) c.fill(t.shade); TREES.forEach((col, i) => { c.fillStyle = col; for (const t of see) c.fill(t.tops[i]); }); if (s < 1.9) LIGHT.forEach((col, i) => { c.fillStyle = col; for (const t of see) c.fill(t.lights[i]); }); }
+  for (const p of shown) c.drawImage(p.img, p.x, p.y, p.w, p.h);
+}
+
+// Some courses also come with a photo from above (US Geological Survey, public domain). scripts/get-photos.mjs makes them.
+const WIDER = [900, 450], photos = new Map();
+export const hasPhoto = map => ['pine-ridge', 'bandon', 'pebble', 'pinehurst', 'sawgrass'].includes(map.id);
+function photoFor(map, done) {
+  const want = (key, src, x, y, w, h) => { if (!photos.has(key)) { const img = new Image(); img.src = new URL(src, import.meta.url).href; photos.set(key, { img, x, y, w, h }); } const one = photos.get(key); if (!one.img.complete) one.img.addEventListener('load', done, { once: true }); return one; };
+  return [want(`${map.id}-wide`, `photos/wide/${map.id}.webp`, -WIDER[0], -WIDER[1], map.w + 2 * WIDER[0], map.h + 2 * WIDER[1]), want(map.id, `photos/${map.id}.webp`, 0, 0, map.w, map.h)];
+}
+
+// ---------- The part people touch ----------
+const COLOUR = { ok: '#22332a', me: '#1f6feb', ahead: '#22332a', other: '#22332a', bad: '#c1452b', wait: '#e0a030', late: '#5d6b62', unsure: '#8a948d' };
+const DARK = new Set(['ok', 'me', 'ahead', 'other', 'bad', 'late', 'unsure']);
+const easeOut = k => 1 - (1 - k) ** 3;
+
+// actors(): everyone to draw right now. { id, at: [x, y], people?, shots?, kind, label, strong, dim }
+export function GolfMap({ map, hole = null, photo = false, pad = {}, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks = true, touch = true, label, tall = true }) {
+  const box = useRef(), under = useRef(), over = useRef(), st = useRef({ view: null, goal: null, user: { z: 1, x: 0, y: 0 }, seen: new Map(), ptr: new Map() }), live = useRef({}), [moved, setMoved] = useState(false);
+  live.current = { map, hole, photo, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks, pad, touch, tall };
+  const { top = 20, right = 20, bottom = 20, left = 20 } = pad;
+
+  const aim = () => {
+    const S = st.current, { w, h } = S; if (!w || !h) return;
+    const fw = Math.max(50, w - left - right), fh = Math.max(50, h - top - bottom); let a = 0, pts;
+    if (hole) { const o = map.holes[hole - 1], c = cupOf(o), t = o.path[0]; a = (tall || fw < fh * 1.6 ? -90 : 0) - (Math.atan2(c[1] - t[1], c[0] - t[0]) * 180) / Math.PI; pts = [...o.path, ...(o.green || [])]; }
+    else { pts = map.holes.flatMap(o => o.path); }
+    const r = (a * Math.PI) / 180, e = hole ? 14 : 26, q = pts.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+    const x0 = Math.min(...xs) - e, x1 = Math.max(...xs) + e, y0 = Math.min(...ys) - e, y1 = Math.max(...ys) + e, s = Math.max((x1 - x0) / fw, (y1 - y0) / fh, 0.16), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    S.goal = { x: mx * Math.cos(-r) - my * Math.sin(-r), y: mx * Math.sin(-r) + my * Math.cos(-r), s, a, ox: left + fw / 2, oy: top + fh / 2 };
+    S.from = S.view; S.t0 = performance.now(); if (!S.view || calm()) { S.view = { ...S.goal }; S.from = null; } S.dirty = true;
+  };
+  useEffect(() => {
+    const S = st.current, fit = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; if (!w || !h) return; S.w = w; S.h = h; S.dpr = Math.min(2.5, devicePixelRatio || 1); for (const c of [under.current, over.current]) { c.width = Math.round(w * S.dpr); c.height = Math.round(h * S.dpr); } S.view = null; S.aim(); });
+    fit.observe(box.current); let on = true, seen = true; const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); eye.observe(box.current);
+    const loop = () => { if (!on) return; if (seen && S.w) paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    return () => { on = false; fit.disconnect(); eye.disconnect(); };
+  }, []);
+  st.current.aim = aim;
+  useEffect(() => { st.current.user = { z: 1, x: 0, y: 0 }; setMoved(false); st.current.seen.clear(); aim(); }, [map, hole]);
+  useEffect(() => { aim(); }, [top, right, bottom, left, tall]);
+  useEffect(() => { st.current.dirty = true; if (photo) st.current.photos = photoFor(map, () => { st.current.dirty = true; }); else st.current.photos = null; }, [photo, map]);
+
+  // Where a point on the course is on the screen, and back again.
+  const eye = () => { const S = st.current, v = S.view, u = S.user, s = v.s / u.z, r = (v.a * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r), ox = v.ox + u.x, oy = v.oy + u.y; return { s, v, ox, oy, to: ([x, y]) => { const dx = (x - v.x) / s, dy = (y - v.y) / s; return [ox + dx * cos - dy * sin, oy + dx * sin + dy * cos]; }, back: ([px, py]) => { const dx = (px - ox) * s, dy = (py - oy) * s; return [v.x + dx * cos + dy * sin, v.y - dx * sin + dy * cos]; } }; };
+
+  function paint() {
+    const S = st.current, P = live.current; if (!S.goal) return;
+    if (S.from) { const k = Math.min(1, (performance.now() - S.t0) / 620), e = easeOut(k), f = S.from, g = S.goal, spin = ((((g.a - f.a) % 360) + 540) % 360) - 180, m = n => f[n] + (g[n] - f[n]) * e; S.view = { x: m('x'), y: m('y'), s: Math.exp(Math.log(f.s) + (Math.log(g.s) - Math.log(f.s)) * e), ox: m('ox'), oy: m('oy'), a: f.a + spin * e }; S.dirty = true; if (k >= 1) { S.view = { ...g }; S.from = null; } }
+    const E = eye(), d = S.dpr;
+    if (S.dirty) { S.dirty = false; const c = under.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.translate(E.ox, E.oy); c.rotate((E.v.a * Math.PI) / 180); c.scale(1 / E.s, 1 / E.s); c.translate(-E.v.x, -E.v.y); const mid = E.back([S.w / 2, S.h / 2]); paintGround(c, P.map, E.s, S.photos, [mid[0], mid[1], (Math.hypot(S.w, S.h) / 2) * E.s]); }
+    const c = over.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S.w, S.h); c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const line = (pts, w, col, dash) => { c.beginPath(); pts.map(E.to).forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
+    const disc = ([x, y], r, fill, edge, w = 2) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
+    const pill = (text, [x, y], bg, fg, size = 14, weight = 650) => { c.font = `${weight} ${size}px "Hanken Grotesk",system-ui,sans-serif`; const w = c.measureText(text).width + size * 1.15, h = size * 1.75; x = Math.max(w / 2 + 4, Math.min(S.w - w / 2 - 4, x)); c.save(); c.shadowColor = '#0b1a1459'; c.shadowBlur = 7; c.shadowOffsetY = 2; c.fillStyle = bg; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.restore(); c.fillStyle = fg; c.fillText(text, x, y + 0.5); return [x, y, w, h]; };
+    const H = P.hole ? P.map.holes[P.hole - 1] : null; S.hits = [];
+    // Holes
+    P.map.holes.forEach(o => { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting); if (P.hole && o.hole !== P.hole) return; if (jam && !P.hole) line(o.path, 7, '#f0b03ce0'); else if (!P.hole) line(o.path, 2, '#ffffff8c'); });
+    if (!H) for (const o of P.map.holes) { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting), p = E.to(o.path.at(-1)); c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 5; c.shadowOffsetY = 1; disc(p, 11, jam ? '#f0b03c' : '#ffffffe6'); c.restore(); c.fillStyle = '#16221b'; c.font = '700 12.5px "Hanken Grotesk",system-ui,sans-serif'; c.fillText(o.hole, p[0], p[1] + 0.5); S.hits.push({ p, r: 20, hole: o.hole }); }
+    if (H) {
+      const flag = pinAt(H, P.pin), from = P.you || H.path[0], aimAt = P.target || null;
+      if (P.marks && !P.photo) for (const y of [100, 150, 200]) { const l = lengthOf(H.path) - y / YD; if (l > 70) { const [a, b] = [beside(H.path, l, -2.5), beside(H.path, l, 2.5)]; line([a, b], 3, { 100: '#d8452e', 150: '#ffffff', 200: '#2c66c9' }[y]); } }
+      if (aimAt) { line([from, aimAt], 3.5, '#0c1c1566'); line([aimAt, flag], 3.5, '#0c1c1566'); line([from, aimAt], 2, '#fff'); line([aimAt, flag], 2, '#fff', [2, 7]); }
+      const f = E.to(flag); disc(f, 3, '#16221b'); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(...f); c.lineTo(f[0], f[1] - 27); c.stroke(); c.fillStyle = '#d8452e'; c.beginPath(); c.moveTo(f[0] + 1, f[1] - 27); c.lineTo(f[0] + 17, f[1] - 21.5); c.lineTo(f[0] + 1, f[1] - 16); c.fill();
+    }
+    // People
+    const list = P.actors?.() || [], near = E.s < 1.25, tags = [];
+    for (const g of list) {
+      if (P.hole && g.hole !== P.hole && !g.always) continue;
+      let at = g.at; if (!g.people) { const was = S.seen.get(g.id); at = was && !calm() && dist(was, at) < 900 ? [was[0] + (at[0] - was[0]) * 0.05, was[1] + (at[1] - was[1]) * 0.05] : at; S.seen.set(g.id, at); } else at = centre(g.people);
+      const col = COLOUR[g.kind] || COLOUR.ok, p = E.to(at); if (!P.hole) for (const o of P.map.holes) { const f = E.to(o.path.at(-1)), d = dist(f, p); if (d < 19) { const a = d > 1 ? Math.atan2(p[1] - f[1], p[0] - f[0]) : 2.4; p[0] = f[0] + Math.cos(a) * 19; p[1] = f[1] + Math.sin(a) * 19; } }
+      if (g.shots) for (const q of g.shots) { const k = Math.min(1, q.age / 0.16), a = E.to(q.from), b = E.to(q.to), lift = Math.min(60, dist(a, b) * 0.22), fade = Math.max(0, 1 - Math.max(0, q.age - 0.3) / 0.7), arc = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * lift]; if (!near) continue; c.beginPath(); for (let i = 0; i <= 14; i++) { const z = arc((k * i) / 14); i ? c.lineTo(...z) : c.moveTo(...z); } c.strokeStyle = `rgba(255,255,255,${0.75 * fade})`; c.lineWidth = 1.8; c.stroke(); disc(arc(k), 2.6, `rgba(255,255,255,${Math.max(0.35, fade)})`); }
+      if (g.people && near) { g.people.forEach((q, i) => { const z = E.to(q); disc([z[0] + 1, z[1] + 2], 5, '#0b1a1440'); disc(z, 5, col, '#fff', 1.8); }); }
+      else { c.save(); c.shadowColor = '#0b1a1480'; c.shadowBlur = 5; c.shadowOffsetY = 1.5; disc(p, g.kind === 'me' ? 9 : 7.5, g.dim ? '#ffffffb0' : col); c.restore(); disc(p, g.kind === 'me' ? 9 : 7.5, null, '#fff', 2.4); }
+      S.hits.push({ p, r: 24, id: g.id }); if (g.label && (g.strong || P.hole || g.kind === 'me' || g.tag)) tags.push({ g, p, col });
+    }
+    tags.sort((a, b) => !!a.g.strong - !!b.g.strong || a.p[1] - b.p[1]); const put = []; for (const { g, p, col } of tags) { const small = !P.hole && !g.strong, gap = small ? 20 : 25; let y = p[1] - (near && g.people ? 26 : small ? 20 : 23); for (let n = 0; n < 4 && put.some(q => Math.abs(q[0] - p[0]) < (small ? 46 : 62) && Math.abs(q[1] - y) < gap); n++) y -= gap + 1; put.push([p[0], y]); pill(g.label, [p[0], y], DARK.has(g.kind) ? col : '#f4c463', DARK.has(g.kind) ? '#fff' : '#3b2806', small ? 12 : 14); }
+    // You, and the target you drag
+    if (P.you) { const p = E.to(P.you), beat = calm() ? 0.5 : (performance.now() / 1800) % 1; if (P.spread > 8) disc(p, P.spread / E.s, '#1f6feb1f'); disc(p, 10 + beat * 14, `rgba(31,111,235,${0.28 * (1 - beat)})`); c.save(); c.shadowColor = '#0b1a1473'; c.shadowBlur = 6; disc(p, 10, '#fff'); c.restore(); disc(p, 7, '#1f6feb'); if (P.onYou) S.hits.push({ p, r: 30, you: true }); }
+    if (H && P.target) { const p = E.to(P.target), from = P.you || H.path[0], a = E.to(from), f = E.to(pinAt(H, P.pin)), side = p[0] < S.w * 0.5 ? 1 : -1; disc(p, 23, '#ffffff38', '#fff', 2.6); disc(p, 3, '#fff'); for (const [x, y] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { c.beginPath(); c.moveTo(p[0] + x * 23, p[1] + y * 23); c.lineTo(p[0] + x * 15, p[1] + y * 15); c.strokeStyle = '#fff'; c.lineWidth = 2.6; c.stroke(); }
+      const one = yards(from, P.target), two = yards(P.target, pinAt(H, P.pin)); if (dist(p, a) > 64) pill(`${one}`, [(p[0] + a[0]) / 2 + side * 2, (p[1] + a[1]) / 2], '#fff', '#16221b', 17, 700); if (dist(p, f) > 64) pill(`${two}`, [(p[0] + f[0]) / 2, (p[1] + f[1]) / 2], '#16221be6', '#fff', 17, 700); S.hits.push({ p, r: 34, target: true }); }
+    S.box = E;
+  }
+
+  // Tap, drag, and pinch.
+  const at = e => { const r = over.current.getBoundingClientRect(); return [(e.clientX - r.left) * (st.current.w / r.width), (e.clientY - r.top) * (st.current.h / r.height)]; };
+  const down = e => { const S = st.current, P = live.current, p = at(e); if (!S.hits) return; S.ptr.set(e.pointerId, p); S.start = p; S.far = false; const h = S.hits.filter(h => (h.target && P.onTarget) || (h.you && P.onYou)).filter(h => dist(h.p, p) < h.r).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; S.hold = h ? (h.target ? 'target' : 'you') : null; if (S.hold || P.touch) { over.current.setPointerCapture(e.pointerId); if (S.hold) e.preventDefault(); } };
+  const move = e => {
+    const S = st.current, P = live.current; if (!S.ptr.has(e.pointerId)) return; const was = S.ptr.get(e.pointerId), p = at(e); S.ptr.set(e.pointerId, p); if (dist(p, S.start) > 7) S.far = true;
+    if (S.hold) { const q = S.box.back([p[0], p[1]]); (S.hold === 'target' ? P.onTarget : P.onYou)(q); return; } if (!P.touch || !S.far) return;
+    const other = [...S.ptr].find(([id]) => id !== e.pointerId)?.[1], u = S.user;
+    if (other) { const k = dist(p, other) / Math.max(1, dist(was, other)); zoom(k, [(p[0] + other[0]) / 2, (p[1] + other[1]) / 2]); } else { u.x += p[0] - was[0]; u.y += p[1] - was[1]; }
+    S.dirty = true; if (!moved) setMoved(true);
+  };
+  const zoom = (k, p) => { const S = st.current, u = S.user, z = Math.max(0.7, Math.min(9, u.z * k)), f = z / u.z, ox = S.view.ox, oy = S.view.oy; u.x = p[0] - ox - (p[0] - ox - u.x) * f; u.y = p[1] - oy - (p[1] - oy - u.y) * f; u.z = z; S.dirty = true; if (!moved) setMoved(true); };
+  const up = e => { const S = st.current, P = live.current; if (!S.ptr.delete(e.pointerId) || S.hold) { S.hold = null; return; } if (S.far || e.type === 'pointercancel') return; const p = at(e), hit = S.hits.filter(h => h.id !== undefined || h.hole).filter(h => dist(h.p, p) < h.r && (h.hole ? P.onHole : P.onPick)).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; if (hit) return hit.hole ? P.onHole(hit.hole) : P.onPick(hit.id); if (P.onTarget) P.onTarget(S.box.back(p)); };
+  const wheel = e => { if (!live.current.touch || !(e.ctrlKey || live.current.touch === 'wheel')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0016), at(e)); };
+  useEffect(() => { const c = over.current; c.addEventListener('wheel', wheel, { passive: false }); return () => c.removeEventListener('wheel', wheel); }, []);
+  return html`<div class="gmap" ref=${box}><canvas ref=${under}/><canvas ref=${over} class="top" role="img" aria-label=${label || (hole ? `Map of hole ${hole}` : `Map of ${map.name}`)} style=${`touch-action:${touch ? 'none' : onTarget ? 'pan-y' : 'auto'}`} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}/>
+    ${moved && html`<button class="recentre" onClick=${() => { st.current.user = { z: 1, x: 0, y: 0 }; st.current.dirty = true; setMoved(false); }}>Reset view</button>`}
+    <small class="credit">${photo ? 'Photo: USGS. ' : ''}Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small></div>`;
+}

@@ -84,7 +84,12 @@ Phone location never leaves the phone. The phone works out the hole and sends th
 | `shared/sim.mjs`, `shared/demo.mjs` | The made-up golfers |
 | `public/golfer.mjs`, `public/manage.mjs` | The two apps |
 | `public/ui.mjs` | The map, the course line and the live connection |
-| `public/morning.mjs` | Runs the demo inside a web page, with no server |
+| `public/day.mjs` | A pretend day inside a web page, with no server. Different every time, with six situations |
+| `public/map.mjs` | The course map both apps share |
+| `public/round.mjs` | Scores, clubs, yardages and past rounds, all kept on the phone |
+| `shared/osm.mjs` | Finds a course and turns its OpenStreetMap data into a playable map |
+| `shared/walk.mjs` | How pretend golfers really move down a hole |
+| `scripts/add-course.mjs` | Saves one course into the app, so it opens at once |
 | `site/` | Public pages. `layout.html` holds the menu and footer |
 | `scripts/build-static.mjs` | Makes the copy of the public site for a static host |
 

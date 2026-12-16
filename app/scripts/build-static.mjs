@@ -23,18 +23,18 @@ const tagged = (html, p) => (site ? html.replace('</title>', () => `</title>\n<l
 const fix = html => html.replace(/(href|src|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace('</head>', () => `${flags}\n</head>`);
 
 fs.rmSync(out, { recursive: true, force: true });
-fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|sw\.js$/.test(f) });
+fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|\/_t\./.test(f) });
 fs.cpSync(path.join(app, 'shared'), path.join(out, 'shared'), { recursive: true });
 for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), tagged(fix(compose(p, { contact: !!contact })), p));
 for (const p of ['play', 'manage']) put(`${p}/index.html`, fix(fs.readFileSync(path.join(app, 'public', `${p}.html`), 'utf8')).replace('<head>', `<head>\n<base href="${base}">`));
 put('404.html', fix(compose('/', { contact: !!contact })).replace(/<main id="main">[\s\S]*<\/main>/, `<main id="main"><section class="end" style="border:0"><div class="wrap"><h1 class="d2">That page is not here</h1><p class="big">It may have moved when we rebuilt the site.</p><p class="acts"><a class="btn" href="${base}">Go to the home page</a></p></div></section></main>`));
-const list = fs.readdirSync(path.join(app, 'public/maps')).map(f => JSON.parse(fs.readFileSync(path.join(app, 'public/maps', f), 'utf8'))).map(({ id, name, region }) => ({ id, name, region }));
-put('courses.json', JSON.stringify({ courses: list }));
+
+
 // In a folder, the engine sits next to the page scripts instead of above them, and file addresses need the folder name.
 const swap = (file, a, b) => { const f = path.join(out, file), s = fs.readFileSync(f, 'utf8'); if (!s.includes(a)) throw new Error(`${file} changed shape. Update build-static.mjs.`); fs.writeFileSync(f, s.replaceAll(a, b)); };
-swap('morning.mjs', '../shared/', './shared/'); swap('app.css', 'url(/fonts/', 'url(fonts/');
+for (const f of fs.readdirSync(out).filter(f => f.endsWith('.mjs'))) if (fs.readFileSync(path.join(out, f), 'utf8').includes('../shared/')) swap(f, '../shared/', './shared/'); swap('app.css', 'url(/fonts/', 'url(fonts/');
 for (const a of ['"/play"', '"/icon-']) swap('manifest.webmanifest', a, a.replace('"/', `"${base}`)); swap('manifest.webmanifest', '"scope": "/"', `"scope": "${base}"`);
-for (const a of ['"/logo.png"', '"/manage?', '"/courses"', '"/play"']) swap('manage.mjs', a, a.replace('"/', `"${base}`)); swap('manage.mjs', '<a href="/">', `<a href="${base}">`);
+for (const a of ['"/logo.png"', '"/demo"', '"/courses"', '"/play"']) swap('manage.mjs', a, a.replace('"/', `"${base}`)); swap('manage.mjs', '<a href="/">', `<a href="${base}">`);
 // Hosts tell browsers to keep scripts and styles for a while. Adding a version to each address, worked out from the files themselves, means a refresh always gets the newest ones.
 const code = fs.readdirSync(out, { recursive: true }).map(f => f.replaceAll(path.sep, '/')).filter(f => /\.(mjs|js|css|html)$/.test(f)).sort(), hash = createHash('sha256');
 for (const f of code) hash.update(f).update(fs.readFileSync(path.join(out, f)));

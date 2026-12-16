@@ -11,7 +11,7 @@ import { demoDay, demoReact, demoSettings, demoSpots } from './shared/demo.mjs';
 import { compose, PAGES } from './site/compose.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const COURSES = ['bandon', 'pebble', 'pinehurst', 'sawgrass']; // one file each in public/maps
+const COURSES = fs.readdirSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'public', 'maps')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)); // one file each in public/maps
 const APP_ORIGINS = (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','); // the iPhone and Android apps
 const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const KEY_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -27,12 +27,14 @@ export function atLocal(date, minutes, tz) {
   return guess;
 }
 
-export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, dataDir = process.env.DATA_DIR || path.join(here, 'data'), speed = Number(process.env.DEMO_SPEED) || 20, secure = process.env.INSECURE_COOKIES !== '1' && !demo, log = console.log } = {}) {
+export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, staffCodes = process.env.STAFF_CODES || '', dataDir = process.env.DATA_DIR || path.join(here, 'data'), speed = Number(process.env.DEMO_SPEED) || 20, secure = process.env.INSECURE_COOKIES !== '1' && !demo, log = console.log } = {}) {
   if (demo) staffCode ||= 'demo';
   if (!staffCode) { staffCode = randomBytes(5).toString('hex'); log(`No STAFF_CODE set. Staff code for this run: ${staffCode}`); }
   const courses = {};
   for (const id of COURSES) { const map = JSON.parse(fs.readFileSync(path.join(here, 'public', 'maps', `${id}.json`))); courses[id] = { course: E.makeCourse(map, { tz: map.tz }), day: null, settings: E.newSettings(), players: {}, sim: null, live: new Set() }; }
-  const staff = new Map(); // token hash -> expires
+  const staff = new Map(); // token hash -> { until, course, role }
+  // One code opens everything. STAFF_CODES can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
+  const logins = [{ code: staffCode, course: null, role: null }, ...staffCodes.split(',').map(x => x.trim().split(':')).filter(x => x.length === 3 && x[2].length >= 4).map(([course, role, code]) => ({ course: course === '*' ? null : course, role, code }))];
   const boot = Date.now();
   const key = () => Array.from(randomBytes(6), b => KEY_LETTERS[b % KEY_LETTERS.length]).join('');
   const hash = t => createHash('sha256').update(t).digest('hex');
@@ -61,15 +63,18 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
   function today(id) {
     const c = courses[id], date = localDate(clock(id), c.course.tz);
     if (!c.day || (!demo && c.day.date !== date && clock(id) > atLocal(date, 180, c.course.tz))) {
-      if (c.day?.groups.length) { fs.mkdirSync(dataDir, { recursive: true }); for (const g of c.day.groups) delete g.spot; fs.writeFileSync(path.join(dataDir, `${id}-${c.day.date}.json`), JSON.stringify(c.day)); }
-      c.day = E.newDay(date, key()); c.players = {}; save(id);
+      if (c.day?.groups.length) { fs.mkdirSync(dataDir, { recursive: true }); for (const g of c.day.groups) { delete g.spot; delete g.spots; } fs.writeFileSync(path.join(dataDir, `${id}-${c.day.date}.json`), JSON.stringify(c.day)); }
+      c.day = E.newDay(date, key(), c.course.holes.length); c.players = {}; save(id);
     }
     return c.day;
   }
 
   // ---------- Live updates ----------
   const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[1]));
-  const isStaff = req => { const t = cookies(req).ff_staff, until = t && staff.get(hash(t)); return !!until && until > Date.now(); };
+  const staffOf = req => { const t = cookies(req).ff_staff, who = t && staff.get(hash(t)); return who && who.until > Date.now() ? who : null; };
+  // What each job may change. Managers and the pro shop can do everything.
+  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'move', 'undo'], kitchen: ['orderstate', 'food'] };
+  const isStaff = (req, course, action) => { const who = staffOf(req); return !!who && (!course || !who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history'); };
   // Browsers use a cookie. The iPhone and Android apps send the same token in a header.
   const golferToken = (req, id) => (req.headers.authorization || '').match(/^Bearer ([\w-]{20,60})$/)?.[1] || cookies(req)[`ff_${id}`];
   const playerOf = (req, id) => { const t = golferToken(req, id), g = t && courses[id].players[hash(t)]; return g && today(id).groups.some(x => x.id === g) ? g : null; };
@@ -82,12 +87,12 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
   }
   const send = (s) => { try { s.res.write(`data: ${JSON.stringify(viewFor(s.id, s.role, s.group))}\n\n`); } catch { s.close(); } };
   const push = id => { for (const s of courses[id].live) send(s); };
-  const changed = id => { save(id); push(id); };
+  const changed = id => { const c = courses[id]; if (c.day) E.watch(c.course, c.day, clock(id), c.settings, t => localTime(t, c.course.tz)); save(id); push(id); };
   const beat = setInterval(() => {
     for (const [id, c] of Object.entries(courses)) {
-      if (!c.live.size) continue;
+      if (!c.live.size && !(c.day?.groups.some(g => g.checks.length && !g.finished))) continue;
       if (c.sim) { c.sim.run(clock(id)); demoSpots(c.sim, c.day, clock(id)); }
-      if (E.tick(c.course, today(id), clock(id))) save(id);
+      const now = clock(id), news = E.watch(c.course, today(id), now, c.settings, t => localTime(t, c.course.tz)); if (E.tick(c.course, today(id), now) || news) save(id);
       push(id);
     }
   }, demo ? 1500 : 10_000);
@@ -112,7 +117,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     // Golfers
     async sheet(c, b) { // tee times to pick from, only with today's code from the QR sign
       if (String(b.key || '').toUpperCase() !== today(c).key) stop(403, 'That code is not for today. Scan the sign at the first tee again.');
-      return { groups: today(c).groups.filter(g => !g.finished).map(g => ({ id: g.id, tee: g.tee, size: g.size, joined: g.joined })) };
+      return { groups: today(c).groups.filter(g => !g.finished).map(g => ({ id: g.id, tee: g.tee, size: g.size, joined: g.joined, start: g.start || 1 })) };
     },
     async join(c, b, req, res) {
       const day = today(c);
@@ -131,8 +136,10 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
       if (courses[c].sim) demoReact(courses[c].sim, { type: 'check', group: g, hole: b.hole }, now);
       return {};
     },
+    async plan(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.setPlan(today(c), g, b.holes, b.start); return {}; },
+    async stop(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.stopRound(today(c), g, clock(c)); return {}; },
     async report(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.report(today(c), g, b.kind, clock(c), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
-    async spot(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.spot(today(c), g, b.hole, b.frac, clock(c)); return {}; },
+    async spot(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.spot(today(c), g, b.hole, b.frac, clock(c), Number(b.side), hash(golferToken(req, c)).slice(0, 8)); return {}; },
     async order(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.order(today(c), courses[c].settings, g, b.items, clock(c), b.after === 9 ? 9 : 18); return {}; },
     async finishby(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'), day = today(c); E.finishBy(day, g, b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, courses[c].course.tz) : NaN); return {}; },
     async feedback(c, b, req) { const g = playerOf(req, c) || stop(401, 'Join your tee time first.'); E.feedback(today(c), g, b.enjoy, b.rushed, b.note); return {}; },
@@ -144,12 +151,14 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     async message(c, b) { E.message(today(c), b.to === 'all' ? 'all' : Number(b.to), b.text, clock(c), byName(b)); if (courses[c].sim && b.to !== 'all') demoReact(courses[c].sim, { type: 'message', group: Number(b.to) }, clock(c)); return {}; },
     async move(c, b) { E.checkIn(today(c), b.group, b.hole, clock(c), 'staff'); if (courses[c].sim) demoReact(courses[c].sim, { type: 'check', group: b.group, hole: b.hole }, clock(c)); return {}; },
     async undo(c, b) { E.undoCheckIn(today(c), b.group); return {}; },
+    async course(c, b) { E.holdCourse(today(c), !!b.on, clock(c), b.why); return {}; },
+    async plan(c, b) { E.setPlan(today(c), b.group, b.holes, b.start, 'staff'); return {}; },
     async hold(c, b) { E.holdStart(today(c), b.group, b.minutes); return {}; },
     async remove(c, b) { E.removeGroup(today(c), b.group); return {}; },
     async teesheet(c, b) {
       const { tz } = courses[c].course, day = today(c);
       if (!Array.isArray(b.rows)) stop(400, 'Add at least one tee time.');
-      E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, tz) : NaN, size: r?.size })));
+      E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, tz) : NaN, size: r?.size, start: r?.start, holes: r?.holes })));
       return {};
     },
     async pin(c, b) { E.setPin(courses[c].settings, b.hole, b.depth, b.side); return {}; },
@@ -158,6 +167,11 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     async rules(c, b) { E.setRules(courses[c].settings, b.flagAfter, b.closes ?? null); return {}; },
     async redeem(c, b) { E.usePerk(today(c), b.group); return {}; },
     async orderstate(c, b) { E.orderState(today(c), b.id, b.state); return {}; },
+    async history(c) { // the last two weeks, from the day files
+      const made = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter(f => f.startsWith(`${c}-2`) && f.endsWith('.json')).sort().slice(-14) : [], days = [];
+      for (const f of made) try { const day = { orders: [], holds: [], ...JSON.parse(fs.readFileSync(path.join(dataDir, f), 'utf8')) }, end = Math.max(...day.groups.flatMap(g => [g.tee, g.finished || 0, ...g.checks.map(k => k.at)])); days.push(E.summary(courses[c].course, day, end + 60 * E.MIN)); } catch (e) { log(e); }
+      return { days };
+    },
     async newkey(c) { today(c).key = key(); return {}; },
   };
 
@@ -166,7 +180,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
   async function route(req, res) {
     const url = new URL(req.url, 'http://x'), p = url.pathname;
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
     if (p.startsWith('/api/') && !p.startsWith('/api/staff/') && APP_ORIGINS.includes(req.headers.origin)) {
       res.setHeader('Access-Control-Allow-Origin', req.headers.origin); res.setHeader('Vary', 'Origin');
@@ -177,7 +191,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     if (p === '/api/live') {
       const id = url.searchParams.get('c'); if (!Object.hasOwn(courses, id)) return json(404, { error: 'We do not have that course yet.' });
       const wantsStaff = url.searchParams.get('as') === 'staff';
-      if (wantsStaff && !isStaff(req)) return json(401, { error: 'Sign in first.' });
+      if (wantsStaff && !isStaff(req, id)) return json(401, { error: 'Sign in first.' });
       if (courses[id].live.size > 2000) return json(503, { error: 'Very busy right now. Try again shortly.' });
       const group = wantsStaff ? null : playerOf(req, id);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
@@ -185,13 +199,14 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
       courses[id].live.add(s); req.on('close', s.close); if (courses[id].sim) courses[id].sim.run(clock(id)); send(s); return;
     }
     if (p === '/api/courses') return json(200, { demo, courses: Object.values(courses).map(({ course }) => ({ id: course.id, name: course.name, region: course.region })) });
-    if (p === '/api/staff/me') return json(200, { staff: isStaff(req), demo });
+    if (p === '/api/staff/me') { const who = staffOf(req); return json(200, { staff: !!who, demo, course: who?.course || null, role: who?.role || null }); }
     if (p === '/api/staff/login' && req.method === 'POST') {
       limit(req, 'login', 10, 60_000);
-      const b = await body(req), a = Buffer.from(hash(String(b.code || ''))), z = Buffer.from(hash(staffCode));
-      if (!timingSafeEqual(a, z)) stop(401, 'That staff code is not right.');
-      const token = randomBytes(24).toString('base64url'); staff.set(hash(token), Date.now() + 14 * 3600e3);
-      res.setHeader('Set-Cookie', cookie('ff_staff', token, 14 * 3600)); return json(200, {});
+      const b = await body(req), a = Buffer.from(hash(String(b.code || ''))); let who = null;
+      for (const l of logins) if (timingSafeEqual(a, Buffer.from(hash(l.code)))) who ||= l; // check every one, so the time taken gives nothing away
+      if (!who) stop(401, 'That staff code is not right.');
+      const token = randomBytes(24).toString('base64url'); staff.set(hash(token), { until: Date.now() + 14 * 3600e3, course: who.course, role: who.role });
+      res.setHeader('Set-Cookie', cookie('ff_staff', token, 14 * 3600)); return json(200, { course: who.course, role: who.role });
     }
     if (p === '/api/staff/logout' && req.method === 'POST') { await body(req); const t = cookies(req).ff_staff; if (t) staff.delete(hash(t)); res.setHeader('Set-Cookie', cookie('ff_staff', '', 0)); return json(200, {}); }
     if (p === '/api/contact' && req.method === 'POST') {
@@ -208,13 +223,14 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
       const table = m[1] ? staffActions : actions;
       if (!Object.hasOwn(table, m[2])) return json(404, { error: 'Not found.' });
       if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
-      if (m[1] && !isStaff(req)) stop(401, 'Sign in first.');
+      if (m[1] && !staffOf(req)) stop(401, 'Sign in first.');
       const joining = m[2] === 'join' || m[2] === 'sheet';
       limit(req, joining ? 'join' : 'act', joining ? 60 : 600, 60_000); // a whole clubhouse can share one address
       const b = await body(req);
       if (!Object.hasOwn(courses, b.c)) stop(404, 'We do not have that course yet.');
+      if (m[1] && !isStaff(req, b.c, m[2])) stop(403, 'Your log in does not cover that. Ask a manager.');
       const result = await table[m[2]](b.c, b, req, res);
-      if (m[2] !== 'sheet') changed(b.c);
+      if (m[2] !== 'sheet' && m[2] !== 'history') changed(b.c);
       return json(200, result);
     }
 

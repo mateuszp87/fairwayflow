@@ -92,3 +92,14 @@ test('bad requests get a clear answer', async () => {
 test('tee times use the course clock, in winter and summer', () => {
   for (const [date, tz] of [['2026-01-15', 'America/Los_Angeles'], ['2026-07-15', 'America/Los_Angeles'], ['2026-03-08', 'America/New_York']]) { const t = atLocal(date, 8 * 60 + 10, tz); assert.equal(localTime(t, tz), '8:10'); assert.equal(localDate(t, tz), date); }
 });
+
+test('each job has its own log in, for its own course, and earlier days can be compared', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-')), old = { date: '2026-06-01', key: 'K', size: 18, groups: [{ id: 1, tee: 1e12, size: 4, checks: Array.from({ length: 18 }, (_, i) => ({ hole: i + 1, at: 1e12 + i * 14 * 60000 })), finished: 1e12 + 252 * 60000 }], messages: [], reports: [], handled: {}, log: [], nextId: 2 };
+  fs.writeFileSync(path.join(dataDir, 'pine-ridge-2026-06-01.json'), JSON.stringify(old));
+  const app = createApp({ staffCode: 'owner', staffCodes: 'pine-ridge:kitchen:soup,pine-ridge:manager:boss', dataDir, secure: false, log: () => {} }); await new Promise(r => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
+  const post = (u, b, cookie = '') => fetch(base + u, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(b) }), enter = async code => { const r = await post('/api/staff/login', { code }); return { out: await r.json(), status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0] }; };
+  const cook = await enter('soup'), boss = await enter('boss'); assert.deepEqual(cook.out, { course: 'pine-ridge', role: 'kitchen' }); assert.equal((await enter('nope')).status, 401);
+  assert.equal((await post('/api/staff/food', { c: 'pine-ridge', on: true, menu: ['Soup'] }, cook.cookie)).status, 200); assert.equal((await post('/api/staff/newkey', { c: 'pine-ridge' }, cook.cookie)).status, 403); assert.equal((await post('/api/staff/food', { c: 'bandon', on: true, menu: ['Soup'] }, cook.cookie)).status, 403);
+  const days = (await (await post('/api/staff/history', { c: 'pine-ridge' }, boss.cookie)).json()).days; assert.deepEqual([days.length, days[0].round, days[0].players], [1, 252, 4]);
+  app.stop(); fs.rmSync(dataDir, { recursive: true });
+});

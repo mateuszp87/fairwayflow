@@ -17,6 +17,8 @@ globalThis.FF_NATIVE = {
     })().catch(() => onError({ code: 2 }));
     return () => { stopped = true; if (id) Geo.removeWatcher({ id }); };
   },
+  // Waits, messages and food, when the app is in a pocket.
+  notify({ title, text }) { LocalNotifications.schedule({ notifications: [{ id: Date.now() % 2147483647, title, body: text }] }).catch(() => {}); },
   async send(url, headers, data) {
     const res = await CapacitorHttp.post({ url, headers, data, connectTimeout: 10_000, readTimeout: 15_000 });
     return { ok: res.status >= 200 && res.status < 300, out: typeof res.data === 'object' && res.data ? res.data : {} };

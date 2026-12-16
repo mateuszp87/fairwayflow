@@ -2,9 +2,11 @@
 import { html, render } from './vendor/preact.js';
 import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
-import { Morning } from './morning.mjs';
+import { Day } from './day.mjs';
 import { startTour } from './tour.mjs';
-import { Blame, BlindHole } from './flyover.mjs';
+import { GolfMap, lengthOf } from './map.mjs';
+import { beside } from '../shared/walk.mjs';
+import { qr as makeQr } from './qr.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
 globalThis.FF_PREVIEW = true; // these screens are a demo, so never ask for location
@@ -42,25 +44,25 @@ function swapFilm(box, name) { if (box.dataset.film === name) return; box.datase
 const near = new IntersectionObserver(list => list.forEach(({ isIntersecting, target }) => { const v = target.querySelector('video'); if (isIntersecting) v ? v.play().catch(() => {}) : roll(target); else v?.pause(); }), { rootMargin: '200px' });
 $$('.film').forEach(box => near.observe(box));
 
-// ---------- Live screens, all sharing one pretend morning ----------
+// ---------- Live screens, all sharing one pretend day ----------
 const spots = $$('[data-live]'), tourBox = document.querySelector('[data-tour-root]'), asked = new URLSearchParams(location.search); // links can ask for one side or screen, like /demo?side=course&view=food
+const WAS = { now: 'live', spot: 'ranger', learned: 'reports' }, screenOf = v => WAS[v] || v || 'live';
 if (spots.length || tourBox) {
-  fetch(new URL('maps/bandon.json', import.meta.url)).then(r => r.json()).then(map => {
-    map.name = 'Your course'; // the demo map is only an example
+  fetch(new URL('maps/pine-ridge.json', import.meta.url)).then(r => r.json()).then(map => {
+    map.name = 'Your course'; map.region = ''; // the demo map is only an example
     if (tourBox) startTour(tourBox, map);
-    const morning = new Morning(map), golfer = morning.api('golfer'), staff = morning.api('staff');
-    let round = 0;
+    const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 7, speed: lab ? 6 : 5 };
+    let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
-      const kind = el.dataset.live, bare = kind === 'blame';
-      const box = bare ? el : el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: kind === 'golfer' || kind === 'hole' ? -1 : 0 }));
-      render(kind === 'blame' ? html`<${Blame} map=${map}/>`
-        : kind === 'hole' ? html`<${BlindHole} map=${map} hole=${+el.dataset.hole}/>`
-        : kind === 'golfer' ? html`<${Golfer} key=${round} api=${golfer} map=${map} dayKey="DEMO" canLocate=${false}/>`
-        : html`<${Manage} key=${round} api=${staff} map=${map} name="You" canPrint=${false} only=${kind === 'role' ? el.dataset.only || 'now' : undefined} start=${kind === 'staff-full' ? asked.get('view') || 'now' : 'now'}/>`, box);
+      const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day && kind !== 'hole') start();
+      render(kind === 'hole' ? html`<${BlindHole} map=${map} hole=${+el.dataset.hole}/>`
+        : kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory start=${el.dataset.tab || 'hole'}/>`
+        : html`<${Manage} key=${kind === 'role' ? `${round}-${el.dataset.only}` : round} api=${day.api('staff')} map=${map} name="You" role="manager" canPrint=${false} qr=${makeQr} link=${() => new URL('play', new URL('.', import.meta.url)).href} only=${kind === 'role' ? screenOf(el.dataset.only) : undefined} start=${screenOf(kind === 'staff-full' ? asked.get('view') : 'live')}/>`, box);
+      el.classList.add('ready');
     };
     // Start each screen when it is about to be seen.
-    const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); e.target.dataset.on = '1'; draw(e.target); } }), { rootMargin: '400px' });
-    spots.forEach(el => seen.observe(el));
+    const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); e.target.dataset.on = '1'; draw(e.target); } }), { rootMargin: '300px' });
+    const again = () => spots.filter(s => s.dataset.on).forEach(draw); (globalThis.requestIdleCallback || setTimeout)(() => spots.forEach(el => seen.observe(el)));
 
     for (const group of $$('[data-tabs]')) {
       const panel = document.getElementById(group.dataset.tabs), tabs = $$('[role=tab]', group);
@@ -68,10 +70,28 @@ if (spots.length || tourBox) {
       tabs.forEach((t, i) => { t.addEventListener('click', () => pick(t)); t.tabIndex = i ? -1 : 0; t.setAttribute('aria-controls', panel.id); t.addEventListener('keydown', e => { const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!step) return; e.preventDefault(); const next = tabs[(i + step + tabs.length) % tabs.length]; next.focus(); pick(next); }); });
       panel.setAttribute('aria-label', tabs[0].querySelector('b')?.textContent || tabs[0].textContent);
     }
-    const pause = document.querySelector('[data-demo=pause]');
-    pause?.addEventListener('click', () => { morning.speed = morning.speed ? 0 : 20; pause.textContent = morning.speed ? 'Pause' : 'Play'; });
-    document.querySelector('[data-demo=reset]')?.addEventListener('click', () => { morning.reset(); round++; morning.push(); spots.filter(s => s.dataset.on).forEach(draw); });
-  }).catch(() => spots.forEach(el => { el.textContent = 'The live screen could not load. Reload to try again.'; }));
+    if (lab) runLab(lab, { get day() { return day; }, start: o => { start(o); again(); } });
+  }).catch(e => { console.error(e); spots.forEach(el => { el.textContent = 'The live screen could not load. Reload to try again.'; }); });
+}
+
+// ---------- The demo: pick a day, pick a side, and things to try ----------
+function runLab(lab, live) {
+  const $ = q => lab.querySelector(q), scenes = $$('[data-scene]', lab), speeds = $$('[data-speed]', lab), tries = $$('[data-try]', lab), about = $('[data-about]'), walk = $('[data-walk]'), clock = $('[data-clock]');
+  const ticks = new Set(), mark = k => { const li = tries.find(t => t.dataset.try === k); if (!li || ticks.has(k)) return; ticks.add(k); li.classList.add('did'); $('[data-count]').textContent = `${ticks.size} of ${tries.length}`; };
+  const pick = (name, o = {}) => { const b = scenes.find(x => x.dataset.scene === name) || scenes[0]; lab.dataset.scene = b.dataset.scene; scenes.forEach(x => x.setAttribute('aria-pressed', String(x === b))); about.textContent = b.dataset.say; live.start({ scene: b.dataset.scene, speed: +speeds.find(x => x.getAttribute('aria-pressed') === 'true').dataset.speed, ...o }); setWalk(true); };
+  const setWalk = on => { walk.checked = on; live.day?.self(!on); };
+  scenes.forEach(b => b.addEventListener('click', () => pick(b.dataset.scene))); $('[data-new]').addEventListener('click', () => pick(lab.dataset.scene));
+  speeds.forEach(b => b.addEventListener('click', () => { speeds.forEach(x => x.setAttribute('aria-pressed', String(x === b))); live.day.speed = +b.dataset.speed; }));
+  walk.addEventListener('change', () => { setWalk(walk.checked); if (!walk.checked) mark('walk'); });
+  lab.addEventListener('did', e => { const { action, body } = e.detail; if (action === 'check') mark('score'); if (action === 'order') mark('food'); if (action === 'report') mark('hand'); if (action === 'staff/message' && body.to !== 'all') mark('message'); if (action === 'staff/course') mark('hold'); if (action === 'staff/pin') mark('pin'); if (action === 'staff/orderstate') mark('kitchen'); });
+  setInterval(() => { if (live.day) clock.textContent = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(live.day.now); }, 500);
+  const want = asked.get('scene'); if (want && scenes.some(s => s.dataset.scene === want)) pick(want); else about.textContent = scenes[0].dataset.say;
+}
+
+// One blind hole, with a group in the landing area.
+function BlindHole({ map, hole }) {
+  const o = map.holes[hole - 1], len = lengthOf(o.path), at = (f, s) => beside(o.path, len * f, s);
+  return html`<${GolfMap} map=${map} hole=${hole} tall=${false} touch=${false} you=${at(0.01, 0)} marks=${false} pad=${{ top: 60, bottom: 46, left: 60, right: 60 }} actors=${() => [{ id: 'a', hole, at: at(0.58, 8), people: [at(0.55, 14), at(0.6, -4), at(0.585, 9)], kind: 'wait', label: 'Group in the landing area, seen 1 min ago', strong: true }]} label="A hole from above. You are on the tee, and a group is in the landing area."/>`;
 }
 $$('[data-side]').forEach(b => b.addEventListener('click', () => { const both = document.querySelector('.both'); both.className = `both ${b.dataset.side}`; $$('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
 if (spots.length) document.querySelector(`[data-side="${asked.get('side') === 'course' ? 'course' : 'golfer'}"]`)?.click();
@@ -100,4 +120,4 @@ const qr = document.querySelector('[data-qr]');
 if (qr) import('./vendor/qr.js').then(({ default: make }) => { const q = make(0, 'M'); q.addData(new URL(qr.dataset.qr, location.href).href); q.make(); qr.innerHTML = q.createSvgTag({ scalable: true, margin: 2 }); });
 const install = document.querySelector('[data-install]');
 if (install) { let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; install.hidden = false; }); install.addEventListener('click', () => ask?.prompt()); }
-if (!globalThis.FF_STATIC && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register(globalThis.FF_STATIC ? `${globalThis.FF_STATIC.base}sw.js` : '/sw.js').catch(() => {});
