@@ -39,3 +39,36 @@ test('tee sheets are read from pasted lists and booking files', () => {
   assert.deepEqual(readTimes('Time,Players\n7:30 AM,4\n1:10 PM,2\n8:10 4 hole 10\n8:20 3 9 holes'), [{ minutes: 450, size: 4 }, { minutes: 790, size: 2 }, { minutes: 490, size: 4, start: 10 }, { minutes: 500, size: 3, holes: 9 }]);
   assert.ok(readTimes('8:10 4\nlunch')[1].line);
 });
+test('measured shots teach the app a club only after three, and a bad one does not skew it', () => {
+  const kept = globalThis.localStorage, box = new Map(); globalThis.localStorage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: k => box.delete(k) };
+  try {
+    assert.equal(R.addShot('7 iron', 4), null, 'too short to be a shot'); assert.equal(R.addShot(null, 150), null);
+    R.addShot('7 iron', 150); assert.equal(R.addShot('7 iron', 40).n, 2); assert.deepEqual(R.learned(), []); assert.deepEqual(R.addShot('7 iron', 146), { n: 3, middle: 146 }); assert.deepEqual(R.learned(), [{ name: '7 iron', n: 3, yards: 146 }]);
+  } finally { if (kept) globalThis.localStorage = kept; else delete globalThis.localStorage; }
+});
+test('the handicap estimate needs three full rounds and follows the published table', () => {
+  const g = (...x) => x.map(gap => ({ gap })); assert.equal(R.index(g(15, 12)), null); assert.equal(R.index(g(15, null, 12, undefined)), null, 'rounds with no rating do not count');
+  assert.equal(R.index(g(15, 12, 18)).value, '10.0', 'lowest one, less two'); assert.equal(R.index(g(15, 12, 18, 20, 14)).value, '12.0'); assert.equal(R.index(g(13.1, 17.4, 15.2, 20.3, 16.8, 22.1)).value, '13.2', 'lowest two of six, less one');
+  assert.equal(R.index(Array.from({ length: 25 }, (_, i) => ({ gap: i + 1 }))).value, '4.5', 'best eight of the last twenty'); assert.equal(R.index(g(-1, 0, 3)).value, '+3.0');
+});
+test('a round is compared with the rating of its tees, and one awful hole is capped', () => {
+  const m = { ...map, tees: [{ name: 'Blue', yards: map.tees[0].yards, men: [72, 113] }] }, par = h => R.parOf(m, h), v = { ...R.newRound(m, { tee: 'Blue' }) };
+  const full = extra => ({ ...v, scores: Object.fromEntries(R.seqOf(v).map((h, i) => [h, { strokes: [par(h) + (i ? 0 : extra)] }])) }), total = R.seqOf(v).reduce((n, h) => n + par(h), 0);
+  assert.equal(R.seqOf(v).length, 18); assert.equal(R.gap(m, full(0)), total - 72); assert.equal(R.gap(m, full(12)), total - 72 + 5); const short = full(0); delete short.scores[R.seqOf(v)[4]]; assert.equal(R.gap(m, short), null); assert.equal(R.gap({ ...m, tees: [{ name: 'Blue' }] }, full(0)), null, 'no rating, no estimate');
+});
+test('my game says which side you miss only when there is enough to go on', () => {
+  const r = { holes: 18, strokes: 90, par: 72, putts: 34, puttHoles: 17, fairways: [7, 14], greens: [6, 18], greenMiss: { left: 1, right: 2, short: 8, long: 1 } }, s = R.season([r]);
+  assert.deepEqual([s.average, s.best, s.putts, s.fairways, s.greens], [90, 90, 36, 50, 33]); assert.deepEqual(s.miss, { what: 'greens', side: 'short', n: 8, of: 12 });
+  assert.equal(R.season([{ ...r, greenMiss: { short: 2 } }]).miss, null); assert.equal(R.season([{ ...r, holes: 9, strokes: 45 }]).average, null);
+});
+test('holes that say which course they are on keep the courses apart, and golfers can pick one', () => {
+  const els = club(36, i => ({ name: `${i < 18 ? 'North Dunes' : 'South Dunes'} Hole ${(i % 18) + 1}` })), first = courseFromOsm(els, { id: 'w4', name: 'South Dunes Golf Club' }), other = courseFromOsm(els, { id: 'w4_0', name: 'Windy Resort', which: 0 });
+  assert.deepEqual(first.rounds, ['North Dunes', 'South Dunes']); assert.equal(first.which, 1, 'the one with the same name opens first'); assert.equal(first.name, 'South Dunes Golf Club'); assert.equal(other.name, 'Windy Resort, North Dunes');
+  assert.equal(courseFromOsm(club(18, i => ({ name: `Oak Hole ${i + 1}` })), { id: 'w5', name: 'X' }).holes.length, 18); assert.equal(courseFromOsm(club(18, i => ({ name: `Tree${'abcdefghijklmnopqrs'[i]} Hole ${i + 1}` })), { id: 'w6', name: 'X' }).holes.length, 18, 'a name for every hole is not a course name');
+});
+test('a course that is only a dot opens the round with its name, and never a neighbour', async () => {
+  const els = club(36, i => ({ ref: `${i < 18 ? 'Black' : 'Red'} - ${(i % 18) + 1}` })), dot = name => ({ id: 'n1', name, bounds: { s: 44, n: 44.0001, w: -123.0001, e: -123 } }); let asked = 0;
+  const get = async u => { asked++; const [w, , e] = /bbox=([^&]+)/.exec(u)?.[1].split(',').map(Number) || []; return e - w > 0.02 ? { ok: false, status: 400 } : { ok: true, json: async () => ({ elements: els }) }; };
+  const m = await loadCourse(dot('Bigtown Red'), { get }); assert.equal(m.rounds[m.which], 'Red'); assert.equal(m.holes.length, 18); assert.equal(asked, 5, 'too much at once, so it asked in quarters');
+  await assert.rejects(loadCourse(dot('Faraway Links'), { get }), /none/);
+});

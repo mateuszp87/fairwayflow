@@ -7,6 +7,7 @@ import { searchCourses, coursesNear, allCourses, listAt } from '../shared/course
 import { quick, tileAt, inReach } from '../shared/aerial.mjs';
 import { findCard, withCard } from '../shared/scorecard.mjs';
 import { Draw } from './draw.mjs';
+import { Game, MyGame } from './game.mjs';
 import * as R from './round.mjs';
 
 const still = globalThis.FF_STATIC, server = still && !still.live ? null : globalThis.FF_SERVER || ''; // a copy of the site with no server still works, but rounds there are just for the golfer
@@ -16,11 +17,11 @@ const query = new URLSearchParams(location.search), KEPT = 'ff-courses', mapUrl 
 // Courses people have opened stay on the phone, so they work without signal.
 const kept = () => R.read(KEPT, []);
 async function getCourse(c) {
-  const id = INSIDE[c.id] || c.id, local = R.read(`ff-map-${id}`, null); if (local) { remember(local); return local; }
-  if (!/^[wrn]\d+$/.test(id)) { const r = await fetch(mapUrl(id)); if (!r.ok) throw new Error('none'); const map = await r.json(); remember(map); return map; }
+  const id = INSIDE[c.id] || c.id, [base, which] = id.split('_'), local = R.read(`ff-map-${id}`, null); if (local) { remember(local); return local; }
+  if (!/^[wrn]\d+(_\d)?$/.test(id)) { const r = await fetch(mapUrl(id)); if (!r.ok) throw new Error('none'); const map = await r.json(); remember(map); return map; }
   if (/^x/.test(id)) { if (server === null) throw new Error('none'); const r = await fetch(`${server}/api/map?c=${id}`).catch(() => null); if (!r?.ok) throw new Error(r ? 'gone' : 'offline'); const map = await r.json(); remember(map); R.write(`ff-map-${id}`, map); return map; } // marked by hand on a friend's phone
-  if (!c.bounds) c = (await allCourses().catch(() => [])).find(x => x.id === id) || c; // a shared link only has the course's number
-  const map = await loadCourse(c).catch(e => { e.course = c; throw e; }); remember(map); R.write(`ff-map-${id}`, map); return map;
+  if (!c.bounds) c = (await allCourses().catch(() => [])).find(x => x.id === base) || c; // a shared link only has the course's number
+  const map = await loadCourse(which ? { ...c, id, which: +which } : c).catch(e => { e.course = c; throw e; }); remember(map); R.write(`ff-map-${id}`, map); return map;
 }
 // The real scorecard arrives a moment after the course opens. Once a round has started its tees stay as they are.
 const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return map; };
@@ -40,7 +41,7 @@ async function openLive(map) { const bounds = { n: map.origin.lat, w: map.origin
 const reason = e => ({ gone: 'That link has run out. Ask your friend for a new one.', none: 'Nobody has drawn the holes for this course on the open map yet, so there is nothing to measure. Try another one for now.', big: 'That covers too much ground to open. Search for the course by its own name.', offline: 'No signal. Courses you have already opened still work.' }[e.message] || 'That course did not open. Try again in a moment.');
 
 function Home({ open, busy, error }) {
-  const [text, setText] = useState(''), [found, setFound] = useState(null), [note, setNote] = useState(''), [looking, setLooking] = useState(false), at = useRef(null), turn = useRef(0);
+  const [text, setText] = useState(''), [found, setFound] = useState(null), [note, setNote] = useState(''), [looking, setLooking] = useState(false), [game, setGame] = useState(false), at = useRef(null), turn = useRef(0);
   const round = R.openRound(), past = R.pastRounds(), recent = kept();
   useEffect(() => { const q = text.trim(); if (q.length < 2) { setFound(null); return; } const mine = ++turn.current, timer = setTimeout(async () => { const slow = setTimeout(() => mine === turn.current && setLooking(true), 250); setNote(''); try { const r = await searchCourses(q, { at: at.current, early: r => { clearTimeout(slow); if (mine === turn.current) setFound(r); } }); if (mine === turn.current) setFound(r); } catch { if (mine === turn.current) setNote('Search needs a signal. Courses you have already opened are below.'); } clearTimeout(slow); if (mine === turn.current) setLooking(false); }, 160); return () => clearTimeout(timer); }, [text]);
   useEffect(() => { const t = setTimeout(() => allCourses().catch(() => {}), 600); return () => clearTimeout(t); }, []); // ready before anyone types
@@ -53,10 +54,16 @@ function Home({ open, busy, error }) {
     ${found && !looking && html`<section><h2>${found.length ? (text ? 'Courses' : 'Near you') : 'No course by that name'}</h2>${found.length ? html`<ul class="a-courses">${found.map(item)}</ul>` : html`<p class="why">Try the town, or fewer words.</p>`}</section>`}
     ${!found && round && !round.done && html`<button class="resume" onClick=${() => open({ id: round.course, name: round.name })}><span><b>Carry on at ${round.name}</b><small>Hole ${round.hole}${Object.keys(round.scores).length ? `, ${Object.keys(round.scores).length} holes scored` : ''}</small></span><${Icon} name="chevron-right"/></button>`}
     ${!found && recent.length > 0 && html`<section><h2>Your courses</h2><ul class="a-courses">${recent.map(item)}</ul></section>`}
-    ${!found && past.length > 0 && html`<section><h2>Last round</h2><p class="lastone"><b>${past[0].strokes}</b><span>${past[0].name}<small>${R.toPar(past[0].strokes - past[0].par)} for ${past[0].holes} holes${past[0].minutes ? `, ${duration(past[0].minutes)}` : ''}</small></span></p></section>`}
+    ${!found && past.length > 0 && html`<section><h2>My game</h2><${Game} short list=${past} onAll=${() => setGame(true)}/></section>`}
     ${!found && !recent.length && html`<ul class="what"><li><${Icon} name="crosshair"/><span><b>Yardages to every green</b>Front, middle and back, from where you stand</span></li><li><${Icon} name="clipboard-list"/><span><b>The whole card</b>Real tees, putts, fairways, greens and stats</span></li><li><${Icon} name="clock"/><span><b>Waits and your finish time</b>At courses that use Fairway Flow</span></li></ul>`}
-    <p class="foot">Free, with no account. Your scores stay on this phone. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></main>`;
+    <p class="foot">Free, with no account. Your scores stay on this phone. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p>${game && html`<div class="golfer over"><${MyGame} onClose=${() => setGame(false)}/></div>`}</main>`;
 }
+
+// On the website the app has a way back to the site, and to the list of courses. The installed app does not need one.
+const onSite = !globalThis.FF_NATIVE && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone, SITE = still?.base || '/';
+const Strip = ({ inCourse, onHome }) => html`<nav class="strip" aria-label="Fairway Flow site">${inCourse ? html`<button onClick=${onHome}><${Icon} name="chevron-left"/>All courses</button>` : html`<a href=${SITE}><${Icon} name="chevron-left"/>Back to the website</a>`}${inCourse ? html`<a href=${SITE}>Website</a>` : html`<a href=${`${SITE}get-app`}>Get the app</a>`}</nav>`;
+// Rounds live on this phone, so ask the browser not to clear them.
+navigator.storage?.persist?.().catch(() => {});
 
 function App() {
   const [map, setMap] = useState(null), [, redraw] = useState(0), [any, setAny] = useState(false), [live, setLive] = useState(false), [busy, setBusy] = useState(null), [error, setError] = useState(''), [draw, setDraw] = useState(null), key = useRef(query.get('k')), mate = useRef(query.get('g')), [note, setNote] = useState('');
@@ -66,18 +73,21 @@ function App() {
       const m = typed(await getCourse(c)), can = server === null ? null : await fetch(`${server}/api/courses`).then(r => r.json()).catch(() => null); let on = !!can?.courses.some(x => x.id === m.id) || (!!can && R.read(LIVE(m.id), null) === today()); setAny(!!can?.any);
       if (can && mate.current) { try { await httpApi(m.id).post('mate', { code: mate.current }); R.write(LIVE(m.id), today()); on = true; setNote('You are in. Your scores and your friends’ scores show on everyone’s card.'); } catch (e) { setNote(e.message); } mate.current = null; }
       try { if (key.current) sessionStorage.setItem(`ff-${m.id}`, key.current); else key.current = sessionStorage.getItem(`ff-${m.id}`); } catch { /* private mode */ } // today's code stays out of the address bar, so shared links do not carry it
-      setLive(on); setMap(m); dress(m, () => redraw(n => n + 1)); document.title = `${m.name}, Fairway Flow`; history.replaceState(null, '', `${location.pathname}?c=${encodeURIComponent(m.id)}`);
+      setLive(on); setMap(m); dress(m, () => redraw(n => n + 1)); document.title = `${m.name}, Fairway Flow`; { const url = `${location.pathname}?c=${encodeURIComponent(m.id)}`; if (history.state?.in || new URLSearchParams(location.search).get('c')) history.replaceState({ in: true }, '', url); else history.pushState({ in: true }, '', url); }
     } catch (e) { if (e.elements && e.course?.bounds && inReach({ origin: e.course })) setDraw({ c: e.course, elements: e.elements }); else setError(reason(e)); } setBusy(null);
   };
   useEffect(() => { const c = query.get('c'); if (c) open({ id: c }); }, []);
+  useEffect(() => { const f = () => redraw(n => n + 1); addEventListener('ff-round', f); return () => removeEventListener('ff-round', f); }, []);
+  // The browser's own back button goes from a course to the list, the way anyone would expect.
+  useEffect(() => { const back = () => { if (!new URLSearchParams(location.search).get('c')) { setMap(null); key.current = null; document.title = 'Fairway Flow'; } }; addEventListener('popstate', back); return () => removeEventListener('popstate', back); }, []);
   const api = useRef(null); if (map && live && api.current?.id !== map.id) api.current = { id: map.id, api: httpApi(map.id) };
   // Start sharing a round that is being set up. A course marked by hand gets a name of its own, so the round moves to that one.
   const goLive = async o => { const id = await openLive(map); if (id !== map.id) { const named = { ...map, id }; R.write(`ff-map-${id}`, named); remember(named); } await httpApi(id).post('start', o); R.write(LIVE(id), today()); if (id === map.id) { setLive(true); return map; } const named = { ...map, id }; return { moved: named }; };
   const move = (named, round) => { R.write('ff-round', round); setMap(named); setLive(true); history.replaceState(null, '', `${location.pathname}?c=${id(named)}`); }, id = m => encodeURIComponent(m.id);
   if (draw && !map) return html`<${Draw} ...${draw} onBack=${() => setDraw(null)} onDone=${m => { remember(m); R.write(`ff-map-${m.id}`, m); setDraw(null); open({ id: m.id }); }}/>`;
-  if (!map) return query.get('c') && busy && !error ? html`<p class="loading">Opening the course…</p>` : html`<${Home} open=${open} busy=${busy} error=${error}/>`;
-  const round = R.openRound();
-  return html`<${Golfer} key=${map.id} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} first=${round?.course === map.id ? round : null} onHome=${() => { setMap(null); key.current = null; history.replaceState(null, '', location.pathname); document.title = 'Fairway Flow'; }}/>`;
+  if (!map) return query.get('c') && busy && !error ? html`<p class="loading">Opening the course…</p>` : html`${onSite && html`<${Strip}/>`}<${Home} open=${open} busy=${busy} error=${error}/>`;
+  const round = R.openRound(), leave = () => { setMap(null); key.current = null; history.replaceState(null, '', location.pathname); document.title = 'Fairway Flow'; }, out = round?.course === map.id && round.began && !round.done;
+  return html`${onSite && !out && html`<${Strip} inCourse onHome=${leave}/>`}<${Golfer} key=${map.id} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} first=${round?.course === map.id ? round : null} onHome=${leave} onWhich=${k => open({ id: `${map.id.split('_')[0]}_${k}` })}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 if (!globalThis.FF_SERVER && 'serviceWorker' in navigator) navigator.serviceWorker.register(still ? `${still.base}sw.js` : '/sw.js').catch(() => {});

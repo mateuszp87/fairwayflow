@@ -26,13 +26,13 @@ const KIND = t => ({ fairway: 'fairway', green: 'green', tee: 'tee', bunker: 'sa
 const RANK = { wood: 0, water: 1, fairway: 2, tee: 3, sand: 4, green: 5, house: 6 };
 
 // `elements` is the list both map services return: nodes, ways and relations. `near` is where the course is, for picking between neighbours.
-export function courseFromOsm(elements, { id, name, region = '', tz = null, outline = null, which = 0 } = {}) {
+export function courseFromOsm(elements, { id, name, region = '', tz = null, outline = null, which = null, at = null } = {}) {
   const nodes = new Map(elements.filter(e => e.type === 'node').map(e => [e.id, [e.lat, e.lon]])), ways = new Map(elements.filter(e => e.type === 'way').map(e => [e.id, e]));
   const line = w => (w?.nodes || []).map(n => nodes.get(n)).filter(Boolean);
   const lines = [...ways.values()].filter(w => w.tags?.golf === 'hole' && line(w).length > 1);
   // A course outline from the map keeps out the neighbours. Otherwise use every hole that came back.
   const club = outline || [...ways.values()].filter(w => w.tags?.leisure === 'golf_course' && (!name || w.tags.name === name)).map(line)[0] || null;
-  const mine = club ? lines.filter(w => { const p = line(w); return inside(club, p[0]) || inside(club, p.at(-1)); }) : lines, all = rounds(mine.length >= 9 ? mine : lines, line), chosen = all[which] || all[0];
+  const mine = club ? lines.filter(w => { const p = line(w); return inside(club, p[0]) || inside(club, p.at(-1)); }) : lines, all = rounds(mine.length >= 9 ? mine : lines, line), chosen = all[which] || (at ? nearest(all, line, name, at, ways) : named(all, name)) || (at ? null : all[0]);
   if (!chosen) return null;
   const holes18 = chosen.ways.map(way => ({ way }));
   const pts = holes18.flatMap(h => line(h.way)), pad = 110, lat0 = Math.max(...pts.map(p => p[0])), lon0 = Math.min(...pts.map(p => p[1]));
@@ -56,16 +56,27 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
     const g = green(path.at(-1)), yards = Math.round(lengthOf(path) * YARDS), par = (+o.way.tags.par >= 3 && +o.way.tags.par <= 6 && +o.way.tags.par) || (yards < 245 ? 3 : yards < 475 ? 4 : 5);
     return { hole: i + 1, par: Math.max(3, Math.min(5, par)), ...(+o.way.tags.handicap ? { hcp: +o.way.tags.handicap } : {}), path, green: g && g.d < 32 ? g.g : null, yards };
   });
-  const label = (c, i) => c.name || `Course ${i + 1}, ${c.ways.length} holes`;
-  return { id, name, region, tz, ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths };
+  const label = (c, i) => c.name || `Course ${i + 1}, ${c.ways.length} holes`, full = which !== null && chosen.name ? (shared(chosen.name, name) ? chosen.name : `${name}, ${chosen.name}`) : name;
+  return { id, name: full, region, tz, ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths };
 }
 
 // Clubs with 27 or 36 holes have several of each number. Use the course names on the map when it has them.
 // Otherwise follow the shortest walk from each green to the next tee.
 const number = w => { const m = String(w.tags.ref || w.tags.name || '').match(/(\d+)(?!.*\d)/); return m ? +m[1] : NaN; };
+const words = s => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(x => x && !/^(the|golf|course|courses|club|country|resort|links|at|of|and|gc|cc)$/.test(x))), shared = (a, b) => { const A = words(a), B = words(b); return [...A].filter(x => B.has(x)).length; };
+// "Pacific Dunes Hole 7" says which course the hole is on.
+const spoken = w => (String(w.tags.name || '').match(/^(.*[A-Za-z]{3}.*?)[\s,:-]*\b(?:hole|#|no\.?)\s*\d+$/i)?.[1] || '').trim();
+const named = (all, name) => all.map(c => ({ c, n: c.name ? shared(c.name, name) - words(c.name).size / 10 : 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0]?.c;
+// Some courses are only a dot on the map. Take the round with the same name, or the closest one whose club shares the name, and never a neighbour's.
+function nearest(all, line, name, at, ways) {
+  const byName = named(all, name); if (byName) return byName;
+  const clubs = [...ways.values()].filter(w => w.tags?.leisure === 'golf_course' && shared(w.tags.name, name)).map(line);
+  return all.map(c => { const tee = line(c.ways[0])[0]; return { c, tee, d: dist(tee, [at.lat, at.lon]) }; }).filter(x => clubs.some(p => inside(p, x.tee))).sort((a, b) => a.d - b.d)[0]?.c;
+}
 const title = w => w.tags['golf:course:name'] || w.tags['course:name'] || (String(w.tags.ref || '').match(/^([A-Za-z][A-Za-z ]+)/)?.[1] || '').trim();
 function rounds(ways, line) {
-  const sets = new Map(); for (const w of ways) { const k = title(w); (sets.get(k) || sets.set(k, []).get(k)).push(w); }
+  const said = new Map(); for (const w of ways) { const k = spoken(w); if (k) said.set(k, (said.get(k) || 0) + 1); }
+  const sets = new Map(); for (const w of ways) { const k = title(w) || (said.get(spoken(w)) >= 9 ? spoken(w) : ''); (sets.get(k) || sets.set(k, []).get(k)).push(w); }
   const out = [];
   for (const [name, list] of sets) {
     const by = new Map(); for (const w of list) { const n = number(w); if (n >= 1 && n <= 36) (by.get(n) || by.set(n, []).get(n)).push(w); }
@@ -113,12 +124,18 @@ export const searchCourses = async (text, { get = fetch, at = null } = {}) => (a
 export const coursesNear = async (lat, lon, { get = fetch } = {}) => (await ask('reverse', { lat, lon, radius: '40', limit: '20' }, get, { q: 'golf course', bounded: '1', viewbox: `${lon - 0.45},${lat + 0.33},${lon + 0.45},${lat - 0.33}` })).map(c => ({ ...c, miles: miles({ lat, lon }, c) })).sort((a, b) => a.miles - b.miles).slice(0, 10);
 // The course map. Throws 'none' when nobody has drawn the holes yet.
 export async function loadCourse(c, { get = fetch, first = 7000 } = {}) {
-  const g = 0.0012, b = c.bounds, s = b.s - g, n = b.n + g, w = b.w - g, e = b.e + g; let elements = null;
+  // A course that is only a dot needs a wider look around it.
+  const dot = c.bounds.n - c.bounds.s < 0.001, g = dot ? 0.0115 : 0.0012, b = c.bounds, s = b.s - g, n = b.n + g, w = b.w - g * (dot ? 1.35 : 1), e = b.e + g * (dot ? 1.35 : 1); let elements = null;
   if ((n - s) * (e - w) > 0.02) throw new Error('big');
   const box = `(${s},${w},${n},${e})`, q = `[out:json][timeout:20];(nwr["golf"]${box};way["leisure"="golf_course"]${box};nwr["natural"~"^(wood|water|tree|sand|beach)$"]${box};way["landuse"="forest"]${box};way["highway"~"^(path|service|track|footway)$"]${box};way["building"]${box};);out body;>;out skel qt;`;
-  const tries = [() => get(`${MAP}?bbox=${[w, s, e, n].map(x => x.toFixed(5))}`), () => get(OVER, { method: 'POST', body: new URLSearchParams({ data: q }) })];
+  const four = async (w, s, e, n, deep) => { // busy places are more than the map hands out at once, so ask in quarters
+    const r = await get(`${MAP}?bbox=${[w, s, e, n].map(x => x.toFixed(5))}`); if (r.status !== 400 || deep > 1) return r;
+    const x = (w + e) / 2, y = (s + n) / 2, all = new Map(); for (const b of [[w, s, x, y], [x, s, e, y], [w, y, x, n], [x, y, e, n]]) { const q = await four(...b, deep + 1); if (!q.ok) return q; for (const i of (await q.json()).elements) all.set(i.type + i.id, i); }
+    return { ok: true, json: async () => ({ elements: [...all.values()] }) };
+  };
+  const tries = [() => four(w, s, e, n, 0), () => get(OVER, { method: 'POST', body: new URLSearchParams({ data: q }) })];
   for (const go of tries) { try { const r = await within(first * 3, go()); if (r.ok) { elements = (await r.json()).elements; if (elements?.length) break; } } catch { /* try the next one */ } }
   if (!elements) throw new Error('offline');
-  const map = courseFromOsm(elements, c); if (!map || map.holes.length < 9) throw Object.assign(new Error('none'), { elements });
+  const map = courseFromOsm(elements, dot ? { ...c, at: { lat: (b.s + b.n) / 2, lon: (b.w + b.e) / 2 } } : c); if (!map || map.holes.length < 9) throw Object.assign(new Error('none'), { elements });
   return map;
 }

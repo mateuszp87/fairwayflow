@@ -15,6 +15,11 @@ export const bag = () => read('ff-bag', null) || CLUBS.map(([name, yards]) => ({
 export const bagFrom = seven => CLUBS.map(([name, y]) => ({ name, yards: Math.round((y * seven) / 150), on: true }));
 export function clubFor(yards, clubs = bag()) { const on = clubs.filter(c => c.on && c.yards > 0); if (!on.length || yards < 25) return null; const best = [...on].sort((a, b) => Math.abs(a.yards - yards) - Math.abs(b.yards - yards))[0]; return yards > Math.max(...on.map(c => c.yards)) + 15 || yards < Math.min(...on.map(c => c.yards)) * 0.75 ? null : best.name; }
 
+// Shots they measured on the course. The middle of the last few is how far a club really goes.
+const SHOTS = 'ff-shots', mid = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+export const addShot = (club, yards) => { if (!club || !(yards >= 10 && yards <= 450)) return null; const all = [{ club, yards: Math.round(yards), at: Date.now() }, ...read(SHOTS, [])].slice(0, 600); write(SHOTS, all); const mine = all.filter(s => s.club === club).slice(0, 10).map(s => s.yards); return { n: mine.length, middle: mid(mine) }; };
+export const learned = () => { const by = new Map(); for (const s of read(SHOTS, [])) { const l = by.get(s.club) || []; if (l.length < 10) l.push(s.yards); by.set(s.club, l); } return [...by].filter(([, l]) => l.length >= 3).map(([name, l]) => ({ name, n: l.length, yards: mid(l) })).sort((a, b) => b.yards - a.yards); };
+
 // ---------- Distances ----------
 export const units = () => saved.get('ff-units') || 'yards';
 export const show = metres => Math.round(units() === 'metres' ? metres : metres * YD);
@@ -70,11 +75,24 @@ const OPEN = 'ff-round', PAST = 'ff-rounds';
 export const openRound = () => read(OPEN, null);
 export const pastRounds = () => read(PAST, []);
 export const forget = id => write(PAST, pastRounds().filter(r => r.id !== id));
+// The rating they chose to see, or whichever the tees have.
+export const rateOf = tee => (saved.get('ff-rate') === 'women' ? tee?.women || tee?.men : tee?.men || tee?.women) || null;
+// How a full round compares with the rating of its tees. Any one hole counts for at most five over, the rule for a first handicap.
+export function gap(map, r) { const rate = rateOf(map.tees.find(t => t.name === r.tee)), hs = seqOf(r); if (!rate || hs.length !== 18 || map.holes.length !== 18 || hs.some(h => !r.scores[h]?.strokes?.[0])) return null; return Math.round(((hs.reduce((n, h) => n + Math.min(r.scores[h].strokes[0], parOf(map, h) + 5), 0) - rate[0]) * 1130) / rate[1]) / 10; }
+// The World Handicap System's table for a short record: how many of the best to use, and how much to take off.
+const BEST = { 3: [1, 2], 4: [1, 1], 5: [1, 0], 6: [2, 1], 7: [2, 0], 8: [2, 0], 9: [3, 0], 10: [3, 0], 11: [3, 0], 12: [4, 0], 13: [4, 0], 14: [4, 0], 15: [5, 0], 16: [5, 0], 17: [6, 0], 18: [6, 0], 19: [7, 0], 20: [8, 0] };
+export function index(list) { const g = list.map(r => r.gap).filter(x => typeof x === 'number').slice(0, 20); if (g.length < 3) return null; const [n, off] = BEST[g.length], v = Math.round([...g].sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + Math.round(b * 10), 0) / n) / 10 - off; return { value: v < 0 ? `+${(-v).toFixed(1)}` : Math.min(54, v).toFixed(1), from: g.length }; }
+export function season(list) {
+  const full = list.filter(r => r.holes === 18), rate = k => { const x = list.filter(r => r[k]?.[1]); return x.length ? Math.round((x.reduce((n, r) => n + r[k][0], 0) / x.reduce((n, r) => n + r[k][1], 0)) * 100) : null; }, putt = list.filter(r => r.puttHoles > 0), ways = { left: 0, right: 0, short: 0, long: 0 }, off = { left: 0, right: 0, short: 0 };
+  for (const r of list) { for (const k in ways) ways[k] += r.greenMiss?.[k] || 0; for (const k in off) off[k] += r.fairMiss?.[k] || 0; }
+  const worst = (o, what) => { const of = Object.values(o).reduce((a, b) => a + b, 0), [side, n] = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return of >= 5 && n / of >= 0.4 ? { what, side, n, of } : null; };
+  return { average: full.length ? Math.round(full.reduce((n, r) => n + r.strokes, 0) / full.length) : null, best: full.length ? Math.min(...full.map(r => r.strokes)) : null, putts: putt.length ? Math.round((putt.reduce((n, r) => n + r.putts, 0) / putt.reduce((n, r) => n + r.puttHoles, 0)) * 18) : null, fairways: rate('fairways'), greens: rate('greens'), miss: worst(ways, 'greens') || worst(off, 'fairways') };
+}
 // `memory` keeps a pretend round out of the golfer's real history.
 export function useRound(first, memory) {
   const [r, set] = useState(() => first ?? null), now = useRef(r); now.current = r;
-  const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) write(OPEN, v); return v; };
-  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { const t = totals(map, v); if (t.holes) write(PAST, [{ id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, holes: t.holes, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v) }, ...pastRounds().filter(x => x.id !== v.id)].slice(0, 200)); } put(v); };
+  const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) { write(OPEN, v); globalThis.dispatchEvent?.(new Event('ff-round')); } return v; };
+  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { const t = totals(map, v); if (t.holes) write(PAST, [{ id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, holes: t.holes, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: gap(map, v) }, ...pastRounds().filter(x => x.id !== v.id)].slice(0, 200)); } put(v); };
   return [r, put, finish];
 }
 

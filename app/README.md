@@ -122,7 +122,7 @@ Phone location never leaves the phone. The phone works out the hole and sends th
 npm test
 ```
 
-The photos in `public/photos/real` and the silent loops in `public/film` are free stock from Unsplash and Pexels, listed in `SOURCES.md`. They show real courses that are not customers, and the footer says so. Swap them for a test course as soon as there is one. The screens in `public/photos/screens` are plain screenshots of the golfer app in demo mode.
+The photos in `public/photos/real` and the silent loops in `public/film` are free stock from Unsplash and Pexels, listed in `SOURCES.md`. They show real courses that are not customers, and the footer says so. Swap them for a test course as soon as there is one. The screens in `public/photos/screens` are plain screenshots of the golfer app. The rounds and scores in them are made up.
 
 Course maps are from OpenStreetMap contributors (ODbL). The photo under the map comes from `shared/aerial.mjs`. Any course in the lower 48 states gets USDA survey photos (NAIP, public domain) through Microsoft's Planetary Computer, with softer US Geological Survey tiles showing first. Both are free and need no key, but neither promises to stay up, so for a paying course put a paid map (Google, Mapbox or Esri) in `PAID` at the top of that file. That also covers the rest of the world. Where there is no photo, the app draws the course.
 

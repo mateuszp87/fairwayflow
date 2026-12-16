@@ -29,7 +29,7 @@ const Count = ({ label, pic, value, set }) => html`<div class="s-count ${value ?
 export function Score({ map, hole, r, yards, last, next, go, onClose, onSave, onSkip, onClear }) {
   const H = map.holes[hole - 1], par = H.par, was = r.scores[hole], [s, put] = useState(() => was || { strokes: r.players.map(() => null) }), set = x => put(o => ({ ...o, ...x })), [more, setMore] = useState(saved.get('ff-more') !== 'no'), [cheer, setCheer] = useState(null), box = useRef();
   const n = s.strokes[0], one = n === 1, gir = R.girOf(s, par), used = (s.putts || 0) + (s.chips || 0) + (s.sand || 0) + (s.pen || 0), off = n && used > (one ? 0 : n - 1);
-  const pick = (i, v) => { const first = i === 0 && !n; set({ strokes: r.players.map((_, j) => (j === i ? v : s.strokes[j] ?? null)) }); if (first && more) setTimeout(() => box.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }), 60); };
+  const pick = (i, v) => { const first = i === 0 && !n; set({ strokes: r.players.map((_, j) => (j === i ? v : s.strokes[j] ?? null)) }); if (first && more) setTimeout(() => { const el = box.current, page = el?.closest('.sheet-in'); if (page) page.scrollTo({ top: Math.max(0, el.offsetTop - page.clientHeight * 0.3), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60); };
   const save = () => { const out = { ...s, ...(one ? { putts: 0, green: 'hit' } : {}) }; if (n < par && !cheer && !matchMedia('(prefers-reduced-motion: reduce)').matches && go) { setCheer(R.nameOf(n, par)); tick(); setTimeout(() => onSave(out), 1150); } else onSave(out); };
   return html`<${Sheet} title=${`Hole ${hole}`} onClose=${onClose}><div class="a-score">
     <p class="s-hole"><span>Par <b>${par}</b></span>${yards ? html`<span><b>${yards}</b> yards</span>` : ''}${H.hcp ? html`<span>Handicap <b>${H.hcp}</b></span>` : ''}</p>
@@ -87,8 +87,10 @@ export function Summary({ map, r, tee, over, mins }) {
 
 // ---------- Tees ----------
 export function Tees({ map, value, onPick, onEdit }) {
+  const [, again] = useState(0), both = map.tees.some(t => t.men && t.women), women = saved.get('ff-rate') === 'women';
   const about = map.tees.some(t => t.about);
-  return html`<fieldset class="t-list"><legend>Your tees</legend><div>${map.tees.map(x => { const rate = x.men || x.women; return html`<button key=${x.name} type="button" aria-pressed=${value === x.name} onClick=${() => onPick(x.name)}><${Marker} tee=${x}/><span><b>${x.name}</b>${rate ? html`<small>Rating ${rate[0].toFixed(1)}, slope ${rate[1]}</small>` : ''}</span><strong>${sum(x.yards).toLocaleString('en-US')}<small>yards</small></strong></button>`; })}</div>
+  return html`<fieldset class="t-list"><legend>Your tees</legend><div>${map.tees.map(x => { const rate = R.rateOf(x); return html`<button key=${x.name} type="button" aria-pressed=${value === x.name} onClick=${() => onPick(x.name)}><${Marker} tee=${x}/><span><b>${x.name}</b>${rate ? html`<small>Rating ${rate[0].toFixed(1)}, slope ${rate[1]}</small>` : ''}</span><strong>${sum(x.yards).toLocaleString('en-US')}<small>yards</small></strong></button>`; })}</div>
+    ${both && html`<button type="button" class="plain t-rate" onClick=${() => { saved.set('ff-rate', women ? null : 'women'); again(n => n + 1); }}>${women ? 'Showing women’s ratings. Use men’s' : 'Showing men’s ratings. Use women’s'}</button>`}
     <p class="t-from">${map.card ? (map.card.by === 'you' ? 'From the scorecard you typed in.' : `From the course scorecard, checked against the holes on the map.${about ? ' Some hole yards are worked out from the total.' : ''}`) : 'Measured from the map.'}${onEdit && html`<button type="button" class="plain" onClick=${onEdit}>${map.card ? 'Something wrong? Fix it' : 'Have the scorecard? Type it in'}</button>`}</p></fieldset>`;
 }
 // For a course whose card nobody has shared yet, or one that has changed: copy it from the paper card in a couple of minutes.

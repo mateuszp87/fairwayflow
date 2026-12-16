@@ -103,7 +103,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   }
 
   // Courses that come with the app are always here. Any other one is here once somebody has opened it.
-  const COURSE = /^([wrn]\d{1,12}|x[0-9a-f]{12})$/;
+  const COURSE = /^([wrn]\d{1,12}(?:_\d)?|x[0-9a-f]{12})$/;
   function club(id) {
     if (typeof id !== 'string' || !(inside.includes(id) || COURSE.test(id))) return null;
     if (!clubs.has(id)) { const made = (async () => { const map = inside.includes(id) ? await findMap(id) : await store.get(`map-${id}`); if (!map) return null; return new Club(id, map, demo ? null : await store.get(id)); })(); clubs.set(id, made); made.then(c => { if (!c) clubs.delete(id); }, () => clubs.delete(id)); }
@@ -115,7 +115,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     const there = await club(id); if (there) return there; if (demo && !COURSE.test(id)) return null;
     let map = null, soft = false;
     if (b.map?.mine) { map = cleanMap(b.map); if (!map) stop(400, 'That course map could not be read.'); id = await handId(map); map.id = id; map.mine = true; const had = await club(id); if (had) return had; }
-    else { if (!/^[wrn]\d{1,12}$/.test(id)) return null; try { map = cleanMap(await findMap(id, b)); } catch (e) { if (e.message === 'none' || !b.map) stop(e.message === 'none' ? 404 : 503, e.message === 'none' ? 'Nobody has mapped the holes here yet.' : 'The map service did not answer. Try again in a moment.'); map = cleanMap(b.map); soft = true; if (!map) stop(400, 'That course map could not be read.'); } map.id = id; }
+    else { if (!/^[wrn]\d{1,12}(_\d)?$/.test(id)) return null; try { map = cleanMap(await findMap(id, b)); } catch (e) { if (e.message === 'none' || !b.map) stop(e.message === 'none' ? 404 : 503, e.message === 'none' ? 'Nobody has mapped the holes here yet.' : 'The map service did not answer. Try again in a moment.'); map = cleanMap(b.map); soft = true; if (!map) stop(400, 'That course map could not be read.'); } map.id = id; }
     map.tz = goodZone(b.tz) || map.tz; if (!soft) await store.put(`map-${id}`, map);
     const made = new Club(id, map, demo ? null : await store.get(id)); clubs.set(id, Promise.resolve(made)); return made;
   }
