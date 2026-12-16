@@ -13,7 +13,7 @@ import { compose, PAGES } from './site/compose.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const COURSES = ['bandon', 'pebble', 'pinehurst', 'sawgrass']; // one file each in public/maps
 const APP_ORIGINS = (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','); // the iPhone and Android apps
-const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const KEY_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 // ---------- Course local time ----------
@@ -223,7 +223,11 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, da
     const rel = statics[p] || (p.startsWith('/shared/') ? p.slice(1) : `public${p}`), full = path.normalize(path.join(here, decodeURIComponent(rel)));
     const allowed = ['public', 'shared'].some(d => full.startsWith(path.join(here, d) + path.sep));
     if (!allowed || !TYPES[path.extname(full)] || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Page not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(full)], 'Cache-Control': /\.(woff2|png|webp)$/.test(full) ? 'public, max-age=604800' : 'no-cache' });
+    const type = { 'Content-Type': TYPES[path.extname(full)], 'Cache-Control': /\.(woff2|png|webp|mp4)$/.test(full) ? 'public, max-age=604800' : 'no-cache' };
+    // Safari only plays film from a server that can send it in parts.
+    const part = path.extname(full) === '.mp4' && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), size = part && fs.statSync(full).size;
+    if (part && +part[1] < size) { const from = +part[1], to = Math.min(part[2] ? +part[2] : size - 1, size - 1); if (to >= from) { res.writeHead(206, { ...type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': to - from + 1 }); return fs.createReadStream(full, { start: from, end: to }).pipe(res); } }
+    res.writeHead(200, type);
     fs.createReadStream(full).pipe(res);
   }
   const server = http.createServer((req, res) => route(req, res).catch(e => {

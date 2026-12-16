@@ -1,6 +1,6 @@
-/* Type: Hanken Grotesk for everything, Libre Caslon Condensed for the big headlines on the public site. */
+/* Type: Hanken Grotesk for everything, Archivo (a little narrow) for headlines. */
 @font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(/fonts/hanken-grotesk.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Libre Caslon Condensed";font-weight:400 700;src:url(/fonts/libre-caslon-condensed.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Archivo Narrowed";font-weight:500 800;src:url(/fonts/archivo-narrow.woff2) format("woff2");font-display:swap}
 
 /* Colours. White and soft grey-green, one green for actions, and two quiet signal colours: amber for waiting, clay for a problem. */
 :root{color-scheme:light;
@@ -10,7 +10,7 @@
   --wait:#dfae5c;--wait-tint:#fbf4e6;--wait-ink:#80510f;
   --bad:#b4533c;--bad-tint:#fbf0ec;--bad-ink:#98412c;
   --land:#e8eee2;--wood:#d9e3d0;--fairway:#c0d7b0;--tee:#d3e3c8;--putting:#93bd82;--sand:#f3e9cf;--water:#c5dde8;
-  --sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Libre Caslon Condensed","Times New Roman",serif;
+  --sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Archivo Narrowed","Arial Narrow",system-ui,sans-serif;
   --lift:0 1px 2px #1b211d0d,0 12px 28px -16px #1b211d2e}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -196,7 +196,7 @@ tr.past{color:var(--soft)}
 .fill{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;align-items:end}.fill label{font-size:14.5px}
 #times{font-variant-numeric:tabular-nums}
 .poster{border:1px solid var(--edge);border-radius:18px;padding:32px 24px;text-align:center;display:grid;gap:14px;justify-items:center}
-.app .poster h2{font:400 42px/1.05 var(--serif);letter-spacing:-.02em}.qr svg{width:210px;height:210px;display:block}.code{font-size:46px;font-weight:620;letter-spacing:.06em;line-height:1.2}
+.app .poster h2{font:700 42px/1.05 var(--head);letter-spacing:-.02em}.qr svg{width:210px;height:210px;display:block}.code{font-size:46px;font-weight:620;letter-spacing:.06em;line-height:1.2}
 .learned h3{margin-top:24px!important}
 .bars{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:5px;height:200px;margin-top:8px!important}
 .bars li{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;height:100%}
@@ -220,7 +220,7 @@ tr.past{color:var(--soft)}
 .login,.start{background:var(--wash);min-height:100dvh;padding:32px 20px 48px}
 .login{display:grid;place-content:center;justify-items:center;gap:22px}.login img,.start img{height:auto}
 .login form,.login .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;width:min(400px,calc(100vw - 40px));box-shadow:var(--lift);display:grid;gap:10px}
-.app .login h1,.app .start h1{font:400 38px/1.05 var(--serif);letter-spacing:-.02em;margin-bottom:4px;text-wrap:balance}
+.app .login h1,.app .start h1{font:400 38px/1.05 var(--head);letter-spacing:-.02em;margin-bottom:4px;text-wrap:balance}
 .login .card p{color:var(--soft)}.login .main,.login a.main{min-height:50px;margin-top:6px;border-radius:99px;text-decoration:none;display:grid;place-items:center}
 .login>p{text-align:center;line-height:2.1}.login>p a{color:var(--green)}
 .start{display:grid;gap:26px;align-content:start;justify-items:center}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#14251c">
 <title>{{title}}</title>
 <meta name="description" content="{{about}}">
 <meta property="og:title" content="{{title}}">
@@ -11,14 +11,13 @@
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" href="/fonts/libre-caslon-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-narrow.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/site.css">
 </head>
-<body class="site">
+<body class="site{{onphoto}}">
 <a class="skip" href="#main">Skip to content</a>
-<aside class="news" aria-label="News"><p>We are looking for our first test courses. <a href="/contact">{{contact}}Put yours forward{{else}}See what is involved{{/contact}}</a></p></aside>
 <header class="head"><div class="wide">
   <a class="logo" href="/"><img src="/logo.png" alt="Fairway Flow home" width="88" height="52"></a>
   <button class="burger" aria-expanded="false" aria-controls="menu">{{i:menu}}<span>Menu</span></button>
@@ -54,7 +53,7 @@
     <a class="top" href="/about">About</a>
     <span class="push"></span>
     <a class="top quietly" href="/manage">Course log in</a>
-    <a class="btn ghost small" href="/get-app">Get the app</a>
+    <a class="btn small" href="/get-app">Get the app</a>
   </nav></div>
 </header>
 <main id="main">
@@ -62,15 +61,14 @@
 </main>
 <footer class="foot">
   <div class="wrap">
-    <p class="d2">Players. Staff. One picture.</p>
-    <div class="grid">
+      <div class="grid">
       <div><h2>Product</h2><a href="/product">How it works</a><a href="/demo">Live demo</a><a href="/tools">All the tools</a><a href="/compare">How we compare</a></div>
       <div><h2>Courses</h2><a href="/courses#shop">Pro shop</a><a href="/courses#ranger">Rangers and starters</a><a href="/courses#grounds">Grounds crew</a><a href="/courses#kitchen">Kitchen</a><a href="/courses#learned">Managers</a><a href="/manage">Course log in</a></div>
       <div><h2>Golfers</h2><a href="/golfers">For golfers</a><a href="/get-app">Get the app</a><a href="/play">Open in this browser</a></div>
       <div><h2>Resources</h2><a href="/guides">Guides</a><a href="/whats-new">What is new</a><a href="/product#questions">Questions</a></div>
       <div><h2>Company</h2><a href="/about">About</a><a href="/contact">Talk to us</a><a href="/privacy">Privacy</a><a href="/privacy#safety">Safety on the course</a></div>
     </div>
-    <div class="fine"><a class="logo" href="/"><img src="/logo.png" alt="Fairway Flow home" width="88" height="52"></a><p>Aerial photos from the US Geological Survey. Course maps © OpenStreetMap contributors. Bandon Dunes, Pebble Beach, Pinehurst and TPC Sawgrass are shown as examples. They are not partners of Fairway Flow.</p></div>
+    <div class="fine"><a class="logo" href="/"><img src="/logo.png" alt="Fairway Flow home" width="88" height="52"></a><p>Photos and film show real courses, but not customers of ours. They come from photographers on Unsplash and Pexels. Aerial photos in the app are from the US Geological Survey. Course maps © OpenStreetMap contributors. Bandon Dunes, Pebble Beach, Pinehurst and TPC Sawgrass are shown as examples. They are not partners of Fairway Flow.</p></div>
   </div>
 </footer>
 <script type="module" src="/site.mjs"></script>

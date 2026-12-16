@@ -44,5 +44,4 @@ for (const m of maps.filter(m => !only || m.id === only)) {
   save(whole, m.id, width, 44, look); save(whole, `small/${m.id}`, 1000, 52, look);
   save(await stitch(m, [-WIDER[0], -WIDER[1], m.w + WIDER[0], m.h + WIDER[1]], Math.round((m.w + 2 * WIDER[0]) / 1.35), SHARP), `wide/${m.id}`, Math.round((m.w + 2 * WIDER[0]) / 2), 44, look);
 }
-if (!only || only === 'coast') save(await stitch(maps.find(m => m.id === 'bandon'), [-1500, -60, 1300, 1560], 2600, WIDE), 'coast', 2600, 60); // the wide one on the home page
 fs.rmSync(tmp, { recursive: true });

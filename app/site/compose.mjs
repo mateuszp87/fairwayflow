@@ -1,8 +1,8 @@
 // The public site. Each page is a plain HTML file in site/pages. The header and footer are shared.
 // Pages can use a few short codes, all handled in this file:
 //   {{i:clock}}            a line icon from public/icons.mjs
-//   {{photo:bandon:30:60}} an aerial photo of a course, and which part to show (percent across, percent down)
-//   {{hole:pebble:7}}      one hole, seen from above
+//   {{pic:links:30:60}}    a real photo from public/photos/real, and which part to show (percent across, percent down)
+//   {{film:course}}        a short silent loop from public/film, with a still behind it
 //   {{tools}}              every tool in tools.mjs, grouped by who uses it
 //   {{guides}} {{news:3}}  cards from guides.mjs and news.mjs
 //   {{contact}}...{{else}}...{{/contact}}   the first part shows where forms can be sent, the second where they cannot
@@ -13,8 +13,6 @@ import { GUIDES } from './guides.mjs';
 import { NEWS } from './news.mjs';
 
 const read = f => fs.readFileSync(new URL(`./${f}`, import.meta.url), 'utf8');
-const maps = {};
-const mapOf = id => (maps[id] ||= JSON.parse(fs.readFileSync(new URL(`../public/maps/${id}.json`, import.meta.url), 'utf8')));
 
 export const PAGES = {
   '/': ['home', 'Fairway Flow: know where everyone is on the golf course', 'Golfers see the wait ahead and when they will finish. Courses see what needs doing. One live picture, with no tracking hardware.'],
@@ -33,26 +31,22 @@ export const PAGES = {
   '/privacy': ['privacy', 'Privacy, Fairway Flow', 'What Fairway Flow stores, who sees it, and what never leaves your phone.'],
 };
 
-const round = p => p.map(q => q.map(n => Math.round(n)).join(',')).join(' ');
-// One hole lying left to right on the real photo.
-function hole(id, n) {
-  const m = mapOf(id), path = m.holes[n - 1].path, a = path[0], b = path.at(-1), angle = -Math.atan2(b[1] - a[1], b[0] - a[0]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const turn = ([x, y]) => [(x - c[0]) * Math.cos(angle) - (y - c[1]) * Math.sin(angle), (x - c[0]) * Math.sin(angle) + (y - c[1]) * Math.cos(angle)];
-  const p = path.map(turn), w = Math.max(...p.map(q => Math.abs(q[0]))) * 2 + 110, h = w * 0.62, mid = (Math.max(...p.map(q => q[1])) + Math.min(...p.map(q => q[1]))) / 2, [gx, gy] = p.at(-1);
-  return `<svg class="holepic" viewBox="${Math.round(-w / 2)} ${Math.round(mid - h / 2)} ${Math.round(w)} ${Math.round(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="rotate(${((angle * 180) / Math.PI).toFixed(2)}) translate(${-c[0].toFixed(1)} ${-c[1].toFixed(1)})"><image href="/photos/small/${id}.webp" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/></g><polyline class="shot-line" points="${round(p)}"/><circle class="cup" cx="${Math.round(gx)}" cy="${Math.round(gy)}" r="7"/></svg>`;
-}
+const pic = (id, x, y) => `<img src="/photos/real/${id}.webp" alt="" loading="lazy" style="object-position:${x}% ${y}%">`;
+// The film itself is added by site.mjs, so a slow phone, or someone who prefers less motion, only gets the still.
+const film = id => `<div class="film" data-film="${id}" aria-hidden="true"><img src="/film/${id}.webp" alt=""></div>`;
 
 const toolRow = t => `<li><a href="${t.href}">${icon(t.icon)}<span><b>${t.name}</b>${t.text}</span>${icon('arrow-right')}</a></li>`;
 const toolGroups = () => Object.entries(WHO).map(([who, name]) => `<section data-who="${who}"><h2 class="t1">${name}</h2><ul>${TOOLS.filter(t => t.who === who).map(toolRow).join('')}</ul></section>`).join('');
-const guideCard = g => `<li><a class="story" href="/guides/${g.slug}"><div class="cover">${hole(...g.cover)}</div><b>${g.title}</b><span>${g.read} min read</span></a></li>`;
+const guideCard = g => `<li><a class="story" href="/guides/${g.slug}"><div class="cover">${pic(...g.cover)}</div><b>${g.title}</b><span>${g.read} min read</span></a></li>`;
 const newsCard = n => `<li><a class="item" href="/whats-new#${n.id}"><time datetime="${n.date}">${n.when}</time><b>${n.title}</b>${icon('arrow-right')}</a></li>`;
 
 export function compose(route, { contact = true } = {}) {
   const [file, title, about] = PAGES[route];
   return read('layout.html').replace('{{main}}', () => read(`pages/${file}.html`)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
     .replace(/{{contact}}([\s\S]*?)(?:{{else}}([\s\S]*?))?{{\/contact}}/g, (_, yes, no = '') => (contact ? yes : no))
-    .replace(/{{photo:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => `<img src="/photos/small/${id}.webp" alt="" loading="lazy" style="object-position:${x}% ${y}%">`)
-    .replace(/{{hole:(\w+):(\d+)}}/g, (_, id, n) => hole(id, n))
+    .replace(/{{pic:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => pic(id, x, y))
+    .replace(/{{film:(\w+)}}/g, (_, id) => film(id))
+    .replace('{{onphoto}}', () => (/^<section class="(hero plain|opening)"/.test(read(`pages/${file}.html`)) && file !== 'contact' ? ' onphoto' : ''))
     .replace('{{tools}}', toolGroups)
     .replace(/{{guides(?::(\d+))?}}/g, (_, n) => GUIDES.slice(0, n ? +n : 99).map(guideCard).join(''))
     .replace(/{{news(?::(\d+))?}}/g, (_, n) => NEWS.slice(0, n ? +n : 99).map(newsCard).join(''))

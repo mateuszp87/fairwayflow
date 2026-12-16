@@ -157,3 +157,11 @@ The golfer interface and operations.html use the same four course datasets and s
 The phone now loads the existing Sawgrass geographic dataset, the same USDA/USGS aerial tile service and OpenStreetMap route geometry as the main course view. Simulated markers use `groupsAt`, `routePosition` and `describeGroup` from the existing tracking modules. The hero loops a sample of the selected hole; it is not a shared live GPS feed. Pause, hole selection and marker selection are interactive. Local terrain is retained as an aerial-tile failure fallback.
 
 Hero photograph: Tewy, “Pebble Beach Golf Links 01.jpg,” 18th green, July 13, 2006, https://commons.wikimedia.org/wiki/File:Pebble_Beach_Golf_Links_01.jpg . Used under CC BY 2.5, https://creativecommons.org/licenses/by/2.5/ . Original JPEG retained; CSS cropping and tint applied for layout. Visible attribution links to the source and its licenses. This replaces the video poster previously used in the hero.
+
+## Photos and film on the public site (December 2026)
+
+Free stock under the Unsplash License and the Pexels License. None of these courses or people are connected with Fairway Flow, and the footer says so.
+
+Film in `app/public/film`, cut into short loops with the colours evened out: Pexels 4475017 (Mat Brown) for `course` and `course-tall`, 4784177 (Be The Observer) for `green`, 36107616 for `waiting`, 6573413 for `grounds`, 7901676 for `ranger`, 6573432 for `carts`. Each is at https://www.pexels.com/video/ID/ .
+
+Photos in `app/public/photos/real`: Pexels 33904920 `green`, 27309420 `mower`, 36402275 `cart`, 12586166 `riding`, 32731086 `above`. Unsplash 1621369132713 `waiting`, 1693163537665 `walking`, 1696104470342 `swing`, 1639239418599 `golden`, 1761141987987 `sunrise`, 1716464968470 `trees`, 1780702828814 `links`. Photographers: Ryan K, Kelly, Makesavanh Oudthalith, Isacher, Grand Valley Dave, Gene Gallin, Samuel Girven, Mike Cox, Geoffrey Faber, Tom Schaeffer and Taryn Kaahanui. Brand marks on clothing were painted out of `waiting` and `walking`.

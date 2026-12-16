@@ -3,7 +3,7 @@ import { html, render } from './vendor/preact.js';
 import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Morning } from './morning.mjs';
-import { Flyover, Blame, BlindHole } from './flyover.mjs';
+import { Blame, BlindHole } from './flyover.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
 globalThis.FF_PREVIEW = true; // these screens are a demo, so never ask for location
@@ -25,6 +25,22 @@ burger.addEventListener('click', () => { const open = menu.classList.toggle('ope
 document.addEventListener('click', e => { if (!e.target.closest('.drop')) shut(); if (e.target.closest('#menu a')) { shut(); menu.classList.remove('open'); label.textContent = 'Menu'; burger.setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const open = drops.find(b => b.getAttribute('aria-expanded') === 'true'); shut(); open?.focus(); });
 
+// ---------- The header is clear over an opening photo, and solid once you scroll ----------
+const head = document.querySelector('.head'), mark = () => head.classList.toggle('solid', scrollY > 30);
+mark(); addEventListener('scroll', mark, { passive: true });
+
+// ---------- Film ----------
+// A still is always there first. The film is only fetched when it is about to be seen, and never on a data saver or when motion is turned off.
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData, at = name => new URL(`film/${name}`, import.meta.url).href;
+function roll(box) {
+  if (calm) return;
+  const name = box.dataset.tall && innerWidth < 700 ? box.dataset.tall : box.dataset.film, v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, src: at(`${name}.mp4`) });
+  v.addEventListener('playing', () => v.classList.add('on'), { once: true }); box.append(v); v.play().catch(() => {});
+}
+function swapFilm(box, name) { if (box.dataset.film === name) return; box.dataset.film = name; box.querySelector('video')?.remove(); box.querySelector('img').src = at(`${name}.webp`); roll(box); }
+const near = new IntersectionObserver(list => list.forEach(({ isIntersecting, target }) => { const v = target.querySelector('video'); if (isIntersecting) v ? v.play().catch(() => {}) : roll(target); else v?.pause(); }), { rootMargin: '200px' });
+$$('.film').forEach(box => near.observe(box));
+
 // ---------- Live screens, all sharing one pretend morning ----------
 const spots = $$('[data-live]'), asked = new URLSearchParams(location.search); // links can ask for one side or screen, like /demo?side=course&view=food
 if (spots.length) {
@@ -32,10 +48,9 @@ if (spots.length) {
     const morning = new Morning(map), golfer = morning.api('golfer'), staff = morning.api('staff');
     let round = 0;
     const draw = el => {
-      const kind = el.dataset.live, bare = kind === 'fly' || kind === 'blame';
-      const box = bare ? el : el.firstElementChild?.classList.contains('app') ? el.firstElementChild : el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: kind === 'golfer' || kind === 'hole' ? -1 : 0 }));
-      render(kind === 'fly' ? html`<${Flyover} key=${round} api=${staff} map=${map}/>`
-        : kind === 'blame' ? html`<${Blame} map=${map}/>`
+      const kind = el.dataset.live, bare = kind === 'blame';
+      const box = bare ? el : el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: kind === 'golfer' || kind === 'hole' ? -1 : 0 }));
+      render(kind === 'blame' ? html`<${Blame} map=${map}/>`
         : kind === 'hole' ? html`<${BlindHole} map=${map} hole=${+el.dataset.hole}/>`
         : kind === 'golfer' ? html`<${Golfer} key=${round} api=${golfer} map=${map} dayKey="DEMO" canLocate=${false}/>`
         : html`<${Manage} key=${round} api=${staff} map=${map} name="You" canPrint=${false} only=${kind === 'role' ? el.dataset.only || 'now' : undefined} start=${kind === 'staff-full' ? asked.get('view') || 'now' : 'now'}/>`, box);
@@ -46,7 +61,7 @@ if (spots.length) {
 
     for (const group of $$('[data-tabs]')) {
       const panel = document.getElementById(group.dataset.tabs), tabs = $$('[role=tab]', group);
-      const pick = tab => { tabs.forEach(t => { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; }); panel.dataset.only = tab.dataset.tab; panel.setAttribute('aria-label', tab.querySelector('b')?.textContent || tab.textContent); draw(panel); };
+      const pick = tab => { tabs.forEach(t => { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; }); panel.dataset.only = tab.dataset.tab; if (tab.dataset.film) swapFilm(panel.closest('.onfilm').querySelector('.film'), tab.dataset.film); panel.setAttribute('aria-label', tab.querySelector('b')?.textContent || tab.textContent); draw(panel); };
       tabs.forEach((t, i) => { t.addEventListener('click', () => pick(t)); t.tabIndex = i ? -1 : 0; t.setAttribute('aria-controls', panel.id); t.addEventListener('keydown', e => { const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!step) return; e.preventDefault(); const next = tabs[(i + step + tabs.length) % tabs.length]; next.focus(); pick(next); }); });
       panel.setAttribute('aria-label', tabs[0].querySelector('b')?.textContent || tabs[0].textContent);
     }

@@ -94,4 +94,6 @@ Phone location never leaves the phone. The phone works out the hole and sends th
 npm test
 ```
 
-Course maps are from OpenStreetMap contributors (ODbL). Aerial photos are from the US Geological Survey and are in the public domain. `scripts/get-photos.mjs` downloads them again (it needs ImageMagick). Hanken Grotesk and Libre Caslon Condensed are under the SIL Open Font License. Icons are from Lucide (ISC). Preact, htm and qrcode-generator are in `public/vendor`.
+The photos in `public/photos/real` and the silent loops in `public/film` are free stock from Unsplash and Pexels, listed in `SOURCES.md`. They show real courses that are not customers, and the footer says so. Swap them for a test course as soon as there is one. The screens in `public/photos/screens` are plain screenshots of the golfer app in demo mode.
+
+Course maps are from OpenStreetMap contributors (ODbL). Aerial photos are from the US Geological Survey and are in the public domain. `scripts/get-photos.mjs` downloads them again (it needs ImageMagick). Hanken Grotesk and Archivo are under the SIL Open Font License. Icons are from Lucide (ISC). Preact, htm and qrcode-generator are in `public/vendor`.
