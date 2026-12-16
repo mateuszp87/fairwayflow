@@ -1,4 +1,5 @@
 // Scoring: the sheet that opens after a hole, the card, the numbers behind it, and the tees from the course's scorecard.
+import { GolfMap } from './map.mjs';
 import { html, useState, useRef } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { Sheet, duration, saved } from './ui.mjs';
@@ -20,9 +21,9 @@ function Pick({ name, par, value, onPick, small }) {
   return html`<div class="s-tiles ${small ? 'small' : ''}" role="group" aria-label=${`Score for ${name}`}>${tiles.map(n => { const more = n === top, on = more ? over : value === n, shown = more && over ? value : n; return html`<button key=${n} type="button" aria-pressed=${on} aria-label=${`${shown}${more && !over ? ' or more' : ''}, ${n === 1 ? 'Hole in one' : R.nameOf(shown, par)}`} onClick=${() => { tick(); onPick(more && over ? Math.min(15, value + 1) : n); }}><b class=${shapeOf(shown, par)}>${shown}${more && !over ? html`<sup>+</sup>` : ''}</b>${!small && html`<span>${n === 1 ? 'Ace' : SHORT[shown - par] || `+${shown - par}`}</span>`}</button>`; })}</div>`;
 }
 // Where the ball went, on a little picture of the fairway or the green. The middle is a hit.
-function Where({ kind, title, value, set, note }) {
+function Where({ map, hole, kind, title, value, set, note }) {
   const spots = kind === 'tee' ? [['left', 'Left'], ['hit', 'Hit'], ['right', 'Right'], ['short', 'Short']] : [['long', 'Long'], ['left', 'Left'], ['hit', 'Hit'], ['right', 'Right'], ['short', 'Short']];
-  return html`<fieldset class="s-where w-${kind}"><legend>${title}</legend><div>${spots.map(([k, label]) => html`<button key=${k} type="button" class=${k} aria-pressed=${value === k} onClick=${() => { tick(); set(value === k ? null : k); }}>${k === 'hit' ? html`<${Icon} name=${kind === 'tee' ? 'check' : 'flag'}/>` : ''}<span>${label}</span></button>`)}</div><p>${note}</p></fieldset>`;
+  return html`<fieldset class="s-where w-${kind}"><legend>${title}</legend><div><${GolfMap} map=${map} hole=${hole} touch=${false} close=${kind === 'tee' ? 'fairway' : 'green'} pad=${{ top: 0, bottom: 0, left: 0, right: 0 }}/>${spots.map(([k, label]) => html`<button key=${k} type="button" class=${k} aria-pressed=${value === k} onClick=${() => { tick(); set(value === k ? null : k); }}>${k === 'hit' ? html`<${Icon} name=${kind === 'tee' ? 'check' : 'flag'}/>` : ''}<span>${label}</span></button>`)}</div><p>${note}</p></fieldset>`;
 }
 const Count = ({ label, pic, value, set }) => html`<div class="s-count ${value ? 'on' : ''}"><p><${Icon} name=${pic}/>${label}</p><output aria-live="polite">${value || 0}</output><div><button type="button" aria-label=${`One less: ${label}`} disabled=${!value} onClick=${() => { tick(); set(value - 1 || null); }}><${Icon} name="minus"/></button><button type="button" aria-label=${`One more: ${label}`} onClick=${() => { tick(); set(Math.min(9, (value || 0) + 1)); }}><${Icon} name="plus"/></button></div></div>`;
 
@@ -37,8 +38,8 @@ export function Score({ map, hole, r, yards, last, next, go, onClose, onSave, on
     ${r.players.slice(1).map((name, i) => html`<div class="s-mate" key=${i}><p class="s-name">${name}</p><${Pick} small name=${name} par=${par} value=${s.strokes[i + 1]} onPick=${v => pick(i + 1, v)}/></div>`)}
     ${n && !one ? html`<div class="s-more" ref=${box}><header><h3>How did you play it?</h3><button type="button" class="plain" aria-expanded=${more} onClick=${() => { setMore(!more); saved.set('ff-more', more ? 'no' : null); }}>${more ? 'Just the score' : 'Add details'}</button></header>
       ${more && html`<fieldset><legend>Putts</legend><div class="a-pick s-putts">${[0, 1, 2, 3, 4].map(v => html`<button key=${v} type="button" aria-pressed=${v === 4 ? s.putts >= 4 : s.putts === v} onClick=${() => { tick(); set({ putts: s.putts === v ? null : v }); }}>${v === 4 ? '4+' : v}</button>`)}</div></fieldset>
-      <div class="s-pair ${par > 3 ? '' : 'one'}">${par > 3 && html`<${Where} kind="tee" title="Fairway" value=${s.fairway} set=${v => set({ fairway: v })} note=${s.fairway ? (s.fairway === 'hit' ? 'In the short grass' : `Missed ${s.fairway}`) : 'Where did the tee shot go?'}/>`}
-        <${Where} kind="green" title="Green" value=${s.green || (gir ? 'hit' : null)} set=${v => set({ green: v })} note=${gir === true ? 'On in regulation' : s.green ? `Missed ${s.green}` : gir === false ? 'Missed. Which way?' : `On in ${par - 2} is a hit`}/></div>
+      <div class="s-pair ${par > 3 ? '' : 'one'}">${par > 3 && html`<${Where} map=${map} hole=${hole} kind="tee" title="Fairway" value=${s.fairway} set=${v => set({ fairway: v })} note=${s.fairway ? (s.fairway === 'hit' ? 'In the short grass' : `Missed ${s.fairway}`) : 'Where did the tee shot go?'}/>`}
+        <${Where} map=${map} hole=${hole} kind="green" title="Green" value=${s.green || (gir ? 'hit' : null)} set=${v => set({ green: v })} note=${gir === true ? 'On in regulation' : s.green ? `Missed ${s.green}` : gir === false ? 'Missed. Which way?' : `On in ${par - 2} is a hit`}/></div>
       <fieldset><legend>Around the green</legend><div class="s-counts"><${Count} label="Chips" pic="chip" value=${s.chips} set=${v => set({ chips: v })}/><${Count} label="Sand shots" pic="sand" value=${s.sand} set=${v => set({ sand: v })}/><${Count} label="Penalties" pic="penalty" value=${s.pen} set=${v => set({ pen: v })}/></div></fieldset>
       ${off && html`<p class="s-off" role="status">That adds up to more than ${n}. Check the putts and chips.</p>`}`}</div>` : ''}
     <div class="s-save"><button class="main a-big" disabled=${!n} onClick=${save}>${!n ? 'Pick your score' : !go ? 'Save' : last ? 'Save and finish the round' : `Save and go to hole ${next}`}</button>

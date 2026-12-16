@@ -38,6 +38,18 @@ export function locate(path, p) {
   return best;
 }
 
+// Between two spots people speed up, keep going through a bend, and slow down again before they stop.
+function pace(q) {
+  const k = q.keys, still = (a, b) => dist([a[1], a[2]], [b[1], b[2]]) < 0.4 || b[0] - a[0] < 0.01;
+  return (q.v = k.map((p, i) => { const a = k[i - 1], b = k[i + 1]; if (!a || !b || still(a, p) || still(p, b)) return [0, 0]; const n = b[0] - a[0]; return [(b[1] - a[1]) / n, (b[2] - a[2]) / n]; }));
+}
+function stand(q, t) {
+  const k = q.keys, v = q.v || pace(q); let lo = 0, hi = k.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (k[m][0] <= t) lo = m; else hi = m - 1; }
+  const a = k[lo], b = k[Math.min(lo + 1, k.length - 1)], n = b[0] - a[0]; if (n <= 0.01) return [b[1], b[2]];
+  const u = Math.max(0, Math.min(1, (t - a[0]) / n)), u2 = u * u, u3 = u2 * u, p = 2 * u3 - 3 * u2 + 1, r = u3 - 2 * u2 + u, s = 3 * u2 - 2 * u3, w = u3 - u2, A = v[lo], B = v[Math.min(lo + 1, k.length - 1)];
+  return [1, 2].map(d => p * a[d] + r * n * A[d - 1] + s * b[d] + w * n * B[d - 1]);
+}
+
 const WORDS = { tee: 'Teeing off', walk: 'Walking to their balls', cart: 'Riding to their balls', hit: 'Playing up the hole', sand: 'In a bunker', search: 'Looking for a ball', green: 'On the green', next: 'Heading to the next tee', hold: 'Waiting for the green to clear', tee_wait: 'Waiting on the tee' };
 
 export class Walkers {
@@ -131,11 +143,7 @@ export class Walkers {
     const plan = this.plan(p.id, h, size), span = p.end[h] - p.off[h], over = now > p.end[h], u = Math.max(0, Math.min(1, (now - p.off[h]) / span));
     // If the green is still busy, hold in the fairway short of it, or stay on the green until it is their turn to leave.
     const t = over ? plan.leave - 1 : u * plan.length, wobble = over ? now / 60000 : 0;
-    const people = plan.people.map((q, i) => {
-      const k = q.keys; let lo = 0, hi = k.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (k[m][0] <= t) lo = m; else hi = m - 1; }
-      const a = k[lo], b = k[Math.min(lo + 1, k.length - 1)], w = b[0] > a[0] ? Math.min(1, (t - a[0]) / (b[0] - a[0])) : 0;
-      return [a[1] + (b[1] - a[1]) * w + Math.sin(wobble * 1.3 + i * 2) * (over ? 2 : 0), a[2] + (b[2] - a[2]) * w + Math.cos(wobble + i * 1.4) * (over ? 2 : 0)];
-    });
+    const beat = now / 9000, people = plan.people.map((q, i) => { const [x, y] = stand(q, t), far = over ? 2 : 0.35; return [x + Math.sin((over ? wobble * 1.3 : beat) + i * 2) * far, y + Math.cos((over ? wobble : beat * 0.8) + i * 1.4) * far]; }); // nobody is ever quite still
     const mark = over ? 'hold' : plan.marks.filter(m => m[0] <= t).at(-1)?.[1] || 'tee', scale = span / plan.length;
     const shots = over ? [] : plan.people.flatMap(q => q.shots.filter(s => t >= s[0] && (t - s[0]) * scale < 45 * MS).map(s => ({ from: s[1], to: s[2], age: ((t - s[0]) * scale) / (45 * MS) })));
     return { hole: h + 1, people, doing: mark, words: WORDS[mark], shots, carts: plan.carts };

@@ -34,14 +34,15 @@ export function startTour(root, map) {
     const mine = ++run, s = STEPS[n], alive = () => mine === run; clearTimeout(timer); at = n; root.dataset.at = n;
     buttons.forEach((b, i) => { b.setAttribute('aria-current', i === n ? 'step' : 'false'); b.classList.toggle('past', i < n); b.classList.remove('reading'); }); words.forEach((w, i) => { w.hidden = i !== n; }); back.disabled = n === 0; next.textContent = n === STEPS.length - 1 ? 'Start again' : 'Next'; rings.forEach(r => r.classList.remove('on'));
     if (innerWidth <= 900) buttons[n].parentElement.parentElement.scrollTo({ left: buttons[n].parentElement.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' });
-    await wait(30); if (!alive()) return;
+    // Both screens fade out together, change behind the curtain, and fade back in.
+    stage.classList.add('turn'); await wait(calm ? 0 : 260); if (!alive()) return;
     day?.stop(); const d = day = new Day(map, { scene: 'slow', seed: SEED, speed: 4 }); const who = s.who?.(d); if (s.begin) await s.begin(d);
     if (s.join) d.mine = null; else if (who) d.follow(who); d.push();
     const g = d.view('staff').groups.find(g => g.id === d.mine), name = g ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(g.tee).replace(/\s?[AP]M/, '') : ''; owner.textContent = name ? `A phone in the ${name} group` : 'A golfer’s phone';
     target = [null, null]; render(null, phone); render(null, staff);
     render(html`<${Golfer} key=${mine} api=${d.api('golfer')} map=${map} dayKey=${s.join ? 'DEMO' : undefined} startJoin=${!!s.join} start=${s.tab || 'hole'} canLocate=${false} memory quiet/>`, phone);
     render(html`<${Manage} key=${mine} api=${d.api('staff')} map=${map} name="You" canPrint=${false} only=${s.screen} qr=${qr} link=${() => new URL('play', new URL('.', import.meta.url)).href}/>`, staff);
-    await wait(500); if (!alive()) return; target = s.ring;
+    await wait(420); if (!alive()) return; stage.classList.remove('turn'); await wait(360); if (!alive()) return; target = s.ring;
     // Half an hour, sped up enough to watch: people keep walking, and the clock on the course's screen runs.
     if (s.forward) { const until = d.now + s.forward * 60000; await wait(calm ? 0 : 3200); if (calm) { d.go(until); d.push(); } else { d.speed = 170; while (alive() && d.now < until) await wait(200); } d.speed = 4; d.push(); await wait(400); }
     else if (s.then) { await wait(calm ? 500 : 3600); if (!alive()) return; await s.then(d, press); await wait(600); }
