@@ -1,5 +1,8 @@
 // Line icons from Lucide (lucide.dev), ISC licence. Only the ones we use.
 export const ICONS = {
+  'chip': '<path d="M3 20h18"/><path d="M4 16c2.500-9 9-11.500 14-8"/><circle cx="19" cy="9.500" r="2"/><path d="M4 16l3 4"/>',
+  'sand': '<path d="M2 16c3-2 5-2 7 0s4 2 6 0 4-2 7 0"/><path d="M4 20h16"/><circle cx="12" cy="7" r="2.500"/><path d="M7 11l-1.500-2M17 11l1.500-2"/>',
+  'penalty': '<path d="M12 3v10"/><path d="M12 17.500v.5"/><circle cx="12" cy="12" r="9.500" stroke-dasharray="4 3"/>',
   'list-checks': '<path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" />',
   'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" />',
   'sprout': '<path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" /><path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" /><path d="M5 21h14" />',

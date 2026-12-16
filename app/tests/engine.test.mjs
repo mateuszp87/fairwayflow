@@ -264,3 +264,10 @@ test('a hold stops every clock, and finish times move by that long', () => {
   const a = run(true); assert.ok(Math.abs(a.then - a.first - 60 * MIN) < 3 * MIN); assert.equal(a.status === 'slow', false);
   a.sim.run(T0 + 700 * MIN); assert.ok(a.day.groups.every(g => g.finished));
 });
+
+test('a group that steps onto a tee is told when somebody is still out on the hole', () => {
+  let told = 0, wrong = 0; const day = sheet(14, 9), sim = new Sim(course, day, { seed: 8, checkRate: 1 }); day.groups.forEach(g => { g.joined = true; });
+  for (let t = T0; t < T0 + 300 * MIN; t += MIN) { sim.run(t); E.watch(course, day, t); const on = E.analyse(course, day, t);
+    for (const g of day.groups) for (const p of g.pings || []) if (p.at === t && p.kind.startsWith('hidden')) { told++; const hole = +p.kind.split('-')[1]; if (!on.some(x => x.id !== g.id && x.hole === hole && !x.finished && x.frac >= 0.2)) wrong++; assert.match(p.text, /landing area|near the green/); assert.doesNotMatch(p.title + p.text, /clear|safe/i); } }
+  assert.ok(told > 5, `told ${told} times`); assert.equal(wrong, 0);
+});

@@ -263,7 +263,10 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
     if (old.status === 'slow' && g.status !== 'slow') tell('good', `${name} closed the gap`, g.hole, g.id);
     if (g.status === 'unseen' && old.status !== 'unseen') tell('unseen', `No check-in from the ${name} for a while`, g.hole, g.id);
     if (!real.joined) return;
-    if (old.waiting && g.waitingNow < 1) note('open', 'You are up', `The ${ord(g.hole)} tee looks open. Have a look before you hit.`, true);
+    // On the tee with a group still out on the hole, where a bend or a hill can hide them. This comes before anything else.
+    const out = g.frac < 0.2 && g.waitingNow < 1 && (old.waiting || old.at < g.at) ? lookAhead(course, g, groups, now) : null, them = out && (out.zone === 'fairway' || out.zone === 'green') && groups.find(x => active(x) && x.id !== g.id && x.hole === g.hole && x.frac >= 0.2);
+    if (them) note(`hidden-${g.hole}`, `Group ahead on hole ${g.hole}`, `${them.size > 1 ? `${them.size} players` : 'One player'} ${out.zone === 'fairway' ? 'in the landing area' : 'on or near the green'}. You may not see them from the tee. Tap to look.`, true);
+    else if (old.waiting && g.waitingNow < 1) note('open', 'You are up', `The ${ord(g.hole)} tee looks open. Have a look before you hit.`, true);
     else if (g.status === 'slow' && old.status !== 'slow') note('ahead', 'Please move up', 'There is a gap in front of you. Pick up the pace when you can.');
     else if (g.at < g.n - 1 && g.frac >= 0.5 && g.waits[g.at + 1] >= 5 && !g.finished) note('wait', `About ${Math.round(g.waits[g.at + 1])} minutes to wait on ${upTo}`, 'No need to hurry this one.');
     const turn = g.n > 9 && g.at === 7, home = g.at === g.n - 2; if (settings.food.on && (turn || home) && old.at < g.at && !day.orders.some(o => o.group === g.id && o.after === (turn ? 9 : 18))) note('food', turn ? 'Hungry at the turn?' : 'Food when you finish?', `Order now and it will be ready around ${time(roundTo(g.real(turn ? g.arrive[9] : g.finish), 5))}.`);

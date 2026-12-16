@@ -15,7 +15,7 @@ export { atLocal, localTime, localDate } from './backend/backend.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), MAPS = path.join(here, 'public', 'maps');
 const INSIDE = fs.readdirSync(MAPS).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)); // one file each in public/maps
 const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-export const CSP = "default-src 'self'; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+export const CSP = "default-src 'self'; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://api.opengolfapi.org https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 // Saves each course as a file. A file is written next to the old one and then swapped in, so a power cut cannot leave half a file.
 export function folderStore(dir) {

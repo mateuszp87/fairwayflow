@@ -167,3 +167,10 @@ Film in `app/public/film`, cut into short loops with the colours evened out: Pex
 Photos in `app/public/photos/real`: Pexels 33904920 `green`, 27309420 `mower`, 36402275 `cart`, 12586166 `riding`, 32731086 `above`. Unsplash 1621369132713 `waiting`, 1693163537665 `walking`, 1696104470342 `swing`, 1639239418599 `golden`, 1761141987987 `sunrise`, 1716464968470 `trees`, 1780702828814 `links`. Photographers: Ryan K, Kelly, Makesavanh Oudthalith, Isacher, Grand Valley Dave, Gene Gallin, Samuel Girven, Mike Cox, Geoffrey Faber, Tom Schaeffer and Taryn Kaahanui. Brand marks on clothing were painted out of `waiting` and `walking`.
 
 `app/public/photos/real/bend.webp` is a drone photo by Troy Spoelma, free under the Unsplash License (https://unsplash.com/photos/utj4otndM-w), made slightly brighter. `app/public/film/corner.mp4` is the golfer app open on that same hole, with the app's own air photo (USDA, USGS) and a pretend group ahead. The two were lined up by matching the bunkers and the cart path, so the yards are real to within a few yards. `app/public/film/app.mp4` is a recording of the golfer app itself, running a pretend day.
+
+
+Scorecards: OpenGolfAPI (https://opengolfapi.org), Open Database License, looked up by the golfer app and the server when a course opens, then checked against the holes from OpenStreetMap before use (`app/shared/scorecard.mjs`). Contains data from OpenGolfAPI (opengolfapi.org).
+
+`app/public/photos/real/tee.webp` and `tee-small.webp`: photo by Dean, Unsplash License (https://unsplash.com/photos/green-trees-during-daytime-SuGEzQkeJno), made slightly brighter. It is a different course from the drone photo, and the page says so.
+
+Fonts: Archivo (OFL), cut to two widths for the golfer app (`archivo-tight`, `archivo-wide`).

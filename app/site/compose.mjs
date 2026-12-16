@@ -26,7 +26,7 @@ export const PAGES = {
   ...Object.fromEntries(GUIDES.map(g => [`/guides/${g.slug}`, [`guides/${g.slug}`, `${g.title}, Fairway Flow`, g.about]])),
   '/whats-new': ['whats-new', 'What is new, Fairway Flow', 'What we have built lately.'],
   '/about': ['about', 'About, Fairway Flow', 'Why we are building Fairway Flow, what we believe, and where it stands today.'],
-  '/get-app': ['get-app', 'Get the app, Fairway Flow', 'Open Fairway Flow in your phone browser or add it to your Home Screen.'],
+  '/get-app': ['get-app', 'Get the app, Fairway Flow', 'The golfer app for iPhone and Android. Yardages, your card and the group ahead.'],
   '/demo': ['demo', 'Live demo, Fairway Flow', 'Try the golfer phone and the course screen side by side.'],
   '/contact': ['contact', 'Talk to us, Fairway Flow', 'Tell us about your course and we will walk through it with you.'],
   '/privacy': ['privacy', 'Privacy, Fairway Flow', 'What Fairway Flow stores, who sees it, and what never leaves your phone.'],

@@ -53,9 +53,15 @@ export function totals(map, r, who = 0, holes = seqOf(r)) {
 }
 export const toPar = n => (n === 0 ? 'Even' : n > 0 ? `+${n}` : `−${-n}`);
 export const nameOf = (strokes, par) => (strokes === 1 ? 'Hole in one' : { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey', 3: 'Triple bogey' }[strokes - par] || (strokes > par ? `${strokes - par} over` : `${par - strokes} under`));
+// Did they reach the green in regulation? What they said comes first, then the sums: on in par less two.
+export const girOf = (s, par) => (!s?.strokes?.[0] ? null : s.green ? s.green === 'hit' : s.putts === undefined || s.putts === null ? null : s.strokes[0] - s.putts - (s.strokes[0] === 1 ? 1 : 0) <= par - 2);
 export function stats(map, r) {
-  const all = seqOf(r).map(h => ({ h, par: parOf(map, h), s: r.scores[h] })).filter(x => x.s?.strokes?.[0]), putts = all.filter(x => x.s.putts !== undefined && x.s.putts !== null), fair = all.filter(x => x.par > 3 && x.s.fairway);
-  return { putts: putts.length ? putts.reduce((n, x) => n + x.s.putts, 0) : null, puttHoles: putts.length, fairways: fair.length ? [fair.filter(x => x.s.fairway === 'hit').length, fair.length] : null, greens: putts.length ? [putts.filter(x => x.s.strokes[0] - x.s.putts <= x.par - 2).length, putts.length] : null };
+  const all = seqOf(r).map(h => ({ h, par: parOf(map, h), s: r.scores[h] })).filter(x => x.s?.strokes?.[0]), putts = all.filter(x => x.s.putts !== undefined && x.s.putts !== null), fair = all.filter(x => x.par > 3 && x.s.fairway), count = (list, test) => list.filter(test).length, add = k => all.reduce((n, x) => n + (x.s[k] || 0), 0);
+  const greens = all.filter(x => girOf(x.s, x.par) !== null), off = greens.filter(x => !girOf(x.s, x.par)), sand = all.filter(x => x.s.sand > 0), to = x => x.s.strokes[0] - x.par, ways = (list, k, names) => Object.fromEntries(names.map(w => [w, count(list, x => x.s[k] === w)]));
+  return { holes: all.length, putts: putts.length ? putts.reduce((n, x) => n + x.s.putts, 0) : null, puttHoles: putts.length, onePutts: count(putts, x => x.s.putts === 1), threePutts: count(putts, x => x.s.putts >= 3),
+    fairways: fair.length ? [count(fair, x => x.s.fairway === 'hit'), fair.length] : null, fairMiss: ways(fair, 'fairway', ['left', 'right', 'short']), greens: greens.length ? [greens.length - off.length, greens.length] : null, greenMiss: ways(off, 'green', ['left', 'right', 'short', 'long']),
+    saves: off.length ? [count(off, x => to(x) <= 0), off.length] : null, sandSaves: sand.length ? [count(sand, x => to(x) <= 0), sand.length] : null, chips: add('chips'), sand: add('sand'), pen: add('pen'),
+    spread: { eagle: count(all, x => to(x) <= -2), birdie: count(all, x => to(x) === -1), par: count(all, x => to(x) === 0), bogey: count(all, x => to(x) === 1), double: count(all, x => to(x) > 1) }, byPar: Object.fromEntries([3, 4, 5].map(p => { const l = all.filter(x => x.par === p); return [p, l.length ? l.reduce((n, x) => n + x.s.strokes[0], 0) / l.length : null]; })) };
 }
 // Skins: the lowest score on a hole wins it. Ties carry over to the next one.
 export function skins(map, r) { const won = r.players.map(() => 0); let pot = 1; for (const h of seqOf(r)) { const s = r.scores[h]?.strokes; if (!s || s.filter(Boolean).length < r.players.length) break; const low = Math.min(...s), who = s.map((x, i) => (x === low ? i : -1)).filter(i => i >= 0); if (who.length === 1) { won[who[0]] += pot; pot = 1; } else pot++; } return { won, carry: pot - 1 }; }
@@ -74,8 +80,8 @@ export function useRound(first, memory) {
 
 // A picture of the finished card to share or keep.
 export async function cardPicture(map, r, minutesText) {
-  const c = document.createElement('canvas'), W = 1080, H = 1350; c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), head = '"Archivo Narrowed","Arial Narrow",sans-serif', body = '"Hanken Grotesk",system-ui,sans-serif';
-  await document.fonts?.ready; const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4d38'); g.addColorStop(1, '#12301f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const c = document.createElement('canvas'), W = 1080, H = 1350; c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), head = '"Archivo Tight","Arial Narrow",sans-serif', body = '"Hanken Grotesk",system-ui,sans-serif';
+  await Promise.all([document.fonts?.load('800 80px "Archivo Tight"'), document.fonts?.ready]).catch(() => {}); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4d38'); g.addColorStop(1, '#12301f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.save(); x.globalAlpha = 0.16; x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; const k = Math.min(760 / map.w, 900 / map.h); x.translate(W - map.w * k - 10, 60); x.scale(k, k); x.lineWidth = 5 / k; for (const h of map.holes) { x.beginPath(); h.path.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.stroke(); } x.restore();
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `600 44px ${body}`; x.fillText(r.name, 80, 130, 900); x.fillStyle = '#cfe3d3'; x.font = `500 32px ${body}`; x.fillText([r.region, new Date(r.done || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join('  '), 80, 180, 900);
   x.fillStyle = '#fff'; x.font = `700 330px ${head}`; x.fillText(String(t.strokes), 66, 520); x.font = `700 84px ${head}`; x.fillStyle = '#ffd37a'; x.fillText(toPar(t.to), 80, 630); x.fillStyle = '#cfe3d3'; x.font = `500 34px ${body}`; x.fillText(`${t.holes} holes, par ${t.par}`, 250, 626);

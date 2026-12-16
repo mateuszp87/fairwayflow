@@ -1,0 +1,58 @@
+// Finds the real scorecard of a course: tee names, yards, par and handicap for each hole, rating and slope.
+// The cards come from OpenGolfAPI (opengolfapi.org, ODbL), an open list anyone can correct. Cards get mixed up between courses with the same
+// name, so nothing is used on trust. A card has to fit the holes on the map: the same pars, and yards that rise and fall with the real holes.
+import { YARDS, lengthOf } from './osm.mjs';
+
+const API = 'https://api.opengolfapi.org/v1/courses', SMALL = new Set(['golf', 'course', 'club', 'country', 'the', 'and', 'at', 'of', 'links', 'cc', 'gc', 'resort', 'municipal']);
+export const CARD_HOST = 'https://api.opengolfapi.org', CARD_BY = 'OpenGolfAPI';
+const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w && !SMALL.has(w));
+const middle = list => { const a = [...list].sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; };
+const title = s => String(s || '').replace(/[^\p{L}\p{N} /.'+-]/gu, '').trim().slice(0, 18).replace(/(^|[\s/])\p{Ll}/gu, c => c.toUpperCase());
+
+// Does this card belong to these holes? 0 is no. Higher is surer.
+export function fits(map, card, named = false) {
+  const n = map.holes.length, rows = card.holes; if (!rows || rows.length < n) return 0;
+  const same = map.holes.filter((h, i) => h.par === rows[i].par).length / n, long = map.holes.map(h => lengthOf(h.path) * YARDS);
+  const back = card.tees.filter(t => t.yards).sort((a, b) => sum(b.yards) - sum(a.yards))[0]; if (!back) return n >= 18 && same >= 0.94 ? same * 0.5 : 0;
+  const ratio = back.yards.slice(0, n).map((y, i) => y / long[i]), m = middle(ratio), off = middle(ratio.map(r => Math.abs(r / m - 1))), wild = ratio.filter(r => Math.abs(r / m - 1) > 0.2).length / n;
+  // Some maps are drawn from a forward tee, so a card that agrees on every par, at a course of that name, may run longer.
+  const far = named && same === 1; return same >= 0.72 && m > 0.8 && m < (far ? 1.32 : 1.16) && off < (far ? 0.09 : 0.07) && wild <= 0.23 ? same + Math.max(0, 0.07 - off) * 6 + 0.5 : 0;
+}
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+// Their two answers (holes, and tees) as one tidy card.
+export function readCard(holes, tees, n) {
+  const rows = (holes?.holes || []).filter(h => h.number >= 1 && h.number <= 18).sort((a, b) => a.number - b.number); if (rows.length < n || rows.some((h, i) => h.number !== i + 1 || !(h.par >= 3 && h.par <= 6))) return null;
+  const use = rows.slice(0, n), names = new Map(); for (const t of tees?.tees || []) { const key = String(t.tee_key || '').replace(/-(fe)?male$/, ''); if (!key) continue; const at = names.get(key) || { name: title(t.tee_name || key), color: t.tee_color || null }; const who = /^f/i.test(t.gender || '') ? 'women' : 'men'; if (t.course_rating > 20 && t.slope > 50 && t.slope < 160) at[who] = [t.course_rating, t.slope]; at.total ||= t.yardage; names.set(key, at); }
+  for (const h of use) for (const k of Object.keys(h.yardages || {})) if (!names.has(k)) names.set(k, { name: title(k), color: k });
+  const out = []; for (const [key, t] of names) { const yards = use.map(h => Math.round(+h.yardages?.[key])); if (yards.every(y => y >= 40 && y <= 800)) out.push({ ...t, yards, total: sum(yards) }); else if (t.total > n * 70) out.push({ ...t, yards: null }); }
+  // "Web" is a leftover label in the list, and "White W" is the women's rating of the white tees.
+  for (const t of [...out]) { const men = /^(.+?)[ -]+(w|l|women|ladies)$/i.exec(t.name), same = men && out.find(x => x !== t && x.name.toLowerCase() === men[1].toLowerCase() && Math.abs(x.total - t.total) < 5); if (same) { same.women ||= t.women || t.men; out.splice(out.indexOf(t), 1); } }
+  const web = out.find(t => t.name === 'Web'); if (web) { const twin = out.find(t => t !== web && Math.abs(t.total - web.total) < 60); if (twin) { twin.yards ||= web.yards; out.splice(out.indexOf(web), 1); } else web.name = out.length > 1 ? 'Back' : 'Course'; web.color = null; }
+  const hcp = use.map(h => h.handicap_index), fair = new Set(hcp).size === n && hcp.every(x => x >= 1 && x <= 18);
+  return { holes: use.map((h, i) => ({ par: Math.min(5, h.par), ...(fair ? { hcp: hcp[i] } : {}) })), tees: out };
+}
+
+// Puts a card on a map. Tees the card lists only as a total get their hole yards from the map, scaled to add up, and say so.
+export function withCard(map, card, from = {}) {
+  const n = map.holes.length, long = map.holes.map(h => lengthOf(h.path) * YARDS), all = sum(long), full = card.tees.filter(t => t.yards), shape = full.length ? full.sort((a, b) => b.total - a.total)[0].yards : long, whole = sum(shape);
+  const tees = card.tees.map(t => (t.yards ? t : t.total > all * 0.5 && t.total < all * 1.2 ? { ...t, yards: shape.map(y => Math.round((y * t.total) / whole)), about: true } : null)).filter(Boolean).sort((a, b) => sum(b.yards) - sum(a.yards));
+  const seen = new Set(), keep = tees.filter(t => { const k = t.name.toLowerCase().replace(/[^a-z0-9]/g, ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8); if (!keep.length) return map;
+  return { ...map, holes: map.holes.map((h, i) => ({ ...h, par: card.holes[i]?.par || h.par, ...(card.holes[i]?.hcp ? { hcp: card.holes[i].hcp } : {}) })), tees: keep.map(({ name, color, yards, men, women, about }) => ({ name, ...(color ? { color } : {}), yards: yards.slice(0, n), ...(men ? { men } : {}), ...(women ? { women } : {}), ...(about ? { about } : {}) })), card: { by: CARD_BY, ...from } };
+}
+
+export async function findCard(map, { get = fetch, say } = {}) {
+  const o = map.origin; if (!o) return null; const lat = o.lat - (map.h / 2 - o.pad) / o.my, lon = o.lon + (map.w / 2 - o.pad) / o.mx, ask = async u => { const r = await get(u); if (!r.ok) throw new Error(`card ${r.status}`); return r.json(); };
+  const near = (await ask(`${API}/search?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius_mi=5&limit=50`)).courses || [], words = new Set(plain(map.name));
+  const far = c => Math.hypot((c.latitude - lat) * 69, (c.longitude - lon) * 69 * Math.cos((lat * Math.PI) / 180)), like = c => { const w = plain(c.name); return w.filter(x => words.has(x)).length / Math.max(1, Math.min(w.length, words.size)); };
+  // The list by place can miss one in a busy golf town, so ask by name too.
+  if (words.size && !near.some(c => like(c) > 0.6 && far(c) < 4)) for (const c of (await ask(`${API}/search?q=${encodeURIComponent([...words].join(' '))}&limit=50`).catch(() => ({}))).courses || []) if (far(c) < 8 && !near.some(x => x.id === c.id)) near.push(c);
+  const order = near.map(c => ({ c, score: like(c) * 3 - far(c) })).filter(x => x.score > -2.5).sort((a, b) => b.score - a.score).slice(0, 4); let best = null;
+  for (const { c, score } of order) {
+    const holes = await ask(`${API}/${c.id}/holes`).catch(() => null); if (!holes?.holes?.length) { say?.(c.name, 'no holes'); continue; }
+    const bare = readCard(holes, null, map.holes.length); if (!bare) { say?.(c.name, 'holes do not line up'); continue; }
+    const tees = await ask(`${API}/${c.id}/tees`).catch(() => null), card = readCard(holes, tees, map.holes.length), fit = fits(map, card, like(c) > 0.9); say?.(c.name, fit ? `fits ${fit.toFixed(2)}` : 'does not fit');
+    if (fit && (!best || fit + score * 0.1 > best.rank)) best = { card, id: c.id, name: c.name, rank: fit + score * 0.1 }; if (fit > 1.2 && like(c) > 0.6) break;
+  }
+  return best;
+}
