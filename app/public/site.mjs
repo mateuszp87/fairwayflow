@@ -4,8 +4,6 @@ import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Day } from './day.mjs';
 import { startTour } from './tour.mjs';
-import { GolfMap, lengthOf } from './map.mjs';
-import { beside } from '../shared/walk.mjs';
 import { qr as makeQr } from './qr.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
@@ -44,6 +42,17 @@ function swapFilm(box, name) { if (box.dataset.film === name) return; box.datase
 const near = new IntersectionObserver(list => list.forEach(({ isIntersecting, target }) => { const v = target.querySelector('video'); if (isIntersecting) v ? v.play().catch(() => {}) : roll(target); else v?.pause(); }), { rootMargin: '200px' });
 $$('.film').forEach(box => near.observe(box));
 
+// ---------- The app on film: the real app, with a line under the phone saying what you are looking at ----------
+for (const box of $$('[data-reel]')) {
+  const phone = box.querySelector('.phone'), line = box.querySelector('p'), play = box.querySelector('[data-reel-play]'), parts = $$('[data-at]', box), from = parts.map(b => +b.dataset.at), v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none', src: at('app.mp4') }); let now = -1, wants = !calm, near = false;
+  v.setAttribute('aria-hidden', 'true'); v.addEventListener('playing', () => v.classList.add('on'), { once: true }); phone.append(v);
+  const show = () => { const t = v.currentTime, end = v.duration || 34, i = Math.max(0, from.findLastIndex(x => t >= x - 0.02)); if (i !== now) { now = i; line.firstElementChild.textContent = parts[i].getAttribute('aria-label'); line.lastElementChild.textContent = parts[i].dataset.say; parts.forEach((b, k) => { b.setAttribute('aria-current', String(k === i)); b.firstElementChild.style.width = k < i ? '100%' : '0'; }); } parts[i].firstElementChild.style.width = `${Math.min(100, ((t - from[i]) / ((from[i + 1] ?? end) - from[i])) * 100)}%`; };
+  const tick = () => { show(); if (!v.paused) requestAnimationFrame(tick); }, go = () => { if (wants && near) v.play().catch(() => {}); else v.pause(); play.setAttribute('aria-label', wants ? 'Pause the film' : 'Play the film'); play.classList.toggle('stopped', !wants); };
+  v.addEventListener('play', tick); v.addEventListener('seeked', show); play.addEventListener('click', () => { wants = !wants; near = true; go(); });
+  parts.forEach((b, i) => b.addEventListener('click', () => { const jump = () => { v.currentTime = from[i] + 0.03; }; wants = near = true; v.readyState ? jump() : v.addEventListener('loadedmetadata', jump, { once: true }); go(); }));
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; go(); }, { threshold: 0.25 }).observe(box); show();
+}
+
 // ---------- Live screens, all sharing one pretend day ----------
 const spots = $$('[data-live]'), tourBox = document.querySelector('[data-tour-root]'), asked = new URLSearchParams(location.search); // links can ask for one side or screen, like /demo?side=course&view=food
 const WAS = { now: 'live', spot: 'ranger', learned: 'reports' }, screenOf = v => WAS[v] || v || 'live';
@@ -54,9 +63,8 @@ if (spots.length || tourBox) {
     const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 23, speed: lab ? 6 : 5 };
     let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
-      const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day && kind !== 'hole') start();
-      render(kind === 'hole' ? html`<${BlindHole} map=${map} hole=${+el.dataset.hole}/>`
-        : kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory start=${el.dataset.tab || 'hole'}/>`
+      const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day) start();
+      render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory start=${el.dataset.tab || 'hole'}/>`
         : html`<${Manage} key=${kind === 'role' ? `${round}-${el.dataset.only}` : round} api=${day.api('staff')} map=${map} name="You" role="manager" canPrint=${false} qr=${makeQr} link=${() => new URL('play', new URL('.', import.meta.url)).href} only=${kind === 'role' ? screenOf(el.dataset.only) : undefined} start=${screenOf(kind === 'staff-full' ? asked.get('view') : 'live')}/>`, box);
       el.classList.add('ready');
     };
@@ -88,11 +96,6 @@ function runLab(lab, live) {
   const want = asked.get('scene'); if (want && scenes.some(s => s.dataset.scene === want)) pick(want); else about.textContent = scenes[0].dataset.say;
 }
 
-// One blind hole, with a group in the landing area.
-function BlindHole({ map, hole }) {
-  const o = map.holes[hole - 1], len = lengthOf(o.path), at = (f, s) => beside(o.path, len * f, s);
-  return html`<${GolfMap} map=${map} hole=${hole} tall=${false} touch=${false} you=${at(0.01, 0)} marks=${false} pad=${{ top: 60, bottom: 46, left: 60, right: 60 }} actors=${() => [{ id: 'a', hole, at: at(0.58, 8), people: [at(0.55, 14), at(0.6, -4), at(0.585, 9)], kind: 'wait', label: 'Group in the landing area, seen 1 min ago', strong: true }]} label="A hole from above. You are on the tee, and a group is in the landing area."/>`;
-}
 $$('[data-side]').forEach(b => b.addEventListener('click', () => { const both = document.querySelector('.both'); both.className = `both ${b.dataset.side}`; $$('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
 if (spots.length) document.querySelector(`[data-side="${asked.get('side') === 'course' ? 'course' : 'golfer'}"]`)?.click();
 

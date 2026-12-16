@@ -33,9 +33,10 @@ test('a full morning: staff post tee times, a golfer joins, checks in, and staff
     assert.match((await live('c=bandon&as=staff', staff)).todo[0].title, /needs a hand/);
     await new Promise(r => setTimeout(r, 400));
     const saved = fs.readFileSync(path.join(dataDir, 'bandon.json'), 'utf8');
-    assert.ok(!saved.includes(golfer.split('=')[1]), 'join tokens are stored hashed');
-    const again = createApp({ staffCode: 'right', dataDir, log: () => {} });
-    assert.equal(again.today('bandon').groups[0].checks.length, 1, 'a restart keeps the day'); again.stop();
+    assert.ok(!saved.includes(golfer.split('=')[1]), 'passes are never saved');
+    const again = createApp({ staffCode: 'right', dataDir, secure: false, log: () => {} }); await new Promise(r => again.server.listen(0, r));
+    assert.equal((await again.club('bandon')).today().groups[0].checks.length, 1, 'a restart keeps the day');
+    const me = await (await fetch(`http://127.0.0.1:${again.server.address().port}/api/staff/me`, { headers: { cookie: staff } })).json(); assert.equal(me.staff, true, 'and nobody is signed out'); await again.stop();
   } finally { app.stop(); }
 });
 
@@ -47,11 +48,11 @@ test('the phone apps sign in with a token, and a check-in saved without signal k
     assert.equal(pre.status, 204); assert.equal(pre.headers.get('access-control-allow-origin'), origin);
     assert.equal((await fetch(`${base}/api/courses`, { headers: { origin: 'https://evil.example' } })).headers.get('access-control-allow-origin'), null);
     assert.equal((await fetch(`${base}/api/staff/login`, { method: 'OPTIONS', headers: { origin } })).headers.get('access-control-allow-origin'), null, 'staff actions are not open to the apps');
-    const g = app.courses.bandon.day.groups.at(-1), joined = await post('/api/join', { key: 'DEMO', group: g.id });
+    const g = (await app.club('bandon')).day.groups.at(-1), joined = await post('/api/join', { key: 'DEMO', group: g.id });
     assert.equal(joined.headers.get('set-cookie'), null);
     const { token } = await joined.json(), hole = g.checks.at(-1).hole + 1, before = g.checks.at(-1).at;
     assert.equal((await post('/api/check', { hole, ago: 5 }, token)).status, 200);
-    const gap = app.clock('bandon') - g.checks.at(-1).at;
+    const gap = (await app.club('bandon')).now() - g.checks.at(-1).at;
     assert.ok(gap >= 95_000 && gap < 130_000, `recorded ${gap} ms of demo time ago`); assert.ok(g.checks.at(-1).at > before);
     assert.equal((await post('/api/check', { hole: hole + 1 }, 'x'.repeat(24))).status, 401);
   } finally { app.stop(); }

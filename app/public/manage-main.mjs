@@ -2,19 +2,28 @@ import { html, render, useState, useEffect, useMemo } from './vendor/preact.js';
 import { httpApi } from './ui.mjs';
 import { qr } from './qr.mjs';
 import { Manage, Login } from './manage.mjs';
+import { searchCourses, listAt } from '../shared/courses.mjs';
 
-const still = globalThis.FF_STATIC; // the public copy of the site, which has no server
+const still = globalThis.FF_STATIC?.live ? null : globalThis.FF_STATIC; // a copy of the site with no server
+listAt(new URL('courses-us.json', import.meta.url));
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
+// The owner's code opens any course in the country, which is how to try the course side anywhere.
+function AnyCourse() {
+  const [text, setText] = useState(''), [found, setFound] = useState([]), [note, setNote] = useState('');
+  useEffect(() => { if (text.trim().length < 2) { setFound([]); return; } const timer = setTimeout(() => searchCourses(text.trim()).then(r => setFound(r.filter(c => c.drawn === undefined || c.drawn >= 9).slice(0, 6)), () => setNote('Search did not go through. Try again.')), 180); return () => clearTimeout(timer); }, [text]);
+  const go = async c => { setNote(`Opening ${c.name}…`); const r = await fetch('/api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: c.id, name: c.name, region: c.region, bounds: c.bounds, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) }).catch(() => null), out = await r?.json().catch(() => null); if (!r?.ok) return setNote(out?.error || 'No connection. Try again.'); location.href = `${location.pathname}?c=${out.c}`; };
+  return html`<div class="any"><label for="any">Find your course</label><input id="any" type="search" value=${text} placeholder="Course name or town" autocomplete="off" onInput=${e => setText(e.target.value)}/>${note && html`<p role="status">${note}</p>`}${found.map(c => html`<button key=${c.id} class="quiet" onClick=${() => go(c)}><b>${c.name}</b><span>${c.region}</span></button>`)}</div>`;
+}
 function App() {
   const [who, setWho] = useState(null), [course, setCourse] = useState(new URLSearchParams(location.search).get('c')), [list, setList] = useState([]), [map, setMap] = useState(null), [name, setName] = useState(store.get('ff-name') || 'Staff');
   useEffect(() => { fetch('/api/staff/me').then(r => r.json()).then(w => { setWho(w); if (w.course) setCourse(w.course); }); fetch('/api/courses').then(r => r.json()).then(r => setList(r.courses)); }, []);
-  useEffect(() => { if (!course) return; setMap(null); fetch(`/maps/${encodeURIComponent(course)}.json`).then(r => (r.ok ? r.json() : Promise.reject())).then(setMap, () => setCourse(null)); }, [course]);
+  useEffect(() => { if (!course) return; setMap(null); fetch(`/api/map?c=${encodeURIComponent(course)}`).then(r => (r.ok ? r.json() : Promise.reject())).then(setMap, () => setCourse(null)); }, [course]);
   const api = useMemo(() => httpApi(course, 'staff'), [course, who?.staff]);
   if (!who) return html`<p class="loading">Opening…</p>`;
   if (!who.staff) return html`<${Login} demo=${who.demo} onIn=${(n, out) => { store.set('ff-name', n); setName(n); setWho({ ...who, staff: true, ...out }); if (out?.course) setCourse(out.course); }}/>`;
-  if (!course) return html`<main class="start"><div><h1>Which course?</h1></div><ul>${list.map(c => html`<li key=${c.id}><a href=${`/manage?c=${c.id}`}><img src=${`/photos/small/${c.id}.webp`} alt="" width="112" height="88"/><b>${c.name}</b><span>${c.region}</span></a></li>`)}</ul></main>`;
+  if (!course) return html`<main class="start"><div><h1>Which course?</h1></div>${!who.demo && html`<${AnyCourse}/>`}<ul>${list.filter(c => who.demo || c.region !== 'Example course').map(c => html`<li key=${c.id}><a href=${`/manage?c=${c.id}`}><img src=${`/photos/small/${c.id}.webp`} alt="" width="112" height="88"/><b>${c.name}</b><span>${c.region}</span></a></li>`)}</ul></main>`;
   if (!map) return html`<p class="loading">Opening the course…</p>`;
   return html`<${Manage} key=${course} api=${api} map=${map} name=${name} role=${who.role || undefined} locked=${!!who.role && who.role !== 'manager'} qr=${qr} link=${k => `${location.origin}/play?c=${course}&k=${k}`}
     onLogout=${() => fetch('/api/staff/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(() => setWho({ ...who, staff: false }))}/>`;

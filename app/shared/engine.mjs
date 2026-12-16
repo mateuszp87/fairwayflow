@@ -70,6 +70,12 @@ export function setTeeSheet(day, rows) {
   for (const g of old.values()) if (g.checks.length) next.push(g);
   day.groups = next.sort((a, b) => a.tee - b.tee || startOf(a) - startOf(b));
 }
+// At a course with no tee sheet, a group that opens the app puts itself on the list and starts when it is ready.
+export function walkOn(day, { tee, size: people, start = 1, holes = 18 }) {
+  const N = size(day), from = Math.round(start) || 1; if (!(from >= 1 && from <= N)) fail(`Starting holes go from 1 to ${N}.`); if (!Number.isFinite(tee)) fail('Pick a time.');
+  const g = { id: day.nextId++, tee: Math.floor(tee / MIN) * MIN, size: Math.max(1, Math.min(6, Math.round(people) || 1)), ...(from > 1 ? { start: from } : {}), ...(holes === 9 && N > 9 ? { n: 9 } : {}), checks: [], joined: true, finished: null, walk: true, made: tee };
+  day.groups.push(g); day.groups.sort((a, b) => a.tee - b.tee || startOf(a) - startOf(b)); return g;
+}
 // Nine or eighteen, and where they start. Golfers can set it until they tee off, and staff any time.
 export function setPlan(day, id, holes, start, by = 'golfer') {
   const g = findGroup(day, id), N = size(day);
@@ -523,9 +529,10 @@ export function publicView(course, day, clock) {
 }
 
 // A golfer in a group: their own round in full, other groups as unlabelled markers.
-export function playerView(course, day, id, clock, settings = newSettings()) {
+// `known` is the same analysis, if it has just been done for another group.
+export function playerView(course, day, id, clock, settings = newSettings(), known = null) {
   course = { ...course, flagAfter: settings.flagAfter };
-  const groups = analyse(course, day, clock), i = groups.findIndex(g => g.id === id), now = clocks(day, clock).play(clock), hold = onHold(day);
+  const groups = known || analyse(course, day, clock), i = groups.findIndex(g => g.id === id), now = clocks(day, clock).play(clock), hold = onHold(day);
   if (i < 0) fail('That tee time is no longer on the sheet.');
   const me = groups[i], front = groups.find(g => g.id === me.aheadId), ahead = front && !front.finished ? front : null;
   const upcoming = [], mine = day.groups.find(g => g.id === id);
@@ -604,7 +611,7 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
     if (!slow) todo.push({ key: `jam-${h.hole}`, kind: 'jam', hole: h.hole, rank: 60 + h.waiting * 12, title: `Ease the backup on hole ${h.hole}`,
       why: `${plural(h.waiting, 'group')} waiting. The next group to arrive will wait about ${h.wait} minutes. ${h.par === 3 ? 'Ask the group on the green to wave the next group up.' : 'Help the group ahead clear the landing area.'}` });
   }
-  const next = groups.find(g => g.status === 'scheduled' && g.tee - now < 25 * MIN);
+  const next = groups.find(g => g.status === 'scheduled' && g.tee - now < 25 * MIN && !day.groups.find(x => x.id === g.id)?.walk); // a group that starts itself has no tee time to hold
   if (next) {
     const wait = Math.round(next.waits.slice(0, 3).reduce((a, b) => a + b, 0));
     if (wait >= 6) todo.push({ key: `hold-${next.id}`, kind: 'hold', group: next.id, hole: 1, minutes: Math.min(15, wait), rank: 50 + wait, title: `Hold the ${time(next.tee)} start ${Math.min(15, wait)} minutes`, why: `If they go on time they will stand around for about ${wait} minutes on the first three holes.` });

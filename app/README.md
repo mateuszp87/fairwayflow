@@ -28,6 +28,7 @@ STAFF_CODE=pick-something-long npm start
 
 | Setting | What it does |
 | --- | --- |
+| `TRUST_PROXY=1` | Set this if the server sits behind a proxy that adds `X-Forwarded-For` |
 | `STAFF_CODE` | What staff type to sign in. If you leave it out, the server makes one up and prints it. |
 | `PORT` | Defaults to 8080 |
 | `DATA_DIR` | Where the day is saved. Defaults to `app/data` |
@@ -44,11 +45,33 @@ npm run site
 
 That writes it to `app/out`. `BASE=/folder/` sets the folder it will live in. `CONTACT_EMAIL=you@example.com` turns on the request forms, which open an email to that address, so it will be public. `.github/workflows/site.yml` does all of this for GitHub Pages once Pages is switched on.
 
-### The full app
+### Put everything online
 
-It needs a host that runs one Node process all day and keeps files on disk. The `Dockerfile` in the main folder has everything. Run one copy only, because the live day is held in memory.
+The site, the golfer app, the course log in and the live backend run together on Cloudflare. `wrangler.jsonc` in the main folder describes it. The free plan is enough for testing and a first course, and it does not go to sleep.
 
-Messages from the contact forms are saved in `DATA_DIR/contacts.jsonl`. Nothing emails you yet, so check that file.
+1. In Cloudflare, open **Workers & Pages**, press **Create**, choose **Import a repository**, and pick this repo. Keep the settings it finds (deploy command `npx wrangler deploy`).
+2. When it is up, open **Settings, Variables and Secrets** and add a secret called `STAFF_CODE` with at least 8 characters. That is your course log in. Until it is there, nobody can log in as staff.
+3. It is live at an address ending in `workers.dev`. Every push to the branch updates it.
+4. When you are happy, add `playfairwayflow.com` under **Domains & Routes** and switch off GitHub Pages.
+
+Try it on your own computer first with `npm run live` from the main folder (put `STAFF_CODE=something-long` in a file called `.dev.vars`).
+
+Any other computer works too: the `Dockerfile` runs the same backend with `server.mjs`, saves to `DATA_DIR`, and needs one copy running all day. Behind a proxy, set `TRUST_PROXY=1`.
+
+### How the backend is put together
+
+| File | Job |
+| --- | --- |
+| `backend/backend.mjs` | All of the live part: joining, check-ins, friends, staff actions, live updates. It does not know where it runs |
+| `backend/worker.mjs` | Runs it on Cloudflare, with one small room per course that remembers its day |
+| `server.mjs` | Runs it on any computer and saves to files |
+| `backend/find-map.mjs`, `clean-map.mjs` | Fetches the map of any course, and checks maps that come from a phone |
+
+- **Any course.** A course opens the first time somebody needs it. If it has no tee times posted, a group starts by itself and invites friends with a link. If staff post tee times, golfers need the day's code.
+- **Logins.** Passes are signed, so nothing about who is logged in is saved and a restart signs nobody out. A golfer's pass opens one group, on one course, for one day.
+- **Privacy.** Names only go to the phones in the same group. Positions, names and invite codes are deleted when the day ends.
+
+Messages from the contact forms are saved with the data, under `contacts`. Nothing emails you yet.
 
 ## How it works
 

@@ -2,6 +2,7 @@
 //   node app/scripts/build-static.mjs            for a site at the top of a domain
 //   BASE=/monad-good/ node app/scripts/build-static.mjs     for a site in a folder
 // SITE_URL=https://your-domain.com adds the real address to each page, plus a list of pages for search engines.
+// LIVE=1 builds the copy that Cloudflare serves next to the live backend (see wrangler.jsonc). Log in, joining and forms then work.
 // CONTACT_EMAIL=you@example.com turns the request forms on. They open an email to that address.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +15,7 @@ const base = `/${(process.env.BASE || '/').replace(/^\/|\/$/g, '')}/`.replace('/
 const site = (process.env.SITE_URL || '').replace(/\/+$/, '').replace(/^http:/, 'https:');
 if (contact && !/^[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+$/.test(contact)) { console.error('CONTACT_EMAIL does not look like an email address.'); process.exit(1); }
 const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true }); fs.writeFileSync(path.join(out, file), text); };
-const flags = `<script>globalThis.FF_STATIC=${JSON.stringify({ base, contact })}</script>`;
+const live = process.env.LIVE === '1', flags = `<script>globalThis.FF_STATIC=${JSON.stringify({ base, contact, ...(live ? { live } : {}) })}</script>`;
 // Page addresses end in a slash here, because each page is a folder with an index file.
 const pagePaths = new Set([...Object.keys(PAGES), '/play', '/manage']);
 const address = link => { const [, p, rest] = link.match(/^([^?#]*)(.*)$/); return base + p.slice(1) + (pagePaths.has(p) && p !== '/' ? '/' : '') + rest; };
@@ -25,9 +26,9 @@ const fix = html => html.replace(/(href|src|data-qr)="(\/[^"]*)"/g, (_, a, link)
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|\/_t\./.test(f) });
 fs.cpSync(path.join(app, 'shared'), path.join(out, 'shared'), { recursive: true });
-for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), tagged(fix(compose(p, { contact: !!contact })), p));
+for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), tagged(fix(compose(p, { contact: !!contact || live })), p));
 for (const p of ['play', 'manage']) put(`${p}/index.html`, fix(fs.readFileSync(path.join(app, 'public', `${p}.html`), 'utf8')).replace('<head>', `<head>\n<base href="${base}">`));
-put('404.html', fix(compose('/', { contact: !!contact })).replace(/<main id="main">[\s\S]*<\/main>/, `<main id="main"><section class="end" style="border:0"><div class="wrap"><h1 class="d2">That page is not here</h1><p class="big">It may have moved when we rebuilt the site.</p><p class="acts"><a class="btn" href="${base}">Go to the home page</a></p></div></section></main>`));
+put('404.html', fix(compose('/', { contact: !!contact || live })).replace(/<main id="main">[\s\S]*<\/main>/, `<main id="main"><section class="end" style="border:0"><div class="wrap"><h1 class="d2">That page is not here</h1><p class="big">It may have moved when we rebuilt the site.</p><p class="acts"><a class="btn" href="${base}">Go to the home page</a></p></div></section></main>`));
 
 
 // In a folder, the engine sits next to the page scripts instead of above them, and file addresses need the folder name.
@@ -45,6 +46,12 @@ for (const f of code) {
   else if (!f.endsWith('.css')) fs.writeFileSync(file, text.replace(/(\bfrom\s*|\bimport\s*\(?\s*)'(\.{1,2}\/[^'?]+\.m?js)'/g, `$1'$2?v=${version}'`));
 }
 put('.nojekyll', '');
+if (live) { // what server.mjs sends with every page
+  const { CSP } = await import('../server.mjs'), script = createHash('sha256').update(flags.slice(8, -9)).digest('base64');
+  put('_headers', `/*\n  Content-Security-Policy: ${CSP.replace("default-src 'self';", `default-src 'self'; script-src 'self' 'sha256-${script}';`).replace("base-uri 'none'", "base-uri 'self'")}\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: same-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n/photos/*\n  Cache-Control: public, max-age=604800\n/film/*\n  Cache-Control: public, max-age=604800\n/fonts/*\n  Cache-Control: public, max-age=2592000\n`);
+  put('.assetsignore', '.nojekyll\n.assetsignore\n');
+  fs.writeFileSync(path.join(app, 'backend', 'inside.json'), `${JSON.stringify(fs.readdirSync(path.join(app, 'public', 'maps')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)))}\n`);
+}
 if (site) {
   put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(PAGES).map(p => `<url><loc>${at(p)}</loc></url>`).join('\n')}\n</urlset>\n`);
   put('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);

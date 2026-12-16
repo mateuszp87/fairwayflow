@@ -1,0 +1,13 @@
+// The whole product on Cloudflare: site, golfer app, course log in and the live backend.
+// Cloudflare runs `npm run site:live`, then `npx wrangler deploy`, each time the repo changes. app/README.md has the few clicks to set it up.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fairway-flow",
+  "main": "app/backend/worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "npm run site:live" },
+  "assets": { "directory": "app/out", "binding": "ASSETS", "run_worker_first": ["/api/*"], "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "observability": { "enabled": true }
+}

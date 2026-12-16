@@ -5,3 +5,7 @@ node_modules/
 work/
 *.tar.gz
 .DS_Store
+.dev.vars
+.wrangler/
+app/data/
+*.whl
