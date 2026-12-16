@@ -10,7 +10,16 @@ globalThis.FF_PREVIEW = true; // these screens are a demo, so never ask for loca
 // ---------- Menu ----------
 const menu = document.getElementById('menu'), burger = document.querySelector('.burger'), label = burger.querySelector('span'), drops = $$('.drop > button');
 const shut = except => drops.forEach(b => b !== except && b.setAttribute('aria-expanded', 'false'));
-drops.forEach(b => b.addEventListener('click', () => { shut(b); b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')); }));
+// With a mouse, menus open on hover. A short wait before closing forgives a pointer that cuts a corner. Touch and keyboard still use a press.
+const wide = () => getComputedStyle(burger).display === 'none';
+let closing;
+drops.forEach(b => {
+  const drop = b.parentElement;
+  drop.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !wide()) return; clearTimeout(closing); shut(b); b.setAttribute('aria-expanded', 'true'); drop.dataset.hover = '1'; });
+  drop.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse' || !wide()) return; delete drop.dataset.hover; clearTimeout(closing); closing = setTimeout(() => shut(), 220); });
+  drop.addEventListener('focusout', e => { if (wide() && !drop.dataset.hover && !drop.contains(e.relatedTarget)) b.setAttribute('aria-expanded', 'false'); });
+});
+drops.forEach(b => b.addEventListener('click', e => { if (b.parentElement.dataset.hover && e.detail) return; shut(b); b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')); }));
 burger.addEventListener('click', () => { const open = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', String(open)); label.textContent = open ? 'Close' : 'Menu'; });
 document.addEventListener('click', e => { if (!e.target.closest('.drop')) shut(); if (e.target.closest('#menu a')) { shut(); menu.classList.remove('open'); label.textContent = 'Menu'; burger.setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const open = drops.find(b => b.getAttribute('aria-expanded') === 'true'); shut(); open?.focus(); });
