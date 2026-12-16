@@ -9,8 +9,8 @@ if (!server || !/^(https:\/\/[^/]+|http:\/\/(localhost|10\.0\.2\.2)(:\d+)?)$/.te
 const from = new URL('../app/public/', import.meta.url), to = new URL('./www/', import.meta.url);
 fs.rmSync(to, { recursive: true, force: true });
 fs.mkdirSync(to);
-for (const f of ['maps', 'fonts', 'logo.png', 'icon-192.png']) fs.cpSync(new URL(f, from), new URL(f, to), { recursive: true });
-for (const d of ['', 'small/', 'wide/']) for (const f of fs.readdirSync(new URL(`photos/${d}`, from))) if (f.endsWith('.webp') && f !== 'coast.webp') fs.cpSync(new URL(`photos/${d}${f}`, from), new URL(`photos/${d}${f}`, to));
+for (const f of ['maps', 'fonts', 'photos/air', 'courses-us.json', 'logo.png', 'icon-192.png']) fs.cpSync(new URL(f, from), new URL(f, to), { recursive: true });
+for (const d of ['small/']) for (const f of fs.readdirSync(new URL(`photos/${d}`, from))) if (f.endsWith('.webp') && f !== 'coast.webp') fs.cpSync(new URL(`photos/${d}${f}`, from), new URL(`photos/${d}${f}`, to));
 fs.writeFileSync(new URL('app.css', to), fs.readFileSync(new URL('app.css', from), 'utf8').replaceAll('url(/fonts/', 'url(fonts/'));
 const page = fs.readFileSync(new URL('play.html', from), 'utf8')
   .replace('<link rel="manifest" href="/manifest.webmanifest">\n', '').replaceAll('href="/', 'href="')

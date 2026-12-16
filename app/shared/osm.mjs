@@ -53,7 +53,7 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
     let path = line(o.way).map(xy); const green = p => greens.map(g => ({ g, d: dist(centre(g), p) })).sort((a, b) => a.d - b.d)[0];
     // Some lines were drawn from the green back to the tee.
     const a = green(path[0]), b = green(path.at(-1)); if (a && b && a.d < 15 && b.d > 40) path = path.reverse();
-    const g = green(path.at(-1)), yards = Math.round(lengthOf(path) * YARDS), par = +o.way.tags.par || (yards < 245 ? 3 : yards < 475 ? 4 : 5);
+    const g = green(path.at(-1)), yards = Math.round(lengthOf(path) * YARDS), par = (+o.way.tags.par >= 3 && +o.way.tags.par <= 6 && +o.way.tags.par) || (yards < 245 ? 3 : yards < 475 ? 4 : 5);
     return { hole: i + 1, par: Math.max(3, Math.min(5, par)), ...(+o.way.tags.handicap ? { hcp: +o.way.tags.handicap } : {}), path, green: g && g.d < 32 ? g.g : null, yards };
   });
   const label = (c, i) => c.name || `Course ${i + 1}, ${c.ways.length} holes`;
@@ -71,7 +71,12 @@ function rounds(ways, line) {
     const by = new Map(); for (const w of list) { const n = number(w); if (n >= 1 && n <= 36) (by.get(n) || by.set(n, []).get(n)).push(w); }
     while (by.get(1)?.length) {
       const run = [by.get(1).shift()];
-      for (let n = 2; by.get(n)?.length && n <= 18; n++) { const end = line(run.at(-1)).at(-1), best = by.get(n).map(w => ({ w, d: dist(line(w)[0], end) })).sort((a, b) => a.d - b.d)[0]; run.push(best.w); by.set(n, by.get(n).filter(w => w !== best.w)); }
+      for (let n = 2; n <= 18; n++) {
+        const end = line(run.at(-1)).at(-1), walk = w => dist(line(w)[0], end) * 111_320; let from = by.get(n) || [];
+        // One wrong number should not cost half the course. If a hole is missing but the next one is there, use a spare hole that starts close by.
+        if (!from.length && (n === 18 || by.get(n + 1)?.length)) from = [...by].filter(([k]) => k < n).flatMap(([, l]) => l).filter(w => walk(w) < 350);
+        if (!from.length) break; const best = from.map(w => ({ w, d: walk(w) })).sort((a, b) => a.d - b.d)[0].w; run.push(best); for (const [k, l] of by) by.set(k, l.filter(w => w !== best));
+      }
       const n = run.length >= 18 ? 18 : run.length >= 9 ? 9 : 0; if (n) out.push({ name, ways: run.slice(0, n) });
     }
   }
