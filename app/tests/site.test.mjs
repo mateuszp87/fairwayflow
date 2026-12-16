@@ -42,7 +42,9 @@ test('the hosted copy works from a folder and only shows forms when they can be 
     }
   }
   fs.rmSync(out, { recursive: true });
-  const open = build({ CONTACT_EMAIL: 'hello@example.com' });
+  const open = build({ CONTACT_EMAIL: 'hello@example.com', SITE_URL: 'https://example.com/' });
+  assert.match(fs.readFileSync(path.join(open, 'about/index.html'), 'utf8'), /rel="canonical" href="https:\/\/example\.com\/about\/"/);
+  assert.match(fs.readFileSync(path.join(open, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/example\.com\/<\/loc>/);
   assert.match(fs.readFileSync(path.join(open, 'contact/index.html'), 'utf8'), /<form[\s\S]*Request a demo/);
   fs.rmSync(open, { recursive: true });
 });

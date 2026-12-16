@@ -1,5 +1,7 @@
 # Fairway Flow
 
+**Live site: https://playfairwayflow.com**
+
 Know where everyone is on the golf course. Golfers see the wait ahead, yards to the green and when they will finish. Courses see what needs doing.
 
 It is one product with three ways in:
@@ -25,6 +27,14 @@ npm test
 ```
 
 To make a copy of the public site for a static host, run `npm run site`. See [app/README.md](app/README.md#put-only-the-public-site-online).
+
+## How changes go live
+
+1. Make a branch, and open a pull request into `main`.
+2. GitHub runs the tests. Wait for them to pass, then merge.
+3. Anything merged into `main` is published to https://playfairwayflow.com in a few minutes. If a test fails, the live site stays as it was.
+
+The Actions tab shows each publish, under **Site**. The domain is on Cloudflare and the hosting is GitHub Pages.
 
 ## Where things are
 
