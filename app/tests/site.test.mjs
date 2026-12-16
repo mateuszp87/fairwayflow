@@ -20,7 +20,7 @@ test('every page fills in, and every link on it goes somewhere', () => {
     assert.equal((html.match(/<h1/g) || []).length, 1, `${page} needs one main headline`);
     for (const link of links(html)) {
       const [at, id] = link.split('#'), to = (at || page).split('?')[0];
-      if (/\.(css|mjs|png|woff2|webmanifest)$/.test(to)) { assert.ok(fs.existsSync(new URL(`../public${to}`, import.meta.url)), `${page} asks for ${to}`); continue; }
+      if (/\.(css|mjs|png|webp|woff2|webmanifest)$/.test(to)) { assert.ok(fs.existsSync(new URL(`../public${to}`, import.meta.url)), `${page} asks for ${to}`); continue; }
       assert.ok(PAGES[to] || ['/play', '/manage'].includes(to), `${page} links to ${link}`);
       if (id) assert.ok(ids[to].has(id), `${page} links to ${link}, which is not on that page`);
     }

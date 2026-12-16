@@ -1,9 +1,9 @@
 // The public site. Each page is a plain HTML file in site/pages. The header and footer are shared.
 // Pages can use a few short codes, all handled in this file:
 //   {{i:clock}}            a line icon from public/icons.mjs
-//   {{routing:bandon}}     all 18 holes of a course, drawn from its map
-//   {{hole:pebble:7}}      one hole, drawn from its map
-//   {{tools}} {{tools:8}}  cards from tools.mjs, all of them or the first few
+//   {{photo:bandon:30:60}} an aerial photo of a course, and which part to show (percent across, percent down)
+//   {{hole:pebble:7}}      one hole, seen from above
+//   {{tools}}              every tool in tools.mjs, grouped by who uses it
 //   {{guides}} {{news:3}}  cards from guides.mjs and news.mjs
 //   {{contact}}...{{else}}...{{/contact}}   the first part shows where forms can be sent, the second where they cannot
 import fs from 'node:fs';
@@ -34,24 +34,16 @@ export const PAGES = {
 };
 
 const round = p => p.map(q => q.map(n => Math.round(n)).join(',')).join(' ');
-function routing(id) {
-  const m = mapOf(id), xs = m.holes.flatMap(h => h.path.map(p => p[0])), ys = m.holes.flatMap(h => h.path.map(p => p[1])), pad = 60, x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
-  const w = Math.max(...xs) + pad - x, h = Math.max(...ys) + pad - y, turn = h > w * 1.15; // lay tall courses on their side so the drawings match
-  const inner = `${m.holes.map(o => `<polyline points="${round(o.path)}"/>`).join('')}${m.holes.map(o => { const [cx, cy] = o.path.at(-1); return `<circle cx="${Math.round(cx)}" cy="${Math.round(cy)}" r="20"/>`; }).join('')}`;
-  return turn ? `<svg class="routing" viewBox="0 0 ${Math.round(h)} ${Math.round(w)}" aria-hidden="true"><g transform="translate(0 ${Math.round(w)}) rotate(-90) translate(${-Math.round(x)} ${-Math.round(y)})">${inner}</g></svg>`
-    : `<svg class="routing" viewBox="${Math.round(x)} ${Math.round(y)} ${Math.round(w)} ${Math.round(h)}" aria-hidden="true">${inner}</svg>`;
-}
-// One hole lying left to right, with the ground around it.
+// One hole lying left to right on the real photo.
 function hole(id, n) {
   const m = mapOf(id), path = m.holes[n - 1].path, a = path[0], b = path.at(-1), angle = -Math.atan2(b[1] - a[1], b[0] - a[0]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const turn = ([x, y]) => [(x - c[0]) * Math.cos(angle) - (y - c[1]) * Math.sin(angle), (x - c[0]) * Math.sin(angle) + (y - c[1]) * Math.cos(angle)];
-  const p = path.map(turn), w = Math.max(430, Math.max(...p.map(q => q[0])) * 2 + 130), h = w * 0.56, mid = (Math.max(...p.map(q => q[1])) + Math.min(...p.map(q => q[1]))) / 2;
-  const near = m.areas.map(x => ({ k: x.k, p: x.p.map(turn) })).filter(x => x.p.some(q => Math.abs(q[0]) < w / 2 && Math.abs(q[1] - mid) < h / 2)), draw = (...kinds) => near.filter(x => kinds.includes(x.k)).map(x => `<polygon class="a-${x.k}" points="${round(x.p)}"/>`).join('');
-  const others = m.holes.filter(o => o.hole !== +n).map(o => `<polyline class="a-strip" points="${round(o.path.map(turn))}"/>`).join(''), [gx, gy] = p.at(-1);
-  return `<svg class="holepic" viewBox="${Math.round(-w / 2)} ${Math.round(mid - h / 2)} ${Math.round(w)} ${Math.round(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${draw('wood', 'water')}${others}<polyline class="a-strip" points="${round(p)}"/>${draw('fairway', 'tee', 'sand', 'green')}<polyline class="shot-line" points="${round(p)}"/><circle class="cup" cx="${Math.round(gx)}" cy="${Math.round(gy)}" r="7"/></svg>`;
+  const p = path.map(turn), w = Math.max(...p.map(q => Math.abs(q[0]))) * 2 + 110, h = w * 0.62, mid = (Math.max(...p.map(q => q[1])) + Math.min(...p.map(q => q[1]))) / 2, [gx, gy] = p.at(-1);
+  return `<svg class="holepic" viewBox="${Math.round(-w / 2)} ${Math.round(mid - h / 2)} ${Math.round(w)} ${Math.round(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="rotate(${((angle * 180) / Math.PI).toFixed(2)}) translate(${-c[0].toFixed(1)} ${-c[1].toFixed(1)})"><image href="/photos/small/${id}.webp" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/></g><polyline class="shot-line" points="${round(p)}"/><circle class="cup" cx="${Math.round(gx)}" cy="${Math.round(gy)}" r="7"/></svg>`;
 }
 
-const toolCard = t => `<li data-who="${t.who}"><a class="tool" href="${t.href}">${icon(t.icon)}<b>${t.name}</b><span>${t.text}</span><em>${WHO[t.who]}</em></a></li>`;
+const toolRow = t => `<li><a href="${t.href}">${icon(t.icon)}<span><b>${t.name}</b>${t.text}</span>${icon('arrow-right')}</a></li>`;
+const toolGroups = () => Object.entries(WHO).map(([who, name]) => `<section data-who="${who}"><h2 class="t1">${name}</h2><ul>${TOOLS.filter(t => t.who === who).map(toolRow).join('')}</ul></section>`).join('');
 const guideCard = g => `<li><a class="story" href="/guides/${g.slug}"><div class="cover">${hole(...g.cover)}</div><b>${g.title}</b><span>${g.read} min read</span></a></li>`;
 const newsCard = n => `<li><a class="item" href="/whats-new#${n.id}"><time datetime="${n.date}">${n.when}</time><b>${n.title}</b>${icon('arrow-right')}</a></li>`;
 
@@ -59,9 +51,9 @@ export function compose(route, { contact = true } = {}) {
   const [file, title, about] = PAGES[route];
   return read('layout.html').replace('{{main}}', () => read(`pages/${file}.html`)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
     .replace(/{{contact}}([\s\S]*?)(?:{{else}}([\s\S]*?))?{{\/contact}}/g, (_, yes, no = '') => (contact ? yes : no))
-    .replace(/{{routing:(\w+)}}/g, (_, id) => routing(id))
+    .replace(/{{photo:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => `<img src="/photos/small/${id}.webp" alt="" loading="lazy" style="object-position:${x}% ${y}%">`)
     .replace(/{{hole:(\w+):(\d+)}}/g, (_, id, n) => hole(id, n))
-    .replace(/{{tools(?::(\w+))?}}/g, (_, n) => (n ? TOOLS.filter(t => t.first).slice(0, +n) : TOOLS).map(toolCard).join(''))
+    .replace('{{tools}}', toolGroups)
     .replace(/{{guides(?::(\d+))?}}/g, (_, n) => GUIDES.slice(0, n ? +n : 99).map(guideCard).join(''))
     .replace(/{{news(?::(\d+))?}}/g, (_, n) => NEWS.slice(0, n ? +n : 99).map(newsCard).join(''))
     .replace('{{newslist}}', () => NEWS.map(n => `<li id="${n.id}"><time datetime="${n.date}">${n.when}</time><div><h2 class="t3">${n.title}</h2><p>${n.text}</p>${n.href ? `<p><a class="link" href="${n.href}">${n.link}</a></p>` : ''}</div></li>`).join(''))

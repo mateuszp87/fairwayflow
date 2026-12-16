@@ -94,4 +94,4 @@ Phone location never leaves the phone. The phone works out the hole and sends th
 npm test
 ```
 
-Course maps are from OpenStreetMap contributors (ODbL). Hanken Grotesk and Libre Caslon Condensed are under the SIL Open Font License. Icons are from Lucide (ISC). Preact, htm and qrcode-generator are in `public/vendor`.
+Course maps are from OpenStreetMap contributors (ODbL). Aerial photos are from the US Geological Survey and are in the public domain. `scripts/get-photos.mjs` downloads them again (it needs ImageMagick). Hanken Grotesk and Libre Caslon Condensed are under the SIL Open Font License. Icons are from Lucide (ISC). Preact, htm and qrcode-generator are in `public/vendor`.

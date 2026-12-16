@@ -15,7 +15,7 @@ function App() {
   const api = useMemo(() => httpApi(course, 'staff'), [course, who?.staff]);
   if (!who) return html`<p class="loading">Opening…</p>`;
   if (!who.staff) return html`<${Login} demo=${who.demo} onIn=${n => { store.set('ff-name', n); setName(n); setWho({ ...who, staff: true }); }}/>`;
-  if (!course) return html`<main class="start"><div><h1>Which course?</h1></div><ul>${list.map(c => html`<li key=${c.id}><a href=${`/manage?c=${c.id}`}>${c.name}<span>${c.region}</span></a></li>`)}</ul></main>`;
+  if (!course) return html`<main class="start"><div><h1>Which course?</h1></div><ul>${list.map(c => html`<li key=${c.id}><a href=${`/manage?c=${c.id}`}><img src=${`/photos/small/${c.id}.webp`} alt="" width="112" height="88"/><b>${c.name}</b><span>${c.region}</span></a></li>`)}</ul></main>`;
   if (!map) return html`<p class="loading">Opening the course…</p>`;
   return html`<${Manage} key=${course} api=${api} map=${map} name=${name} qr=${qr} link=${k => `${location.origin}/play?c=${course}&k=${k}`}
     onLogout=${() => fetch('/api/staff/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(() => setWho({ ...who, staff: false }))}/>`;

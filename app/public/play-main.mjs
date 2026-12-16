@@ -17,7 +17,7 @@ function Start() {
   useEffect(() => { fetch(still ? 'courses.json' : `${globalThis.FF_SERVER || ''}/api/courses`).then(r => r.json()).then(r => setList(r.courses)).catch(() => setError(true)); }, []);
   return html`<main class="start"><img src="logo.png" alt="Fairway Flow" width="180" height="106"/>
     <div><h1>Know where everyone is, and when you will finish</h1><p>Pick your course to see how it is moving right now.</p></div>
-    ${error ? html`<p role="alert">No connection. Reload to try again.</p>` : html`<ul>${list?.map(c => html`<li key=${c.id}><a href=${`?c=${c.id}`}>${c.name}<span>${c.region}</span></a></li>`)}</ul>`}
+    ${error ? html`<p role="alert">No connection. Reload to try again.</p>` : html`<ul>${list?.map(c => html`<li key=${c.id}><a href=${`?c=${c.id}`}><img src=${`photos/small/${c.id}.webp`} alt="" width="112" height="88"/><b>${c.name}</b><span>${c.region}</span></a></li>`)}</ul>`}
     ${!globalThis.FF_SERVER && html`<p><a class="staff" href=${still?.base || '/'}>About Fairway Flow</a></p>`}</main>`;
 }
 

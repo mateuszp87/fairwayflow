@@ -127,43 +127,61 @@ function useSize(ref) {
   return size;
 }
 
-export function CourseMap({ map, holes, groups, focus = null, onHole, onGroup, here, label, room = {} }) {
-  const box = useRef(), [w, h] = useSize(box), [view, setView] = useState(null), raf = useRef();
+const photoOf = (id, sharp) => new URL(`photos/${sharp ? '' : 'wide/'}${id}.webp`, import.meta.url).href;
+
+// The wide photo shows this many more metres on each side, so the ground does not run out on a wide screen. Same numbers as scripts/get-photos.mjs.
+const WIDER = [900, 450];
+
+// Points along a hole that are 100, 150 and 200 yards short of the green, like the markers on a real course.
+function markers(path) {
+  const length = path.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
+  return [100, 150, 200].filter(y => y / 1.09361 < length - 60).map(y => ({ y, at: pointAt(path, 1 - y / 1.09361 / length) }));
+}
+
+// The course from above: a real photo, with the live part drawn on top. Looking at one hole turns it so the tee is at the bottom and the green is at the top, or left to right when the space is wide.
+export function CourseMap({ map, holes, groups, focus = null, onHole, onGroup, here, label, room = {}, marks = false }) {
+  const box = useRef(), [w, h] = useSize(box), [view, setView] = useState(null), raf = useRef(), [photo, setPhoto] = useState(null);
   const goal = useMemo(() => {
     if (!w || !h) return null;
-    const { top = 16, right = 16, bottom = 16, left = 16 } = room;
-    let x0 = 60, y0 = 60, x1 = map.w - 60, y1 = map.h - 60;
-    if (focus) { const p = map.holes[focus - 1].path; x0 = Math.min(...p.map(q => q[0])) - 45; x1 = Math.max(...p.map(q => q[0])) + 45; y0 = Math.min(...p.map(q => q[1])) - 45; y1 = Math.max(...p.map(q => q[1])) + 45; }
-    const scale = Math.max((x1 - x0) / Math.max(60, w - left - right), (y1 - y0) / Math.max(60, h - top - bottom), 0.45); // metres per pixel
-    return { x: (x0 + x1) / 2 - (left + (w - left - right) / 2) * scale, y: (y0 + y1) / 2 - (top + (h - top - bottom) / 2) * scale, s: scale };
+    const { top = 16, right = 16, bottom = 16, left = 16 } = room, fw = Math.max(60, w - left - right), fh = Math.max(60, h - top - bottom);
+    let path = null, a = 0, edge = 45;
+    if (focus) { path = map.holes[focus - 1].path; const [p, q] = [path[0], path.at(-1)], along = (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI; a = (fw > fh * 2.2 ? 0 : -90) - along; } else path = map.holes.flatMap(o => o.path);
+    const r = (a * Math.PI) / 180, turned = path.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]);
+    const x0 = Math.min(...turned.map(q => q[0])) - edge, x1 = Math.max(...turned.map(q => q[0])) + edge, y0 = Math.min(...turned.map(q => q[1])) - edge, y1 = Math.max(...turned.map(q => q[1])) + edge;
+    const s = Math.max((x1 - x0) / fw, (y1 - y0) / fh, 0.3), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; // metres per pixel
+    return { x: mx * Math.cos(-r) - my * Math.sin(-r), y: mx * Math.sin(-r) + my * Math.cos(-r), s, a, ox: left + fw / 2, oy: top + fh / 2 };
   }, [map, w, h, focus, room.top, room.bottom, room.left, room.right]);
   useEffect(() => {
     if (!goal) return;
     cancelAnimationFrame(raf.current);
     if (!view || still()) { setView(goal); return; }
-    const from = view, t0 = performance.now();
-    const go = t => { const k = Math.min(1, (t - t0) / 450), e = 1 - (1 - k) ** 3; setView({ x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e, s: from.s + (goal.s - from.s) * e }); if (k < 1) raf.current = requestAnimationFrame(go); };
+    const from = view, t0 = performance.now(), spin = ((((goal.a - from.a) % 360) + 540) % 360) - 180; // turn the short way round
+    const go = t => { const k = Math.min(1, (t - t0) / 650), e = 1 - (1 - k) ** 3, mix = n => from[n] + (goal[n] - from[n]) * e; setView({ x: mix('x'), y: mix('y'), s: mix('s'), ox: mix('ox'), oy: mix('oy'), a: from.a + spin * e }); if (k < 1) raf.current = requestAnimationFrame(go); };
     raf.current = requestAnimationFrame(go);
     return () => cancelAnimationFrame(raf.current);
   }, [goal]);
-  const ground = useMemo(() => html`<g>
+  useEffect(() => setPhoto(null), [map.id]);
+  useEffect(() => { let gone; for (const kind of focus ? ['wide', 'sharp'] : ['wide']) { const src = photoOf(map.id, kind === 'sharp'), img = new Image(); img.onload = () => !gone && setPhoto(p => ({ ...p, [kind]: src })); img.src = src; } return () => { gone = true; }; }, [map.id, !!focus]);
+  // The drawn course shows until the photo is ready, or instead of it when there is no signal.
+  const ground = useMemo(() => (photo ? html`<g>${photo.wide && html`<image href=${photo.wide} x=${-WIDER[0]} y=${-WIDER[1]} width=${map.w + 2 * WIDER[0]} height=${map.h + 2 * WIDER[1]} preserveAspectRatio="none"/>`}${photo.sharp && html`<image href=${photo.sharp} width=${map.w} height=${map.h} preserveAspectRatio="none"/>`}<rect class="shade" x="-4000" y="-4000" width="9000" height="9000"/></g>` : html`<g>
       ${map.areas.filter(a => a.k === 'wood' || a.k === 'water').map((a, i) => html`<polygon key=${i} class=${`a-${a.k}`} points=${a.p.join(' ')}/>`)}
       ${map.holes.map(o => html`<polyline key=${o.hole} class="a-strip" points=${o.path.join(' ')}/>`)}
-      ${map.areas.filter(a => a.k !== 'wood' && a.k !== 'water').map((a, i) => html`<polygon key=${i} class=${`a-${a.k}`} points=${a.p.join(' ')}/>`)}</g>`, [map]);
-  const s = view?.s || 1, zoomed = !!focus;
-  return html`<div class="map" ref=${box}>
-    ${view && html`<svg viewBox=${`${view.x} ${view.y} ${w * s} ${h * s}`} role="group" aria-label=${label || `Map of ${map.name}`}>
+      ${map.areas.filter(a => a.k !== 'wood' && a.k !== 'water').map((a, i) => html`<polygon key=${i} class=${`a-${a.k}`} points=${a.p.join(' ')}/>`)}</g>`), [map, photo]);
+  const s = view?.s || 1, upright = view ? `rotate(${-view.a}) scale(${s})` : '', zoomed = !!focus;
+  return html`<div class="map ${photo ? 'has-photo' : ''}" ref=${box}>
+    ${view && html`<svg viewBox=${`0 0 ${w} ${h}`} role="group" aria-label=${label || `Map of ${map.name}`}><g transform=${`translate(${view.ox} ${view.oy}) scale(${1 / s}) rotate(${view.a}) translate(${-view.x} ${-view.y})`}>
       ${ground}
-      ${map.holes.map(o => { const load = holes?.[o.hole - 1]; return load?.busy === 2 || load?.waiting ? html`<polyline key=${`j${o.hole}`} class="jam" points=${o.path.join(' ')} stroke-width=${7 * s}/>` : null; })}
+      ${map.holes.map(o => { const load = holes?.[o.hole - 1], jam = load?.busy === 2 || load?.waiting, on = focus === o.hole; return zoomed && !on && !jam ? null : html`<polyline key=${`l${o.hole}`} class=${jam ? 'jam' : on ? 'play on' : 'play'} points=${o.path.join(' ')} stroke-width=${(jam ? 5 : 2) * s} stroke-dasharray=${on && !jam ? `${7 * s} ${7 * s}` : null}/>`; })}
+      ${marks && zoomed && markers(map.holes[focus - 1].path).filter(m => !groups?.some(g => { const [x, y] = pointAt(map.holes[g.hole - 1].path, Math.min(g.frac, 0.93)); return Math.hypot(x - m.at[0], y - m.at[1]) / s < 30; })).map(m => html`<g key=${m.y} class="yard" transform=${`translate(${m.at[0]} ${m.at[1]}) ${upright}`}><circle r="3"/><text x="-9" y="4">${m.y}</text></g>`)}
       ${map.holes.map(o => { const [x, y] = o.path.at(-1), load = holes?.[o.hole - 1], jam = load?.busy === 2 || load?.waiting;
-        return html`<g key=${o.hole} class="flag ${jam ? 'jammed' : ''} ${focus === o.hole ? 'on' : ''}" transform=${`translate(${x} ${y}) scale(${s})`} role=${onHole ? 'button' : null} tabindex=${onHole ? 0 : null} aria-label=${`Hole ${o.hole}${jam ? ', backed up' : ''}`}
+        return html`<g key=${o.hole} class="flag ${jam ? 'jammed' : ''} ${focus === o.hole ? 'on' : ''}" transform=${`translate(${x} ${y}) ${upright}`} role=${onHole ? 'button' : null} tabindex=${onHole ? 0 : null} aria-label=${`Hole ${o.hole}${jam ? ', backed up' : ''}`}
           onClick=${() => onHole?.(o.hole)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onHole?.(o.hole))}><circle r="22" class="hit"/><circle r="10.5"/><text y="4.2">${o.hole}</text></g>`; })}
       ${groups?.map(g => { const [x, y] = pointAt(map.holes[g.hole - 1].path, Math.min(g.frac, 0.93)); const tag = g.label && (g.kind === 'me' || zoomed || g.strong);
         return html`<g key=${g.id} class="pin ${g.kind} ${still() ? '' : 'glide'}" style=${`transform: translate(${x}px, ${y}px)`} role=${onGroup ? 'button' : 'img'} tabindex=${onGroup ? 0 : null} aria-label=${g.name || g.label || 'Another group'}
-          onClick=${() => onGroup?.(g.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onGroup?.(g.id))}><g transform=${`scale(${s})`}>
-            ${onGroup && html`<circle r="18" class="hit"/>`}<circle r=${g.kind === 'me' ? 11 : 7.5}/>${tag && html`<g transform=${`translate(0 ${g.kind === 'ahead' ? 22 : -24})`}><rect x=${-g.label.length * 3.9 - 8} y="-11" width=${g.label.length * 7.8 + 16} height="22" rx="11"/><text y="4.5">${g.label}</text></g>`}</g></g>`; })}
-      ${here && html`<g class="here" transform=${`translate(${here[0]} ${here[1]}) scale(${s})`}><circle r="16" class="halo"/><circle r="7"/></g>`}
-    </svg>`}<small class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small></div>`;
+          onClick=${() => onGroup?.(g.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onGroup?.(g.id))}><g transform=${upright}>
+            ${onGroup && html`<circle r="18" class="hit"/>`}${g.kind === 'me' && html`<circle r="18" class="ring"/>`}<circle r=${g.kind === 'me' ? 9 : 7.5}/>${tag && html`<g transform=${`translate(${g.kind === 'me' || g.kind === 'ahead' ? 20 + g.label.length * 3.9 : 0} ${g.kind === 'me' || g.kind === 'ahead' ? 0 : -24})`}><rect x=${-g.label.length * 3.9 - 8} y="-11" width=${g.label.length * 7.8 + 16} height="22" rx="11"/><text y="4.5">${g.label}</text></g>`}</g></g>`; })}
+      ${here && html`<g class="here" transform=${`translate(${here[0]} ${here[1]}) ${upright}`}><circle r="16" class="halo"/><circle r="7"/></g>`}
+    </g></svg>`}<small class="credit">${photo ? 'Photo: USGS. ' : ''}Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small></div>`;
 }
 
 // ---------- The course as one line: every hole in order, every group where it stands. Gaps and bunches show up at once. ----------

@@ -1,13 +1,13 @@
-// Every tool people can use today. Only list things that work. `first` ones also show on the home page.
+// Every tool people can use today. Only list things that work.
 export const WHO = { golfer: 'Golfers', shop: 'Pro shop', field: 'Rangers and grounds', kitchen: 'Kitchen', manager: 'Managers' };
 const golfer = '/demo?side=golfer', staff = view => `/demo?side=course&view=${view}`;
 export const TOOLS = [
-  { icon: 'list-checks', name: 'To-do list', who: 'shop', first: true, text: 'The thing holding up the most people is always at the top.', href: staff('now') },
-  { icon: 'clock', name: 'Finish time', who: 'golfer', first: true, text: 'A range you can plan around, updated as you play.', href: golfer },
-  { icon: 'binoculars', name: 'Spotter', who: 'field', first: true, text: 'Tap groups through from any tee when their phones are in the bag.', href: staff('spot') },
-  { icon: 'eye', name: 'Blind shot check', who: 'golfer', first: true, text: 'See if a group is in the landing area before you get to the tee.', href: golfer },
-  { icon: 'sprout', name: 'Clear holes', who: 'field', first: true, text: 'Which holes are empty, and for how long.', href: staff('grounds') },
-  { icon: 'utensils', name: 'Turn orders', who: 'kitchen', first: true, text: 'Each order with the time that group will actually arrive.', href: staff('food') },
+  { icon: 'list-checks', name: 'To-do list', who: 'shop', text: 'The thing holding up the most people is always at the top.', href: staff('now') },
+  { icon: 'clock', name: 'Finish time', who: 'golfer', text: 'A range you can plan around, updated as you play.', href: golfer },
+  { icon: 'binoculars', name: 'Spotter', who: 'field', text: 'Tap groups through from any tee when their phones are in the bag.', href: staff('spot') },
+  { icon: 'eye', name: 'Blind shot check', who: 'golfer', text: 'See if a group is in the landing area before you get to the tee.', href: golfer },
+  { icon: 'sprout', name: 'Clear holes', who: 'field', text: 'Which holes are empty, and for how long.', href: staff('grounds') },
+  { icon: 'utensils', name: 'Turn orders', who: 'kitchen', text: 'Each order with the time that group will actually arrive.', href: staff('food') },
   { icon: 'route', name: 'The course on one line', who: 'shop', text: 'Every group from 1 to 18, so gaps and bunches stand out.', href: staff('now') },
   { icon: 'ruler', name: 'Yards to the green', who: 'golfer', text: 'Front, middle and back from where you stand.', href: golfer },
   { icon: 'hourglass', name: 'Waits ahead', who: 'golfer', text: 'The next four holes, with the wait at each tee.', href: golfer },

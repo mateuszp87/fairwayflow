@@ -1,10 +1,13 @@
 // What a golfer sees. `api` is the live server, or the in-page demo.
 import { html, useState, useEffect, useRef } from './vendor/preact.js';
+import { icon } from './icons.mjs';
 import { useLive, useToast, CourseMap, Sheet, HolePicker, clockText, ordinal, duration, minutes, toMap, greenYards, alongHole, saved, Root } from './ui.mjs';
 
 const REPORTS = [['slow', 'Slow group ahead'], ['hand', 'We need a hand'], ['gear', 'Cart or bag problem'], ['course', 'Something on the course needs fixing']];
 const WHERE = { tee: 'on the tee of', fairway: 'in the fairway on', green: 'near the green on' };
 const LOOK = { tee: 'still on the tee', fairway: 'in the landing area', green: 'on or near the green' };
+
+const Icon = ({ name }) => html`<span class="ic" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`;
 
 export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate = true }) {
   const [again, setAgain] = useState(0), [view, linked] = useLive(api, again), [say, toast] = useToast(), [dayKey, setDayKey] = useState(scanned);
@@ -30,8 +33,9 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
   const next = last + 1;
 
   return html`<${Root()} class="golfer">
-    <div class="stage"><${CourseMap} map=${map} holes=${view.holes} groups=${groups} focus=${shown} onHole=${setFocus} here=${gps.point} room=${{ top: 64, bottom: 30, left: 24, right: 24 }}/>
-      <div class="over"><h1>${map.name}</h1>${me?.started && !me.finished && html`<button onClick=${() => setFocus(shown ? null : 'auto')}>${shown ? 'Whole course' : 'My hole'}</button>`}${!me && shown && html`<button onClick=${() => setFocus(null)}>Whole course</button>`}</div></div>
+    <div class="stage ${me && !me.finished ? 'playing' : ''}"><${CourseMap} map=${map} holes=${view.holes} groups=${groups} focus=${shown} onHole=${setFocus} here=${gps.point} marks room=${me && !me.finished ? { top: 70, bottom: 104, left: 24, right: 24 } : { top: 70, bottom: 40, left: 24, right: 24 }}/>
+      <div class="over"><h1>${map.name}</h1>${me?.started && !me.finished && html`<button onClick=${() => setFocus(shown ? null : 'auto')}>${shown ? 'Whole course' : 'My hole'}</button>`}${!me && shown && html`<button onClick=${() => setFocus(null)}>Whole course</button>`}</div>
+      ${me && !me.finished && html`<${Distance} me=${me} map=${map} gps=${gps} pins=${view.pins}/>`}</div>
     <section class="round">
       ${!linked && html`<p class="offline" role="status">No signal. Showing the last update from ${t(view.now)}.</p>`}
       ${view.messages?.map(m => html`<div class="note" key=${m.id} role="status"><p><b>From the course</b>${m.text}</p><button onClick=${() => act('seen', { id: m.id })}>Got it</button></div>`)}
@@ -65,7 +69,7 @@ function Distance({ me, map, gps, pins }) {
   const flag = pin && `Pin ${pin.depth}${pin.side === 'center' ? '' : ` ${pin.side}`}`;
   return html`<div class="now"><div class="plate"><span>Hole</span><b>${hole.hole}</b><span>Par ${hole.par}</span></div>
     ${near ? html`<div class="yards"><span>${live.on ? 'On the green' : 'Yards to the middle'}</span><b>${live.middle}</b><p>${live.front !== null && !live.on ? `Front ${live.front}, back ${live.back}. ` : ''}${flag || ''}</p></div>`
-      : html`<div class="yards"><span>Yards from tee</span><b>${set.yards[hole.hole - 1]}</b><p>${flag || ''}</p></div><label class="tees"><span class="sr">Your tees</span><select value=${set.name} onChange=${e => { setTee(e.target.value); saved.set('ff-tee', e.target.value); }}>${map.tees.map(x => html`<option value=${x.name}>${x.name}</option>`)}</select></label>`}</div>`;
+      : html`<div class="yards"><span>Yards from tee</span><b>${set.yards[hole.hole - 1]}</b>${flag && html`<p class="flag"><span>Pin</span><span>${flag.slice(4)}</span></p>`}</div><label class="tees"><span class="sr">Your tees</span><select value=${set.name} onChange=${e => { setTee(e.target.value); saved.set('ff-tee', e.target.value); }}>${map.tees.map(x => html`<option value=${x.name}>${x.name}</option>`)}</select></label>`}</div>`;
 }
 
 // Never says it is safe to hit. It only says what we can see, and how old that is.
@@ -84,16 +88,16 @@ function Round({ act, me, view, map, t, next, busy, checkIn, setOpen, gps, setGp
     ${me.rated ? html`<p>Thanks for telling the course how it went.</p>` : html`<${Rate} act=${act}/>`}
     <button class="quiet" onClick=${() => setOpen('leave')}>Leave round</button></div>`;
   const [title, text] = headline(me, view, t), [lo, hi] = me.finish, sent = food?.order?.after === food?.after ? food.order : null;
-  return html`<${Distance} me=${me} map=${map} gps=${gps} pins=${view.pins}/>
+  const tone = me.waiting >= 2 || me.status === 'heldup' ? 'wait' : me.status === 'slow' || (me.status === 'behind' && me.gapOpen >= 8) ? 'move' : 'good';
+  return html`<div class="mood ${tone}"><${Icon} name=${{ wait: 'hourglass', move: 'arrow-up-right', good: 'check' }[tone]}/><div><h2>${title}</h2><p class="why">${text}</p></div></div>
     <div class="finish"><p><span>You should finish</span><b>${t(lo)} to ${t(hi)}</b></p>${me.started && html`<button class=${`by ${me.by?.chance || ''}`} onClick=${() => setOpen('by')}>${me.by ? { likely: `You should make ${t(me.by.at)}`, close: `${t(me.by.at)} will be close`, unlikely: `You will probably miss ${t(me.by.at)}` }[me.by.chance] : 'Need to finish by a certain time?'}</button>`}</div>
-    <div><h2>${title}</h2><p class="why">${text}</p></div>
     <button class="main" disabled=${busy} onClick=${() => (me.status === 'unseen' ? setOpen('hole') : checkIn(next))}>${me.status === 'unseen' ? 'Pick our hole' : next === 1 ? 'We are teeing off' : next === 19 ? 'We finished the round' : `We are on the ${ordinal(next)} tee`}</button>
     ${me.status !== 'unseen' && html`<${Look} look=${view.look} map=${map}/>`}
     ${sent ? html`<div class="ask"><p><b>${sent.state === 'ready' ? 'Your order is ready' : 'Order in'}</b>${sent.items.map(i => `${i.n} ${i.name}`).join(', ')}. ${sent.state === 'ready' ? 'Pay when you pick it up.' : `The kitchen is timing it for when you finish hole ${sent.after}.`}</p>${sent.state === 'new' && html`<button onClick=${() => setOpen('food')}>Change</button>`}</div>`
       : food?.ask && html`<div class="ask"><p><b>${food.after === 9 ? 'Hungry at the turn?' : 'Want food when you finish?'}</b>Order now and it will be ready when you get there.</p><button onClick=${() => setOpen('food')}>Order</button></div>`}
-    <div class="row"><button class="quiet" onClick=${() => setOpen('hole')}>Different hole</button><button class="quiet" onClick=${() => setOpen('tell')}>Tell the course</button></div>
     ${canLocate && html`<label class="switch"><input type="checkbox" checked=${gps.on} onChange=${e => setGps(e.target.checked)}/><span><b>Use my location</b>Shows yards to the green and checks you in at each tee${globalThis.FF_NATIVE ? ', even with your phone in your pocket' : ', while this page is open'}. The course only gets your hole and roughly how far along it you are.</span></label>`}
-    ${view.upcoming.length > 0 && html`<div><h3>Coming up</h3><ul class="next">${view.upcoming.map(u => html`<li key=${u.hole}><button onClick=${() => setFocus(u.hole)} aria-pressed=${shown === u.hole}><b>${u.hole}</b><span>Par ${u.par}</span><span>around ${t(u.at)}</span><em class=${u.wait >= 2 ? 'wait' : ''}>${u.wait >= 2 ? `${u.wait} min wait` : 'No wait'}</em></button></li>`)}</ul></div>`}
+    ${view.upcoming.length > 0 && html`<div><h3>Coming up</h3><ul class="strip">${view.upcoming.map(u => html`<li key=${u.hole}><button onClick=${() => setFocus(u.hole)} aria-pressed=${shown === u.hole}><b><i class="sr">Hole </i>${u.hole}</b><span>${t(u.at)}</span><em class=${u.wait >= 2 ? 'wait' : ''}>${u.wait >= 2 ? html`${u.wait} min<i class="sr"> wait</i>` : 'No wait'}</em></button></li>`)}</ul></div>`}
+    <ul class="more"><li><button onClick=${() => setOpen('hole')}><${Icon} name="flag"/>We are on a different hole</button></li><li><button onClick=${() => setOpen('tell')}><${Icon} name="message-square"/>Tell the course something</button></li></ul>
     ${perk && html`<p class="hint">Finish in ${duration(perk.minutes)} of golf or less and get ${perk.text}. Time spent waiting does not count. Check in on at least 12 holes.</p>`}
     <button class="plain leave" onClick=${() => setOpen('leave')}>Leave round</button>`;
 }

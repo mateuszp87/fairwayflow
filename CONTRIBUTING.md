@@ -41,6 +41,6 @@ The tests check that every link goes somewhere.
 
 ## Add a course
 
-1. Add its OpenStreetMap data and scorecard, then add it to the list in `app/scripts/make-maps.mjs` and run `npm run maps --prefix app`.
+1. Add its OpenStreetMap data and scorecard, then add it to the list in `app/scripts/make-maps.mjs` and run `npm run maps --prefix app`. Then run `node app/scripts/get-photos.mjs <course id>` for its aerial photo (US only).
 2. Add its id to `COURSES` in `app/server.mjs`.
 3. Set its target round time with the course. Do not guess.

@@ -3,6 +3,7 @@ import { html, render } from './vendor/preact.js';
 import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Morning } from './morning.mjs';
+import { Flyover, Blame, BlindHole } from './flyover.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
 globalThis.FF_PREVIEW = true; // these screens are a demo, so never ask for location
@@ -31,8 +32,13 @@ if (spots.length) {
     const morning = new Morning(map), golfer = morning.api('golfer'), staff = morning.api('staff');
     let round = 0;
     const draw = el => {
-      const box = el.firstElementChild?.classList.contains('app') ? el.firstElementChild : el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: el.dataset.live === 'golfer' ? -1 : 0 })), kind = el.dataset.live;
-      render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${golfer} map=${map} dayKey="DEMO" canLocate=${false}/>` : html`<${Manage} key=${round} api=${staff} map=${map} name="You" canPrint=${false} only=${kind === 'role' ? el.dataset.only || 'now' : undefined} start=${kind === 'staff-full' ? asked.get('view') || 'now' : 'now'}/>`, box);
+      const kind = el.dataset.live, bare = kind === 'fly' || kind === 'blame';
+      const box = bare ? el : el.firstElementChild?.classList.contains('app') ? el.firstElementChild : el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: kind === 'golfer' || kind === 'hole' ? -1 : 0 }));
+      render(kind === 'fly' ? html`<${Flyover} key=${round} api=${staff} map=${map}/>`
+        : kind === 'blame' ? html`<${Blame} map=${map}/>`
+        : kind === 'hole' ? html`<${BlindHole} map=${map} hole=${+el.dataset.hole}/>`
+        : kind === 'golfer' ? html`<${Golfer} key=${round} api=${golfer} map=${map} dayKey="DEMO" canLocate=${false}/>`
+        : html`<${Manage} key=${round} api=${staff} map=${map} name="You" canPrint=${false} only=${kind === 'role' ? el.dataset.only || 'now' : undefined} start=${kind === 'staff-full' ? asked.get('view') || 'now' : 'now'}/>`, box);
     };
     // Start each screen when it is about to be seen.
     const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); e.target.dataset.on = '1'; draw(e.target); } }), { rootMargin: '400px' });
@@ -40,9 +46,9 @@ if (spots.length) {
 
     for (const group of $$('[data-tabs]')) {
       const panel = document.getElementById(group.dataset.tabs), tabs = $$('[role=tab]', group);
-      const pick = tab => { tabs.forEach(t => { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; }); panel.dataset.only = tab.dataset.tab; panel.setAttribute('aria-label', tab.textContent); draw(panel); };
+      const pick = tab => { tabs.forEach(t => { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; }); panel.dataset.only = tab.dataset.tab; panel.setAttribute('aria-label', tab.querySelector('b')?.textContent || tab.textContent); draw(panel); };
       tabs.forEach((t, i) => { t.addEventListener('click', () => pick(t)); t.tabIndex = i ? -1 : 0; t.setAttribute('aria-controls', panel.id); t.addEventListener('keydown', e => { const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!step) return; e.preventDefault(); const next = tabs[(i + step + tabs.length) % tabs.length]; next.focus(); pick(next); }); });
-      panel.setAttribute('aria-label', 'Pro shop');
+      panel.setAttribute('aria-label', tabs[0].querySelector('b')?.textContent || tabs[0].textContent);
     }
     const pause = document.querySelector('[data-demo=pause]');
     pause?.addEventListener('click', () => { morning.speed = morning.speed ? 0 : 20; pause.textContent = morning.speed ? 'Pause' : 'Play'; });
@@ -54,7 +60,7 @@ if (spots.length) document.querySelector(`[data-side="${asked.get('side') === 'c
 
 // ---------- Filters on the tools page ----------
 const filters = $$('.filters [data-who]');
-filters.forEach(b => b.addEventListener('click', () => { filters.forEach(x => x.setAttribute('aria-pressed', String(x === b))); $$('#tools > li').forEach(li => { li.hidden = b.dataset.who !== 'all' && li.dataset.who !== b.dataset.who; }); }));
+filters.forEach(b => b.addEventListener('click', () => { filters.forEach(x => x.setAttribute('aria-pressed', String(x === b))); $$('#tools > section').forEach(li => { li.hidden = b.dataset.who !== 'all' && li.dataset.who !== b.dataset.who; }); }));
 
 // ---------- Forms ----------
 $$('form[data-contact]').forEach(form => form.addEventListener('submit', async e => {
