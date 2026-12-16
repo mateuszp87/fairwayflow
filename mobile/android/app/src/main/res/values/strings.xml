@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fairway Flow</string>
+    <string name="title_activity_main">Fairway Flow</string>
+    <string name="package_name">com.fairwayflow.app</string>
+    <string name="custom_url_scheme">com.fairwayflow.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Location during your round</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_flag</string>
+    <string name="capacitor_background_geolocation_notification_color">#25613F</string>
+</resources>

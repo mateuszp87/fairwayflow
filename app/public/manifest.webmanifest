@@ -1,0 +1,15 @@
+{
+  "name": "Fairway Flow",
+  "short_name": "Fairway Flow",
+  "description": "See the wait ahead, yards to the green and when you will finish.",
+  "id": "/play",
+  "start_url": "/play",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#25613f",
+  "theme_color": "#25613f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>{{title}}</title>
+<meta name="description" content="{{about}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{about}}">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="site">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="news" aria-label="News"><p>We are looking for our first test courses. <a href="/courses#contact">Put yours forward</a></p></aside>
+<header class="head">
+  <a class="logo" href="/"><img src="/logo.png" alt="Fairway Flow home" width="102" height="60"></a>
+  <button class="burger" aria-expanded="false" aria-controls="menu">Menu</button>
+  <nav id="menu" aria-label="Main">
+    <div class="drop"><button aria-expanded="false" aria-controls="product">Product</button>
+      <div class="panel" id="product"><div><h2>For the course</h2>
+        <a href="/courses#shop"><b>Pro shop</b>Every group and a to-do list</a><a href="/courses#ranger"><b>Rangers and starters</b>One tap as each group passes</a><a href="/courses#grounds"><b>Grounds crew</b>Which holes are clear, and until when</a><a href="/courses#kitchen"><b>Food and drink</b>Orders timed to the turn</a></div>
+        <div><h2>For golfers</h2><a href="/golfers#finish"><b>Finish time</b>A range you can plan around</a><a href="/golfers#look"><b>Blind shots</b>See if a group is in the way</a><a href="/golfers#yards"><b>Yardage</b>Front, middle and back of the green</a></div></div></div>
+    <a class="top" href="/courses">For courses</a>
+    <a class="top" href="/golfers">For golfers</a>
+    <div class="drop"><button aria-expanded="false" aria-controls="resources">Resources</button>
+      <div class="panel small" id="resources"><div><a href="/demo"><b>Live demo</b>Both sides, one pretend morning</a><a href="/#questions"><b>Questions</b>Privacy, battery, price</a><a href="/privacy"><b>Privacy</b>What we store and who sees it</a></div></div></div>
+    <span class="push"></span>
+    <a class="top" href="/manage">Course log in</a>
+    <a class="btn" href="/get-app">Get the app</a>
+  </nav>
+</header>
+<main id="main">
+{{main}}
+</main>
+<footer class="foot">
+  <div class="wrap cols5">
+    <a class="logo" href="/"><img src="/logo-white.png" alt="Fairway Flow home" width="136" height="80"></a>
+    <div><h2>Courses</h2><a href="/courses">Overview</a><a href="/courses#grounds">Grounds crew</a><a href="/courses#kitchen">Food and drink</a><a href="/courses#contact">Talk to us</a><a href="/manage">Course log in</a></div>
+    <div><h2>Golfers</h2><a href="/golfers">Overview</a><a href="/get-app">Get the app</a><a href="/play">Open in this browser</a></div>
+    <div><h2>Resources</h2><a href="/demo">Live demo</a><a href="/#questions">Questions</a></div>
+    <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/privacy#safety">Safety on the course</a></div>
+  </div>
+  <p class="wrap fine">Course maps © OpenStreetMap contributors. Bandon Dunes, Pebble Beach, Pinehurst and TPC Sawgrass are shown as examples. They are not partners of Fairway Flow.</p>
+</footer>
+<script type="module" src="/site.mjs"></script>
+</body>
+</html>

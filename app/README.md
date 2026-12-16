@@ -1,0 +1,84 @@
+# Fairway Flow app
+
+The public site, the golfer app and the course log in, all from one small server.
+
+## Try it
+
+```sh
+cd app
+npm run demo
+```
+
+- Public site: http://localhost:8080
+- Golfer: http://localhost:8080/play?c=bandon&k=DEMO
+- Course: http://localhost:8080/manage?c=bandon (staff code: `demo`)
+
+Open the golfer and the course side by side. The demo runs a made-up morning at 20 times normal speed and saves nothing.
+
+## Run it for real
+
+```sh
+STAFF_CODE=pick-something-long npm start
+```
+
+1. Open `/manage`, sign in, and paste the day's tee times under **Tee sheet**.
+2. Print the sign with the QR code. The code changes every day.
+3. Golfers scan it and tap once at each tee.
+4. Turn on food orders or a good pace thank-you under **Settings** if you want them. Both start off.
+
+| Setting | What it does |
+| --- | --- |
+| `STAFF_CODE` | What staff type to sign in. If you leave it out, the server makes one up and prints it. |
+| `PORT` | Defaults to 8080 |
+| `DATA_DIR` | Where the day is saved. Defaults to `app/data` |
+| `APP_ORIGINS` | Only change this if the phone apps use a different address scheme |
+| `INSECURE_COOKIES=1` | Only for testing on `http://`. Real use needs `https://`, and phone location will not work without it. |
+
+It needs a host that runs one Node process all day and keeps files on disk. The `Dockerfile` in the main folder has everything. Run one copy only, because the live day is held in memory.
+
+Messages from the contact forms are saved in `DATA_DIR/contacts.jsonl`. Nothing emails you yet, so check that file.
+
+## How it works
+
+Golfers mostly send one thing: "our group reached the tee of hole N." If location is on, the phone also sends how far along the hole it is, to the nearest tenth. `shared/engine.mjs` works out the rest.
+
+- **Waits.** A group cannot tee off until the group ahead is clear, and cannot putt out until they leave the green.
+- **Finish times.** The rest of the round is played out 80 times with small random delays, because small delays pile up into queues. The screen shows a range, not one time.
+- **Who is slow.** Time spent waiting is taken out first. Staff are only sent to a group after three or more check-ins show the delay is its own.
+- **Quiet groups.** They are estimated from the groups around them, marked as estimates, and put on the staff to-do list.
+
+### Privacy
+
+Phone location never leaves the phone. The phone works out the hole and sends that, plus how far along it, to the nearest tenth. That detail is used for a few minutes and deleted at the end of the day. People without the day's code only see how busy each hole is, never tee times or groups.
+
+### How accurate is it?
+
+`npm run backtest` plays 60 made-up days and compares each forecast with what happened. The made-up golfers follow the same blocking rules as the engine, so **treat this as a best case until it is tested on a real course**.
+
+## Known limits
+
+- A web page cannot follow a phone that is locked or in a pocket, so location check-in there only works while the page is open. The phone apps in `../mobile` are built to fix that. Tapping at each tee always works.
+- Hole targets come from par and a course-wide target. Each course should set its own.
+- There is one shared staff code. There are no separate staff accounts yet.
+- 18-hole rounds starting on hole 1 only. No shotgun starts or 9-hole rounds yet.
+- Bandon Dunes, Pebble Beach, Pinehurst and TPC Sawgrass are map examples. None of them is a partner.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `server.mjs` | Pages, live updates, saving, log in |
+| `shared/engine.mjs` | All the traffic logic. No screens and no network in here |
+| `shared/sim.mjs`, `shared/demo.mjs` | The made-up golfers |
+| `public/golfer.mjs`, `public/manage.mjs` | The two apps |
+| `public/ui.mjs` | The map, the course line and the live connection |
+| `public/morning.mjs` | Runs the demo inside a web page, with no server |
+| `site/` | Public pages. `layout.html` holds the menu and footer |
+
+## Tests
+
+```sh
+npm test
+```
+
+Course maps are from OpenStreetMap contributors (ODbL). Barlow is under the SIL Open Font License. Preact, htm and qrcode-generator are in `public/vendor`.

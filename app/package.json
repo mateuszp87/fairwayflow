@@ -1,0 +1,13 @@
+{
+  "name": "fairway-flow-app",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node server.mjs --demo",
+    "test": "node --test tests/*.test.mjs",
+    "backtest": "node tests/backtest.mjs",
+    "maps": "node scripts/make-maps.mjs"
+  }
+}

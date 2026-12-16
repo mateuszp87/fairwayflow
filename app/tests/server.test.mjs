@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createApp, atLocal, localTime, localDate } from '../server.mjs';
+
+const open = async options => { const app = createApp({ log: () => {}, secure: false, ...options }); await new Promise(r => app.server.listen(0, r)); const base = `http://127.0.0.1:${app.server.address().port}`;
+  const call = async (p, body, cookie = '', headers = {}) => { const r = await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie, ...headers }, body: JSON.stringify(body) }); return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0], body: await r.json() }; };
+  const live = async (q, cookie = '') => { const stop = new AbortController(), r = await fetch(`${base}/api/live?${q}`, { headers: { cookie }, signal: stop.signal }); if (r.status !== 200) return { status: r.status }; const { value } = await r.body.getReader().read(); stop.abort(); return JSON.parse(new TextDecoder().decode(value).slice(6)); };
+  return { app, base, call, live }; };
+
+test('a full morning: staff post tee times, a golfer joins, checks in, and staff see it', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-')), { app, call, live } = await open({ staffCode: 'right', dataDir });
+  try {
+    assert.equal((await call('/api/staff/login', { code: 'wrong' })).status, 401);
+    assert.equal((await call('/api/staff/teesheet', { c: 'bandon', rows: [] })).status, 401);
+    assert.equal((await live('c=bandon&as=staff')).status, 401);
+    const staff = (await call('/api/staff/login', { code: 'right' })).cookie, tz = 'America/Los_Angeles';
+    const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(Date.now()).split(':').map(Number);
+    const first = Math.max(0, h * 60 + m - 5);
+    assert.equal((await call('/api/staff/teesheet', { c: 'bandon', rows: [{ minutes: first, size: 4 }, { minutes: Math.min(1439, first + 10), size: 2 }] }, staff)).status, 200);
+    const view = await live('c=bandon&as=staff', staff), g = view.groups[0].id;
+    assert.equal((await call('/api/sheet', { c: 'bandon', key: 'NOPE' })).status, 403);
+    assert.equal((await call('/api/check', { c: 'bandon', hole: 1 })).status, 401);
+    const golfer = (await call('/api/join', { c: 'bandon', key: view.key, group: g })).cookie;
+    assert.equal((await call('/api/check', { c: 'bandon', hole: 1 }, golfer)).status, 200);
+    assert.equal((await live('c=bandon', golfer)).me.lastHole, 1);
+    assert.equal((await live('c=bandon&as=staff', golfer)).status, 401, 'a golfer cannot open the staff feed');
+    assert.equal((await live('c=bandon')).role, 'public');
+    assert.equal((await live('c=bandon&as=staff', staff)).groups[0].started, true);
+    await call('/api/report', { c: 'bandon', kind: 'hand', hole: 1 }, golfer);
+    assert.match((await live('c=bandon&as=staff', staff)).todo[0].title, /needs a hand/);
+    await new Promise(r => setTimeout(r, 400));
+    const saved = fs.readFileSync(path.join(dataDir, 'bandon.json'), 'utf8');
+    assert.ok(!saved.includes(golfer.split('=')[1]), 'join tokens are stored hashed');
+    const again = createApp({ staffCode: 'right', dataDir, log: () => {} });
+    assert.equal(again.today('bandon').groups[0].checks.length, 1, 'a restart keeps the day'); again.stop();
+  } finally { app.stop(); }
+});
+
+test('the phone apps sign in with a token, and a check-in saved without signal keeps its real time', async () => {
+  const { app, base } = await open({ demo: true });
+  try {
+    const origin = 'capacitor://localhost', post = (p, body, token) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fairway-App': '1', origin, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ c: 'bandon', ...body }) });
+    const pre = await fetch(`${base}/api/join`, { method: 'OPTIONS', headers: { origin } });
+    assert.equal(pre.status, 204); assert.equal(pre.headers.get('access-control-allow-origin'), origin);
+    assert.equal((await fetch(`${base}/api/courses`, { headers: { origin: 'https://evil.example' } })).headers.get('access-control-allow-origin'), null);
+    assert.equal((await fetch(`${base}/api/staff/login`, { method: 'OPTIONS', headers: { origin } })).headers.get('access-control-allow-origin'), null, 'staff actions are not open to the apps');
+    const g = app.courses.bandon.day.groups.at(-1), joined = await post('/api/join', { key: 'DEMO', group: g.id });
+    assert.equal(joined.headers.get('set-cookie'), null);
+    const { token } = await joined.json(), hole = g.checks.at(-1).hole + 1, before = g.checks.at(-1).at;
+    assert.equal((await post('/api/check', { hole, ago: 5 }, token)).status, 200);
+    const gap = app.clock('bandon') - g.checks.at(-1).at;
+    assert.ok(gap >= 95_000 && gap < 130_000, `recorded ${gap} ms of demo time ago`); assert.ok(g.checks.at(-1).at > before);
+    assert.equal((await post('/api/check', { hole: hole + 1 }, 'x'.repeat(24))).status, 401);
+  } finally { app.stop(); }
+});
+
+test('the public site, and the contact form', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-')), { app, base, call } = await open({ staffCode: 'x', dataDir });
+  try {
+    for (const p of ['/', '/courses', '/golfers', '/get-app', '/demo', '/privacy', '/play', '/manage']) {
+      const page = await (await fetch(base + p)).text(); assert.ok(!page.includes('{{'), p);
+      for (const [, link] of page.matchAll(/(?:href|src)="(\/[^"#]*)/g)) assert.equal((await fetch(base + link)).status, 200, `${p} links to ${link}`);
+      for (const [, to, id] of page.matchAll(/href="(\/[^"#]*)#([^"]+)"/g)) assert.ok((await (await fetch(base + to)).text()).includes(`id="${id}"`), `${to}#${id}`);
+    }
+    assert.equal((await call('/api/contact', { email: 'nope' })).status, 400);
+    assert.equal((await call('/api/contact', { email: 'pro@club.com', course: 'Test GC' })).status, 200);
+    await call('/api/contact', { email: 'bot@spam.com', website: 'x' });
+    const saved = fs.readFileSync(path.join(dataDir, 'contacts.jsonl'), 'utf8');
+    assert.ok(saved.includes('pro@club.com') && !saved.includes('spam'));
+    assert.equal((await fetch(`${base}/data/contacts.jsonl`)).status, 404);
+  } finally { app.stop(); }
+});
+
+test('bad requests get a clear answer', async () => {
+  const { app, base, call } = await open({ demo: true });
+  try {
+    assert.equal((await call('/api/sheet', { c: '__proto__', key: 'x' })).status, 404);
+    assert.equal((await call('/api/constructor', { c: 'bandon' })).status, 404);
+    assert.equal((await fetch(`${base}/api/join`)).status, 405);
+    assert.equal((await fetch(`${base}/api/join`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' })).status, 415);
+    assert.equal((await fetch(`${base}/api/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{oops' })).status, 400);
+    for (const p of ['/../server.mjs', '/%2e%2e/server.mjs', '/shared/..%2fserver.mjs', '/data/bandon.json', '/package.json']) assert.equal((await fetch(base + p)).status, 404, p);
+    for (const p of ['/', '/manage', '/app.css', '/golfer.mjs', '/maps/pebble.json']) assert.equal((await fetch(base + p)).status, 200, p);
+    for (let i = 0; i < 10; i++) await call('/api/staff/login', { code: 'guess' });
+    assert.equal((await call('/api/staff/login', { code: 'demo' })).status, 429, 'guessing the staff code is slowed down');
+  } finally { app.stop(); }
+});
+
+test('tee times use the course clock, in winter and summer', () => {
+  for (const [date, tz] of [['2026-01-15', 'America/Los_Angeles'], ['2026-07-15', 'America/Los_Angeles'], ['2026-03-08', 'America/New_York']]) { const t = atLocal(date, 8 * 60 + 10, tz); assert.equal(localTime(t, tz), '8:10'); assert.equal(localDate(t, tz), date); }
+});

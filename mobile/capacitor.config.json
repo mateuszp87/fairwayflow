@@ -1,0 +1,7 @@
+{
+  "appId": "com.fairwayflow.app",
+  "appName": "Fairway Flow",
+  "webDir": "www",
+  "backgroundColor": "#25613f",
+  "android": { "useLegacyBridge": true }
+}
