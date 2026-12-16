@@ -1,16 +1,14 @@
 // A pretend day of golf, used for the demo and to test the forecasts.
 // Groups really block each other here: nobody tees off until the group ahead is clear.
 import { MIN, checkIn } from './engine.mjs';
+import { rng } from './walk.mjs';
 
-export function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
+export { rng };
 
 export class Sim {
   // slow: { index, from, to, times } makes one group struggle on some holes.
-  constructor(course, day, { seed = 7, checkRate = 0.9, slow = null, manual = null } = {}) {
-    this.course = course; this.day = day; this.rand = rng(seed); this.checkRate = checkRate; this.manual = manual;
+  constructor(course, day, { seed = 7, checkRate = 0.9, slow = null, manual = null, walkers = null } = {}) {
+    this.course = course; this.day = day; this.rand = rng(seed); this.checkRate = checkRate; this.manual = manual; this.walkers = walkers;
     this.players = day.groups.map((g, i) => ({ id: g.id, speed: 0.9 + this.rand() * 0.2, quiet: this.rand() > checkRate + 0.08, slow: slow && slow.index === i ? slow : null, hole: 0, state: 'tee', arr: [], off: [], done: [] }));
     this.now = null;
   }
@@ -23,7 +21,7 @@ export class Sim {
     const { holes } = this.course;
     this.players.forEach((p, i) => {
       const g = this.day.groups.find(g => g.id === p.id);
-      if (!g || p.state === 'in') return;
+      if (!g || p.state === 'in' || p.held) return;
       if (p.state === 'tee') {
         const h = p.hole;
         if (h === 0 && t < g.tee) return;
@@ -36,7 +34,7 @@ export class Sim {
           if (t < clear) return;
         }
         const struggling = p.slow && h + 1 >= p.slow.from && h + 1 <= p.slow.to ? p.slow.times : 1;
-        p.off[h] = t; p.end = p.end || []; p.end[h] = t + holes[h].target * p.speed * this.noise() * struggling * MIN; p.state = 'play';
+        p.off[h] = t; p.end = p.end || []; p.end[h] = t + holes[h].target * p.speed * (this.walkers ? this.walkers.share(p.id, h, g.size) : this.noise()) * struggling * MIN; p.state = 'play';
       } else if (t >= p.end[p.hole]) {
         // Nobody putts out until the group ahead is off that green.
         const ahead = this.players.slice(0, i).reverse().find(a => this.day.groups.some(g => g.id === a.id));
