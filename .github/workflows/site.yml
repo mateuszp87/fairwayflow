@@ -1,0 +1,52 @@
+# Puts the public site online with GitHub Pages every time main changes.
+# To turn it on: Settings, then Pages, then set Source to "GitHub Actions". Then run this from the Actions tab once.
+# Until then it builds the site and stops there.
+# To switch the request forms on, add a repository variable called CONTACT_EMAIL. That address will be public.
+name: Site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - id: pages
+        name: Is GitHub Pages turned on?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq '"base=\(.html_url | sub("https?://[^/]+"; ""))\naddress=\(.html_url)"' > page.txt 2>/dev/null; then
+            cat page.txt >> "$GITHUB_OUTPUT"; echo "on=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=no" >> "$GITHUB_OUTPUT"; echo "::notice::GitHub Pages is off. Turn it on under Settings, Pages, Source: GitHub Actions, then run this again."
+          fi
+      - run: npm run site
+        env:
+          BASE: ${{ steps.pages.outputs.base || '/' }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      - if: steps.pages.outputs.on == 'yes'
+        uses: actions/upload-pages-artifact@v4
+        with: { path: app/out }
+  publish:
+    needs: build
+    if: needs.build.outputs.on == 'yes'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - id: go
+        uses: actions/deploy-pages@v4

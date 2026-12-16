@@ -21,9 +21,23 @@ The tests check rules 2, 3 and 4. If one fails, fix the code and not the test.
 ## Style
 
 - No build step and no framework to install. The browser files are what you edit.
-- Colours and type are at the top of `app/public/app.css`.
+- Colours and type are at the top of `app/public/app.css`. Use those names and don't add new colours in other files. Green is for actions, amber for waiting, clay for a problem, and everything else is white or grey-green.
+- Hanken Grotesk is for everything people read. Libre Caslon Condensed is only for page headlines.
+- Keep screens quiet: thin borders, one filled button per group of buttons, and no all-caps labels.
 - Write for someone standing in the sun with one hand free: short words, big buttons, dark text.
 - The logo rules are in [BRAND.md](BRAND.md).
+
+## Change the public site
+
+| To change | Edit |
+| --- | --- |
+| A page | `app/site/pages/`. The short codes like `{{i:clock}}` are listed at the top of `app/site/compose.mjs` |
+| The menu or footer | `app/site/layout.html` |
+| The tools page | `app/site/tools.mjs`. Only list things that work |
+| A guide | Add it to `app/site/guides.mjs` and put the text in `app/site/pages/guides/` |
+| What is new | `app/site/news.mjs`. Only list things that are built |
+
+The tests check that every link goes somewhere.
 
 ## Add a course
 

@@ -3,6 +3,8 @@ import qrcode from './vendor/qr.js';
 import { httpApi } from './ui.mjs';
 import { Manage, Login } from './manage.mjs';
 
+const still = globalThis.FF_STATIC; // the public copy of the site, which has no server
+
 const qr = url => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
@@ -18,4 +20,11 @@ function App() {
   return html`<${Manage} key=${course} api=${api} map=${map} name=${name} qr=${qr} link=${k => `${location.origin}/play?c=${course}&k=${k}`}
     onLogout=${() => fetch('/api/staff/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(() => setWho({ ...who, staff: false }))}/>`;
 }
-render(html`<${App}/>`, document.getElementById('app'));
+const root = document.getElementById('app'), pick = new URLSearchParams(location.search).get('c');
+if (!still) render(html`<${App}/>`, root);
+else if (!pick) render(html`<${Login} offline/>`, root);
+else {
+  globalThis.FF_PREVIEW = true;
+  const [map, { Morning }] = await Promise.all([fetch('maps/bandon.json').then(r => r.json()), import('./morning.mjs')]);
+  render(html`<p class="demo-note">A made-up morning. <a href=${still.base}>Back to the site</a></p><${Manage} api=${new Morning(map).api('staff')} map=${map} name="You" canPrint=${false}/>`, root);
+}

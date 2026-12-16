@@ -1,0 +1,34 @@
+// Makes a copy of the public site that any static host can serve, such as GitHub Pages. Nothing here needs a server.
+//   node app/scripts/build-static.mjs            for a site at the top of a domain
+//   BASE=/monad-good/ node app/scripts/build-static.mjs     for a site in a folder
+// CONTACT_EMAIL=you@example.com turns the request forms on. They open an email to that address.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compose, PAGES } from '../site/compose.mjs';
+
+const app = fileURLToPath(new URL('../', import.meta.url)), out = path.resolve(process.env.OUT || path.join(app, 'out'));
+const base = `/${(process.env.BASE || '/').replace(/^\/|\/$/g, '')}/`.replace('//', '/'), contact = process.env.CONTACT_EMAIL || '';
+if (contact && !/^[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+$/.test(contact)) { console.error('CONTACT_EMAIL does not look like an email address.'); process.exit(1); }
+const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true }); fs.writeFileSync(path.join(out, file), text); };
+const flags = `<script>globalThis.FF_STATIC=${JSON.stringify({ base, contact })}</script>`;
+// Page addresses end in a slash here, because each page is a folder with an index file.
+const pagePaths = new Set([...Object.keys(PAGES), '/play', '/manage']);
+const address = link => { const [, p, rest] = link.match(/^([^?#]*)(.*)$/); return base + p.slice(1) + (pagePaths.has(p) && p !== '/' ? '/' : '') + rest; };
+const fix = html => html.replace(/(href|src|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace('</head>', () => `${flags}\n</head>`);
+
+fs.rmSync(out, { recursive: true, force: true });
+fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|sw\.js$/.test(f) });
+fs.cpSync(path.join(app, 'shared'), path.join(out, 'shared'), { recursive: true });
+for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), fix(compose(p, { contact: !!contact })));
+for (const p of ['play', 'manage']) put(`${p}/index.html`, fix(fs.readFileSync(path.join(app, 'public', `${p}.html`), 'utf8')).replace('<head>', `<head>\n<base href="${base}">`));
+put('404.html', fix(compose('/', { contact: !!contact })).replace(/<main id="main">[\s\S]*<\/main>/, `<main id="main"><section class="end" style="border:0"><div class="wrap"><h1 class="d2">That page is not here</h1><p class="big">It may have moved when we rebuilt the site.</p><p class="acts"><a class="btn" href="${base}">Go to the home page</a></p></div></section></main>`));
+const list = fs.readdirSync(path.join(app, 'public/maps')).map(f => JSON.parse(fs.readFileSync(path.join(app, 'public/maps', f), 'utf8'))).map(({ id, name, region }) => ({ id, name, region }));
+put('courses.json', JSON.stringify({ courses: list }));
+// In a folder, the engine sits next to the page scripts instead of above them, and file addresses need the folder name.
+const swap = (file, a, b) => { const f = path.join(out, file), s = fs.readFileSync(f, 'utf8'); if (!s.includes(a)) throw new Error(`${file} changed shape. Update build-static.mjs.`); fs.writeFileSync(f, s.replaceAll(a, b)); };
+swap('morning.mjs', '../shared/', './shared/'); swap('app.css', 'url(/fonts/', 'url(fonts/');
+for (const a of ['"/play"', '"/icon-']) swap('manifest.webmanifest', a, a.replace('"/', `"${base}`)); swap('manifest.webmanifest', '"scope": "/"', `"scope": "${base}"`);
+for (const a of ['"/logo.png"', '"/manage?', '"/courses"', '"/play"']) swap('manage.mjs', a, a.replace('"/', `"${base}`)); swap('manage.mjs', '<a href="/">', `<a href="${base}">`);
+put('.nojekyll', '');
+console.log(`Site is in ${path.relative(process.cwd(), out) || out}, for ${base}. Request forms are ${contact ? `on, to ${contact}` : 'off. Set CONTACT_EMAIL to turn them on'}.`);

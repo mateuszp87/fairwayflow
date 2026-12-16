@@ -24,6 +24,8 @@ Then open http://localhost:8080. The demo is a made-up morning running at 20 tim
 npm test
 ```
 
+To make a copy of the public site for a static host, run `npm run site`. See [app/README.md](app/README.md#put-only-the-public-site-online).
+
 ## Where things are
 
 | Folder | What it is |

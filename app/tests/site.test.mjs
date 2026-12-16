@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { compose, PAGES } from '../site/compose.mjs';
+import { TOOLS, WHO } from '../site/tools.mjs';
+
+const script = fileURLToPath(new URL('../scripts/build-static.mjs', import.meta.url));
+const build = env => { const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-site-')); execFileSync(process.execPath, [script], { env: { ...process.env, CONTACT_EMAIL: '', ...env, OUT: out }, stdio: 'pipe' }); return out; };
+const links = html => [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]).filter(l => !/^(https?:|mailto:)/.test(l));
+
+test('every page fills in, and every link on it goes somewhere', () => {
+  const ids = Object.fromEntries(Object.keys(PAGES).map(p => [p, new Set([...compose(p).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]))]));
+  for (const page of Object.keys(PAGES)) for (const contact of [true, false]) {
+    const html = compose(page, { contact });
+    assert.ok(!html.includes('{{'), `${page} has a short code that was not filled in`);
+    assert.equal((html.match(/<h1/g) || []).length, 1, `${page} needs one main headline`);
+    for (const link of links(html)) {
+      const [at, id] = link.split('#'), to = (at || page).split('?')[0];
+      if (/\.(css|mjs|png|woff2|webmanifest)$/.test(to)) { assert.ok(fs.existsSync(new URL(`../public${to}`, import.meta.url)), `${page} asks for ${to}`); continue; }
+      assert.ok(PAGES[to] || ['/play', '/manage'].includes(to), `${page} links to ${link}`);
+      if (id) assert.ok(ids[to].has(id), `${page} links to ${link}, which is not on that page`);
+    }
+  }
+  for (const t of TOOLS) assert.ok(WHO[t.who], t.name);
+});
+
+test('the hosted copy works from a folder and only shows forms when they can be sent', () => {
+  const out = build({ BASE: '/some-folder/' });
+  const pages = fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith('.html'));
+  assert.equal(pages.length, Object.keys(PAGES).length + 3); // play, manage and the not found page
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(out, f), 'utf8');
+    assert.ok(!html.includes('<form'), `${f} has a form with nowhere to go`);
+    for (const link of links(html)) if (!link.startsWith('#')) {
+      assert.ok(link.startsWith('/some-folder/'), `${f} has ${link}`);
+      const file = path.join(out, link.slice('/some-folder/'.length).split(/[?#]/)[0]);
+      assert.ok(fs.existsSync(/\/$/.test(file) || file === out ? path.join(file, 'index.html') : file), `${f} links to ${link}`);
+    }
+  }
+  fs.rmSync(out, { recursive: true });
+  const open = build({ CONTACT_EMAIL: 'hello@example.com' });
+  assert.match(fs.readFileSync(path.join(open, 'contact/index.html'), 'utf8'), /<form[\s\S]*Request a demo/);
+  fs.rmSync(open, { recursive: true });
+});

@@ -157,11 +157,11 @@ export function CourseMap({ map, holes, groups, focus = null, onHole, onGroup, h
       ${map.holes.map(o => { const load = holes?.[o.hole - 1]; return load?.busy === 2 || load?.waiting ? html`<polyline key=${`j${o.hole}`} class="jam" points=${o.path.join(' ')} stroke-width=${7 * s}/>` : null; })}
       ${map.holes.map(o => { const [x, y] = o.path.at(-1), load = holes?.[o.hole - 1], jam = load?.busy === 2 || load?.waiting;
         return html`<g key=${o.hole} class="flag ${jam ? 'jammed' : ''} ${focus === o.hole ? 'on' : ''}" transform=${`translate(${x} ${y}) scale(${s})`} role=${onHole ? 'button' : null} tabindex=${onHole ? 0 : null} aria-label=${`Hole ${o.hole}${jam ? ', backed up' : ''}`}
-          onClick=${() => onHole?.(o.hole)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onHole?.(o.hole))}><circle r="22" class="hit"/><circle r="11"/><text y="4.5">${o.hole}</text></g>`; })}
+          onClick=${() => onHole?.(o.hole)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onHole?.(o.hole))}><circle r="22" class="hit"/><circle r="10.5"/><text y="4.2">${o.hole}</text></g>`; })}
       ${groups?.map(g => { const [x, y] = pointAt(map.holes[g.hole - 1].path, Math.min(g.frac, 0.93)); const tag = g.label && (g.kind === 'me' || zoomed || g.strong);
         return html`<g key=${g.id} class="pin ${g.kind} ${still() ? '' : 'glide'}" style=${`transform: translate(${x}px, ${y}px)`} role=${onGroup ? 'button' : 'img'} tabindex=${onGroup ? 0 : null} aria-label=${g.name || g.label || 'Another group'}
           onClick=${() => onGroup?.(g.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onGroup?.(g.id))}><g transform=${`scale(${s})`}>
-            ${onGroup && html`<circle r="18" class="hit"/>`}<circle r=${g.kind === 'me' ? 11 : 7.5}/>${tag && html`<g transform=${`translate(0 ${g.kind === 'ahead' ? 22 : -24})`}><rect x=${-g.label.length * 4.2 - 8} y="-11" width=${g.label.length * 8.4 + 16} height="21" rx="4"/><text y="4.5">${g.label}</text></g>`}</g></g>`; })}
+            ${onGroup && html`<circle r="18" class="hit"/>`}<circle r=${g.kind === 'me' ? 11 : 7.5}/>${tag && html`<g transform=${`translate(0 ${g.kind === 'ahead' ? 22 : -24})`}><rect x=${-g.label.length * 3.9 - 8} y="-11" width=${g.label.length * 7.8 + 16} height="22" rx="11"/><text y="4.5">${g.label}</text></g>`}</g></g>`; })}
       ${here && html`<g class="here" transform=${`translate(${here[0]} ${here[1]}) scale(${s})`}><circle r="16" class="halo"/><circle r="7"/></g>`}
     </svg>`}<small class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small></div>`;
 }

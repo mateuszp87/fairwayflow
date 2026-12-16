@@ -1,15 +1,17 @@
 // What course staff see. `api` is the live server, or the in-page demo.
 import { html, useState, useEffect, useRef } from './vendor/preact.js';
+import { icon } from './icons.mjs';
 import { useLive, useToast, CourseMap, HoleLine, Sheet, HolePicker, STATUS, tone, clockText, duration, minutes, Root, saved } from './ui.mjs';
 
-const TABS = [['now', 'Now'], ['spot', 'Spotter'], ['grounds', 'Grounds crew'], ['food', 'Food orders'], ['sheet', 'Tee sheet'], ['learned', 'What we learned'], ['settings', 'Settings']];
+const TABS = [['now', 'Now', 'list-checks'], ['spot', 'Spotter', 'binoculars'], ['grounds', 'Grounds crew', 'sprout'], ['food', 'Food orders', 'utensils'], ['sheet', 'Tee sheet', 'calendar-clock'], ['learned', 'What we learned', 'chart-column'], ['settings', 'Settings', 'settings-2']];
+const Icon = ({ name }) => html`<span class="ic" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`;
 
 const ALERTS = 'ff-staff-alerts';
 const KIND = { closing: 'wait', slow: 'bad', report: 'bad', jam: 'wait', hold: 'wait', unseen: 'unsure', late: 'unsure' };
 
 // `only` locks it to one screen, which the public site uses to show real screens.
-export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, only }) {
-  const [view, linked] = useLive(api), [say, toast] = useToast(), [chosen, setTab] = useState('now'), [group, setGroup] = useState(null), [write, setWrite] = useState(null), tab = only || chosen;
+export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, only, start = 'now' }) {
+  const [view, linked] = useLive(api), [say, toast] = useToast(), [chosen, setTab] = useState(TABS.some(x => x[0] === start) ? start : 'now'), [group, setGroup] = useState(null), [write, setWrite] = useState(null), tab = only || chosen;
   // Pop up on this computer when something new needs doing. Only while this page is open.
   const known = useRef(null);
   useEffect(() => {
@@ -23,7 +25,7 @@ export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, on
   const shared = { view, t, act, setGroup, setWrite, say, map }, count = { now: view.todo.length, food: view.orders.filter(o => o.state === 'new').length };
   const picked = view.groups.find(g => g.id === group), Screen = { now: Now, spot: Spotter, grounds: Grounds, food: Food, sheet: TeeSheet, learned: Learned, settings: Settings }[tab];
   return html`<${Root()} class="manage ${only ? 'only' : ''}">
-    <header class="bar"><h1>${map.name}</h1><time>${t(view.now)}</time>${!only && html`<nav aria-label="Sections">${TABS.map(([k, label]) => html`<button key=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => setTab(k)}>${label}${count[k] ? html`<i aria-label=${`${count[k]} waiting`}>${count[k]}</i>` : ''}</button>`)}</nav>`}${onLogout && html`<button class="out" onClick=${onLogout}>Sign out</button>`}</header>
+    <header class="bar"><h1>${map.name}</h1><time>${t(view.now)}</time>${!only && html`<nav aria-label="Sections">${TABS.map(([k, label, pic]) => html`<button key=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => setTab(k)}><${Icon} name=${pic}/>${label}${count[k] ? html`<i aria-label=${`${count[k]} waiting`}>${count[k]}</i>` : ''}</button>`)}</nav>`}${onLogout && html`<button class="out" onClick=${onLogout}><${Icon} name="log-out"/>Sign out</button>`}</header>
     <div class="screen">${!linked && html`<p class="offline" role="status">Connection lost. Showing ${t(view.now)}. Trying again.</p>`}
       <${Screen} ...${shared} selected=${group} link=${link} qr=${qr} canPrint=${canPrint}/></div>
     ${picked && html`<${Group} g=${picked} ...${shared} onClose=${() => setGroup(null)}/>`}
@@ -35,8 +37,9 @@ function Now({ view, t, act, setGroup, setWrite, selected, map }) {
   const on = view.groups.filter(g => g.started && !g.finished), [hole, setHole] = useState(null);
   const pins = on.map(g => ({ id: g.id, hole: g.hole, frac: g.frac, kind: tone(g.status), label: t(g.tee), strong: tone(g.status) === 'bad' || g.id === selected, name: `${t(g.tee)} group, hole ${g.hole}, ${STATUS[g.status]}` }));
   const good = on.filter(g => tone(g.status) === 'ok').length;
-  return html`<section class="field"><h2 class="sr">Every group in order</h2>${on.length ? html`<div class="scroll"><${HoleLine} holes=${view.holes} groups=${view.groups} tz=${view.tz} selected=${selected} onGroup=${setGroup}/></div>` : html`<p class="none">No groups on the course. ${view.groups.length ? 'They show up here at their first check-in.' : 'Add today’s tee times to get started.'}</p>`}</section>
-    <div class="cols"><section class="todo" aria-label="To do"><header><h2>${view.todo.length ? `${view.todo.length} thing${view.todo.length === 1 ? '' : 's'} to do` : 'Nothing to do right now'}</h2><p>${on.length ? `${good} of ${on.length} groups are moving well. ${view.checking === view.onCourse ? 'Everyone is checking in.' : `${view.checking} of ${view.onCourse} are checking in.`}` : ''}</p></header>
+  const worst = view.holes.reduce((a, h) => (h.wait > a.wait ? h : a), { wait: 0 });
+  return html`${on.length > 0 && html`<dl class="stats"><div><dt>On the course</dt><dd>${on.length}<small>groups</small></dd></div><div><dt>Moving well</dt><dd>${good}<small>of ${on.length} groups</small></dd></div><div><dt>Longest wait</dt><dd>${worst.wait >= 1 ? `${worst.wait} min` : 'None'}<small>${worst.wait >= 1 ? `on hole ${worst.hole}` : 'no hole is backed up'}</small></dd></div><div><dt>Checking in</dt><dd>${view.checking}<small>of ${view.onCourse} groups</small></dd></div></dl>`}<section class="field"><h2 class="sr">Every group in order</h2>${on.length ? html`<div class="scroll"><${HoleLine} holes=${view.holes} groups=${view.groups} tz=${view.tz} selected=${selected} onGroup=${setGroup}/></div>` : html`<p class="none">No groups on the course. ${view.groups.length ? 'They show up here at their first check-in.' : 'Add today’s tee times to get started.'}</p>`}</section>
+    <div class="cols"><section class="todo" aria-label="To do"><header><h2>${view.todo.length ? `${view.todo.length} thing${view.todo.length === 1 ? '' : 's'} to do` : 'Nothing to do right now'}</h2><p>${view.todo.length ? 'The one holding up the most people is first.' : on.length ? 'Everyone is moving. We will tell you when that changes.' : ''}</p></header>
         <ul>${view.todo.map(x => html`<li key=${x.key} class=${KIND[x.kind]}><h3>${x.title}</h3><p>${x.why}</p><div class="row">${buttons(x, { act, setWrite, setGroup })}</div></li>`)}</ul>
         <button class="quiet" onClick=${() => setWrite({ to: 'all' })}>Message every group</button></section>
       <section class="where" aria-label="Map"><${CourseMap} map=${map} holes=${view.holes} groups=${pins} focus=${hole} onHole=${h => setHole(hole === h ? null : h)} onGroup=${setGroup}/>${hole && html`<button class="back" onClick=${() => setHole(null)}>Whole course</button>`}</section></div>
@@ -136,8 +139,10 @@ function Settings({ view, act, t, say }) {
       ${view.perks.length > 0 && html`<div><h3>Earned today</h3><ul class="plainlist">${view.perks.map(p => html`<li key=${p.id}><span>${t(p.tee)} group, code <b>${p.code}</b></span>${p.used ? 'Picked up' : html`<button type="button" class="plain" onClick=${() => act('redeem', { group: p.id }, 'Marked as picked up.')}>Mark picked up</button>`}</li>`)}</ul></div>`}</form></section>`;
 }
 
-export function Login({ onIn, demo }) {
+// `offline` is the public copy of the site, which has no server to log in to.
+export function Login({ onIn, demo, offline }) {
   const [error, setError] = useState('');
-  return html`<main class="login"><a href="/"><img src="/logo-white.png" alt="Fairway Flow home" width="180" height="106"/></a><form onSubmit=${async e => { e.preventDefault(); const f = new FormData(e.target); const r = await fetch('/api/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: f.get('code') }) }).catch(() => null); if (!r) return setError('No connection. Try again.'); if (!r.ok) return setError((await r.json()).error); onIn(String(f.get('name')).trim()); }}>
-    <h1>Course log in</h1><label for="n">Your name</label><input id="n" name="name" autocomplete="given-name" maxlength="24" required/><label for="c">Staff code</label><input id="c" name="code" type="password" autocomplete="current-password" required/>${demo && html`<p class="hint">This is the demo. The code is demo.</p>`}${error && html`<p class="error" role="alert">${error}</p>`}<button class="main">Log in</button></form><p><a href="/courses#contact">New here? Bring Fairway Flow to your course</a><br/><a href="/play">Playing a round? Go to the golfer app</a></p></main>`;
+  return html`<main class="login"><a href="/"><img src="/logo.png" alt="Fairway Flow home" width="153" height="90"/></a>${offline ? html`<div class="card"><h1>Course log in</h1><p>Staff codes go out when a course is set up, and we are looking for our first ones now.</p><p>Until then you can use every screen with a made-up morning.</p><a class="main" href="/manage?c=bandon">Open the course screen</a></div>`
+    : html`<form onSubmit=${async e => { e.preventDefault(); const f = new FormData(e.target); const r = await fetch('/api/staff/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: f.get('code') }) }).catch(() => null); if (!r) return setError('No connection. Try again.'); if (!r.ok) return setError((await r.json()).error); onIn(String(f.get('name')).trim()); }}>
+    <h1>Course log in</h1><label for="n">Your name</label><input id="n" name="name" autocomplete="given-name" maxlength="24" required/><label for="c">Staff code</label><input id="c" name="code" type="password" autocomplete="current-password" required/>${demo && html`<p class="hint">This is the demo. The code is demo.</p>`}${error && html`<p class="error" role="alert">${error}</p>`}<button class="main">Log in</button></form>`}<p><a href="/courses">New here? See what courses get</a><br/><a href="/play">Playing a round? Go to the golfer app</a></p></main>`;
 }

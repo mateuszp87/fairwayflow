@@ -34,6 +34,18 @@ STAFF_CODE=pick-something-long npm start
 | `APP_ORIGINS` | Only change this if the phone apps use a different address scheme |
 | `INSECURE_COOKIES=1` | Only for testing on `http://`. Real use needs `https://`, and phone location will not work without it. |
 
+### Put only the public site online
+
+The public site can run on any free static host, with the demo working inside the page. Nobody can log in on that copy, because there is no server behind it.
+
+```sh
+npm run site
+```
+
+That writes it to `app/out`. `BASE=/folder/` sets the folder it will live in. `CONTACT_EMAIL=you@example.com` turns on the request forms, which open an email to that address, so it will be public. `.github/workflows/site.yml` does all of this for GitHub Pages once Pages is switched on.
+
+### The full app
+
 It needs a host that runs one Node process all day and keeps files on disk. The `Dockerfile` in the main folder has everything. Run one copy only, because the live day is held in memory.
 
 Messages from the contact forms are saved in `DATA_DIR/contacts.jsonl`. Nothing emails you yet, so check that file.
@@ -74,6 +86,7 @@ Phone location never leaves the phone. The phone works out the hole and sends th
 | `public/ui.mjs` | The map, the course line and the live connection |
 | `public/morning.mjs` | Runs the demo inside a web page, with no server |
 | `site/` | Public pages. `layout.html` holds the menu and footer |
+| `scripts/build-static.mjs` | Makes the copy of the public site for a static host |
 
 ## Tests
 
@@ -81,4 +94,4 @@ Phone location never leaves the phone. The phone works out the hole and sends th
 npm test
 ```
 
-Course maps are from OpenStreetMap contributors (ODbL). Barlow is under the SIL Open Font License. Preact, htm and qrcode-generator are in `public/vendor`.
+Course maps are from OpenStreetMap contributors (ODbL). Hanken Grotesk and Libre Caslon Condensed are under the SIL Open Font License. Icons are from Lucide (ISC). Preact, htm and qrcode-generator are in `public/vendor`.

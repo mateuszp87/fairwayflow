@@ -2,6 +2,7 @@
   "appId": "com.fairwayflow.app",
   "appName": "Fairway Flow",
   "webDir": "www",
-  "backgroundColor": "#25613f",
+  "backgroundColor": "#ffffff",
+  "plugins": { "SystemBars": { "style": "LIGHT" } },
   "android": { "useLegacyBridge": true }
 }
