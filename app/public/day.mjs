@@ -36,6 +36,7 @@ export class Day {
     const sim = this.sim = new Sim(this.course, day, { seed: pick(1, 9999), checkRate: 0.96, walkers: this.walk, slow: slowAt === null ? null : { index: slowAt, from, to: from + (s.slow ? 11 : pick(5, 8)), times: (s.slow ? 1.6 : 1.35) + r() * 0.25 } });
     this.phones = new Map(); day.groups.forEach((g, i) => { const p = sim.players[i], mine = r(); p.quiet = mine < s.quiet; const n = !p.quiet && r() < s.share ? pick(Math.min(2, g.size), g.size) : 0; this.phones.set(g.id, n); });
     if (slowAt !== null) for (const i of [slowAt - 1, slowAt]) { sim.players[i].quiet = false; this.phones.set(day.groups[i].id, day.groups[i].size); }
+    const own = rng(seed + 77); for (const g of day.groups) if (this.phones.get(g.id)) { const a = NAMES[Math.floor(own() * NAMES.length)][0], b = 'ABCDGHJKLMNPRSTW'[Math.floor(own() * 16)]; E.badge(day, g.id, a + b, Math.floor(own() * E.COLOURS)); }
     this.todoList = this.plan(r, first, skip); this.now = first; this.weather = s.storm ? first + (skip + pick(6, 9)) * MIN : null; this.quiet = true;
     const end = first + skip * MIN; this.coarse = 4; this.go(end - 14 * MIN, 0.5); this.coarse = 0.5; this.go(end);
     // A day about a slow group waits until there is one to deal with.
@@ -77,7 +78,7 @@ export class Day {
   where = () => { if (this.byHand) return null; const w = this.mine && this.people(this.mine); return w ? { hole: w.hole, at: w.people[0], people: w.people.slice(1), shots: w.shots, words: w.words } : null; };
   view(as) { return (this.cache ||= {})[as] ||= this.work(as); }
   work(as) { const base = { tz: TZ, demo: true }, { course, day, now, settings } = this; if (as === 'staff') return { ...base, ...E.staffView(course, day, now, time, settings, settings.closes === null ? null : MIDNIGHT + settings.closes * MIN) }; return { ...base, ...(this.mine && day.groups.some(g => g.id === this.mine) ? E.playerView(course, day, this.mine, now, settings) : { ...E.publicView(course, day, now), posted: true }) }; }
-  api(as) { return { subscribe: (onView, onLink) => { const f = () => { onLink(true); onView(this.view(as)); }; f(); this.subs.add(f); return () => this.subs.delete(f); }, post: async (action, b = {}) => { const out = this.run(action, b); E.watch(this.course, this.day, this.now, this.settings, time); this.done?.({ action, body: b }); this.push(); return out || {}; }, ...(as === 'golfer' ? { where: () => this.where(), scoreFor: this.scoreFor, names: () => this.players, air: () => ({ mph: 7, from: 225, side: 'SW', f: 61 }) } : { people: id => this.people(id), history: async () => this.history() }) }; }
+  api(as) { return { subscribe: (onView, onLink) => { const f = () => { onLink(true); onView(this.view(as)); }; f(); this.subs.add(f); return () => this.subs.delete(f); }, post: async (action, b = {}) => { const out = this.run(action, b); E.watch(this.course, this.day, this.now, this.settings, time); this.done?.({ action, body: b }); this.push(); return out || {}; }, ...(as === 'golfer' ? { out: async () => E.outNow(this.course, this.day, this.now), where: () => this.where(), scoreFor: this.scoreFor, names: () => this.players, air: () => ({ mph: 7, from: 225, side: 'SW', f: 61 }) } : { people: id => this.people(id), history: async () => this.history() }) }; }
   // Two earlier weeks, so the reports have something to show. Pretend days too, from the same simulation.
   history() { if (this.past) return this.past; const out = []; for (let d = 13; d >= 1; d--) { const r = rng(this.seed + d * 97), date = new Date(Date.UTC(2026, 5, 13 - d)), busy = [0, 6, 5].includes(date.getUTCDay()), day = E.newDay(date.toISOString().slice(0, 10), 'X', this.map.holes.length), first = MIDNIGHT - d * 864e5 + 450 * MIN, n = Math.round((busy ? 30 : 20) + r() * 8); E.setTeeSheet(day, Array.from({ length: n }, (_, i) => ({ tee: first + i * (busy ? 12 : 14.5) * MIN, size: r() < 0.7 ? 4 : 3 }))); const sim = new Sim(this.course, day, { seed: d * 13 + (this.seed % 50), checkRate: 0.9, slow: r() < 0.4 ? { index: 3 + Math.floor(r() * 12), from: 4, to: 10, times: 1.2 + r() * 0.2 } : null }); sim.run(first + 900 * MIN, MIN); out.push(E.summary(this.course, day, first + 900 * MIN)); } return (this.past = out); }
 
@@ -92,6 +93,7 @@ export class Day {
       case 'plan': return E.setPlan(day, mine, b.holes, b.start);
       case 'report': return E.report(day, mine, b.kind, now, b.hole);
       case 'spot': return;
+      case 'badge': return E.badge(day, mine, b.t, b.hue);
       case 'order': return E.order(day, settings, mine, b.items, now, b.after);
       case 'seen': return E.seenMessage(day, mine, b.id);
       case 'finishby': return E.finishBy(day, mine, b.minutes === null ? null : MIDNIGHT + b.minutes * MIN);

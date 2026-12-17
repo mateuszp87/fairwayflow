@@ -30,3 +30,5 @@ test('the packed heights of Pine Ridge open and cover every green', () => {
   const six = map.holes[5]; assert.ok(G.heightAt(g.course, six.path[0]) - G.heightAt(g.course, six.path.at(-1)) > 24); // it drops about 90 feet
 });
 test('weather is read plainly', () => { assert.deepEqual(G.readWeather({ properties: { periods: [{ windSpeed: '5 to 9 mph', windDirection: 'SW', temperature: 61, temperatureUnit: 'F' }] } }), { mph: 7, from: 225, side: 'SW', f: 61 }); assert.equal(G.readWeather({}), null); });
+
+test('altitude and cold move the number about as much as launch monitors say', () => { const yd = m => Math.round(m * 1.09361), d = 250 / 1.09361; assert.equal(yd(G.plays(d, 0, { mph: 0, from: 0, f: 60 }, 0).metres), 252); assert.equal(yd(G.plays(d, 0, null, 0, 5280).metres), 235); assert.equal(G.plays(d, 0, null, 0, 300).thin, 0); });

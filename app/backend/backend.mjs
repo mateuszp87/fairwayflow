@@ -61,7 +61,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     today() {
       const now = this.now(), date = localDate(now, this.course.tz);
       if (!this.day || (!demo && this.day.date !== date && now > atLocal(date, 180, this.course.tz))) {
-        if (this.day?.groups.some(g => g.checks.length)) { for (const g of this.day.groups) { delete g.spot; delete g.spots; delete g.cards; delete g.code; delete g.pings; } this.keepDay(this.day); }
+        if (this.day?.groups.some(g => g.checks.length)) { for (const g of this.day.groups) { delete g.spot; delete g.spots; delete g.cards; delete g.code; delete g.pings; delete g.badge; } this.keepDay(this.day); }
         this.day = E.newDay(date, word(6), this.course.holes.length); this.save();
       }
       return this.day;
@@ -173,6 +173,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async stop(c, b, who) { E.stopRound(c.today(), needGroup(who).group, c.now()); return {}; },
     async report(c, b, who) { E.report(c.today(), needGroup(who).group, b.kind, c.now(), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
+    async badge(c, b, who) { E.badge(c.today(), needGroup(who).group, b.t, b.hue); return {}; },
     async order(c, b, who) { E.order(c.today(), c.settings, needGroup(who).group, b.items, c.now(), b.after === 9 ? 9 : 18); return {}; },
     async finishby(c, b, who) { const g = needGroup(who).group, day = c.today(); E.finishBy(day, g, b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, c.course.tz) : NaN); return {}; },
     async feedback(c, b, who) { E.feedback(c.today(), needGroup(who).group, b.enjoy, b.rushed, b.note); return {}; },
@@ -222,6 +223,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     }
     if (p === '/api/health') return json(200, { ok: true, demo });
     if (p === '/api/map') { const c = await club(url.searchParams.get('c')); if (!c) stop(404, 'We do not have that course yet.'); return new Response(JSON.stringify(c.map), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...out.headers } }); }
+    if (p === '/api/now') { const c = await club(url.searchParams.get('c')); return json(200, c ? E.outNow(c.course, c.today(), c.now()) : { groups: 0, players: 0, others: [] }); }
     if (p === '/api/courses') { const list = await Promise.all(inside.map(club)); return json(200, { demo, any: !demo, courses: list.filter(Boolean).map(({ map }) => ({ id: map.id, name: map.name, region: map.region })) }); }
     if (p === '/api/staff/me') { const who = await staffOf(req); return json(200, { staff: !!who, demo, course: who?.course || null, role: who?.role || null }); }
     if (p === '/api/staff/login' && req.method === 'POST') {

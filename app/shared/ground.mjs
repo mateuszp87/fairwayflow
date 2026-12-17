@@ -49,11 +49,12 @@ export function puttWords(p) {
 }
 
 // ---------- What a shot plays like ----------
-// Uphill adds a yard for each yard of climb. A wind in your face adds about one percent for each mile an hour, one behind you takes off half that, and cold air costs a little.
-export function plays(metres, climb, air, heading) {
-  const yards = metres * YD, up = climb * YD, parts = { hill: Math.round(up), wind: 0, air: 0 };
-  if (air && yards > 25) { if (air.mph >= 3 && heading !== undefined) { const into = air.mph * Math.cos(((air.from - heading) * Math.PI) / 180); parts.wind = Math.round(yards * (into > 0 ? into * 0.01 : into * 0.005)); } if (air.f !== null && air.f !== undefined) parts.air = Math.round(yards * (70 - air.f) * 0.0012); }
-  return { metres: metres + (parts.hill + parts.wind + parts.air) / YD, ...parts };
+// Uphill adds a yard for each yard of climb. A wind in your face adds about one percent for each mile an hour, one behind you takes off half that. Ten degrees of cold costs a driver
+// about 2 yards, and the ball flies about 1.2% further for each thousand feet of altitude above where your own distances come from (both from launch monitor tests).
+export function plays(metres, climb, air, heading, higher = 0) {
+  const yards = metres * YD, up = climb * YD, parts = { hill: Math.round(up), wind: 0, air: 0, thin: yards > 25 && Math.abs(higher) >= 500 ? -Math.round(yards * higher * 0.0000116) : 0 };
+  if (air && yards > 25) { if (air.mph >= 3 && heading !== undefined) { const into = air.mph * Math.cos(((air.from - heading) * Math.PI) / 180); parts.wind = Math.round(yards * (into > 0 ? into * 0.01 : into * 0.005)); } if (air.f !== null && air.f !== undefined) parts.air = Math.round(yards * (70 - air.f) * 0.0009); }
+  return { metres: metres + (parts.hill + parts.wind + parts.air + parts.thin) / YD, ...parts };
 }
 export const headingOf = (a, b) => ((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180) / Math.PI + 360) % 360; // 0 is north, the way a compass counts
 

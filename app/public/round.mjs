@@ -24,7 +24,7 @@ const SHOTS = 'ff-shots', mid = a => { const s = [...a].sort((x, y) => x - y), m
 // ---------- Shots on a hole ----------
 // Each shot starts where the one before it stopped. Move a ball and both shots around it change.
 export const shotsOf = (r, h) => (r?.shots?.[h] || []).filter(q => q.to);
-export function addBall(list, from, to, aim = null) { const l = list.filter(q => q.to), start = l.length ? l.at(-1).to : from; return [...l, { at: start, to, club: clubFor(dist(start, to) * YD), aim }]; }
+export function addBall(list, from, to, aim = null) { const l = list.filter(q => q.to), start = l.length ? l.at(-1).to : from; const far = dist(start, to) * YD, long = bag().filter(c => c.on && c.yards > 0).sort((a, b) => b.yards - a.yards)[0]; /* a drive longer than usual is still a drive */ return [...l, { at: start, to, club: clubFor(far) || (!l.length && long && far > long.yards && far < long.yards * 1.35 ? long.name : null), aim }]; }
 export const moveBall = (list, i, p) => list.map((q, j) => (j === i ? { ...q, to: p } : j === i + 1 ? { ...q, at: p } : q));
 export const dropBall = (list, i) => { const l = list.filter((_, j) => j !== i); return l.map((q, j) => (j && q.at !== l[j - 1].to ? { ...q, at: l[j - 1].to } : q)); };
 // What the shots and putts add up to, and what they say about the fairway and the green.

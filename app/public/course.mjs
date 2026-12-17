@@ -1,10 +1,12 @@
 // Looking round a course before you play it: the map, every hole, the scorecard from every tee, how you have done here, and what to watch for.
-import { html, useState, useMemo } from './vendor/preact.js';
+import { html, useState, useMemo, useEffect } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { saved } from './ui.mjs';
 import { GolfMap, HoleView, lengthOf, cupOf } from './map.mjs';
 import { Marker } from './card.mjs';
+import { beside } from '../shared/walk.mjs';
 import { heightAt } from '../shared/ground.mjs';
+import { People } from './badge.mjs';
 import * as R from './round.mjs';
 const Icon = ({ name }) => html`<span class="ic" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`, sum = a => a.reduce((x, y) => x + y, 0), word = () => (R.units() === 'metres' ? 'metres' : 'yards');
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -18,13 +20,16 @@ export function tipFor(map, h, tee, grid) {
   return out.slice(0, 2).join(' ');
 }
 
-export function Course({ map, tee, r, grid, photo = true, setLook, setTab, setOpen, onHome, memory, started, over, redraw }) {
+export function Course({ outNow, map, tee, r, grid, photo = true, setLook, setTab, setOpen, onHome, memory, started, over, redraw }) {
   const [pick, set] = useState(tee.name), [at, setAt] = useState(1), T = map.tees.find(x => x.name === pick) || tee, rate = R.rateOf(T), par = sum(map.holes.map(h => h.par)), past = useMemo(() => (memory ? R.sampleRounds(map).slice(0, 4) : R.pastRounds().filter(x => x.course === map.id)), [map.id, r?.done]), full = past.filter(x => x.holes === map.holes.length);
   const H = map.holes[at - 1], mine = past.map(x => x.line?.find(q => q[0] === at)?.[2]).filter(Boolean), note = memory ? '' : R.noteOf(map.id, at), rows = map.holes.map(h => { const l = past.map(x => x.line?.find(q => q[0] === h.hole)?.[2]).filter(Boolean); return { h: h.hole, par: h.par, over: l.length ? sum(l) / l.length - h.par : null }; }), known = rows.filter(x => x.over !== null), worst = [...known].sort((a, b) => b.over - a.over)[0], best = [...known].sort((a, b) => a.over - b.over)[0], halves = map.holes.length > 9 ? [map.holes.slice(0, 9), map.holes.slice(9)] : [map.holes];
+  // Who is out, looked up again every half minute while this page is open.
+  const [now, setNow] = useState(null); useEffect(() => { if (!outNow) return; let on = true; const ask = () => outNow(map.id).then(x => on && setNow(x)).catch(() => {}); ask(); const t = setInterval(ask, 30_000); return () => { on = false; clearInterval(t); }; }, [map.id, !!outNow]);
   const wet = map.holes.filter(h => R.hazards(map, h, h.path[0]).some(x => x.k === 'water')).length, playing = started && !over;
-  return html`<div class="k-page"><header><${GolfMap} credit=${false} map=${map} touch=${false} onHole=${setAt} pad=${{ top: 30, bottom: 60, left: 18, right: 18 }}/><div><h2>${map.name}</h2><p>${map.region}</p></div></header>
+  return html`<div class="k-page"><header><${GolfMap} credit=${false} map=${map} touch=${false} actors=${now?.groups ? () => now.others.map(g => ({ id: g.key, hole: g.hole, at: beside(map.holes[g.hole - 1].path, lengthOf(map.holes[g.hole - 1].path) * g.frac, g.side), kind: 'other', badge: g.badge || null, size: g.size, live: g.fresh })) : undefined} onHole=${setAt} pad=${{ top: 30, bottom: 60, left: 18, right: 18 }}/><div><h2>${map.name}</h2><p>${map.region}</p></div></header>
     <div class="n-in"><div class="k-go">${playing ? html`<button class="main" onClick=${() => setTab('hole')}>Back to your round</button>` : html`<button class="main" onClick=${() => setOpen({ is: 'setup' })}>Play this course</button>`}${onHome && !memory && html`<button class="quiet" onClick=${onHome}><${Icon} name="search"/>Other courses</button>`}</div>
     <dl class="u-facts"><div><dt>Par</dt><dd>${par}</dd></div><div><dt>${word() === 'metres' ? 'Metres' : 'Yards'}</dt><dd>${R.show(sum(T.yards) / 1.09361).toLocaleString('en-US')}</dd></div>${rate && html`<div><dt>Rating</dt><dd>${rate[0]}</dd></div><div><dt>Slope</dt><dd>${rate[1]}</dd></div>`}<div><dt>Bunkers</dt><dd>${map.areas.filter(a => a.k === 'sand').length || '–'}</dd></div><div><dt>Water</dt><dd>${wet ? `${wet} holes` : 'None'}</dd></div></dl>
+    ${now?.groups > 0 && html`<section class="p-out"><h3>Out there right now<small>${now.players} golfers in ${now.groups} ${now.groups === 1 ? 'group' : 'groups'}</small></h3><${People} list=${now.others.map(g => ({ ...g, id: g.key })).sort((a, b) => a.hole - b.hole).slice(0, 5)} pick=${() => {}}/></section>`}
     <section><h3>Walk the holes</h3><div class="k-strip" role="group" aria-label="Pick a hole">${map.holes.map(h => html`<button key=${h.hole} aria-pressed=${h.hole === at} onClick=${() => setAt(h.hole)}>${h.hole}</button>`)}</div>
       <article class="k-hole"><button class="pic" aria-label=${`Open hole ${at} on the full map`} onClick=${() => { setLook(at); setTab('hole'); }}><${HoleView} map=${map} hole=${at} photo=${photo} grid=${grid}/></button><div><h4>Hole ${at}</h4><p class="k-line"><b>Par ${H.par}</b><b>${R.show(T.yards[at - 1] / 1.09361)}</b>${H.hcp ? html`<span>Handicap ${H.hcp}</span>` : ''}</p><p>${tipFor(map, at, T, grid)}</p>${mine.length > 0 && html`<p class="k-mine">You average <b>${(sum(mine) / mine.length).toFixed(1)}</b> here. Best ${Math.min(...mine)}.</p>`}${note && html`<p class="y-note">${note}</p>`}
         <p class="k-acts"><button class="quiet" onClick=${() => { setLook(at); setTab('hole'); }}>Open the hole</button><button class="quiet" onClick=${() => { setLook(at); setOpen({ is: 'green' }); }}>See the green</button></p></div></article></section>

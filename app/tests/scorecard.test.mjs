@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fits, readCard, withCard, findCard } from '../shared/scorecard.mjs';
+import { fits, readCard, withCard, findCard, reorder } from '../shared/scorecard.mjs';
 import { lengthOf, YARDS } from '../shared/osm.mjs';
 import * as R from '../public/round.mjs';
 
@@ -37,3 +37,16 @@ test('stats know where shots went', () => {
   const s = R.stats(map, r); assert.deepEqual([s.greens, s.saves, s.sandSaves, s.fairMiss.left, s.greenMiss.short, s.greenMiss.left, s.chips, s.pen, s.threePutts], [[1, 3], [1, 2], [0, 1], 1, 1, 1, 1, 1, 1]);
   assert.equal(R.girOf({ strokes: [3] }, 3), null, 'nothing is guessed without putts or a tap'); assert.equal(R.girOf({ strokes: [1], putts: 0 }, 3), true);
 });
+
+test('a map with its holes in the wrong order is put right by the card', () => {
+  const real = JSON.parse(fs.readFileSync(new URL('../public/maps/pine-ridge.json', import.meta.url))), card = { holes: real.holes.map(h => ({ par: h.par })), tees: [{ name: 'One', yards: real.tees[0].yards, total: 6541 }] };
+  assert.equal(reorder(real, card), null, 'a good map is left alone');
+  const swapped = { ...real, holes: [...real.holes.slice(9), ...real.holes.slice(0, 9)] }, o = reorder(swapped, card); assert.deepEqual(o, [...Array.from({ length: 9 }, (_, i) => i + 9), ...Array.from({ length: 9 }, (_, i) => i)]);
+  const fixed = withCard(swapped, { ...card, order: o }); assert.deepEqual(fixed.holes.map(h => h.path), real.holes.map(h => h.path)); assert.deepEqual(fixed.holes.map(h => h.hole), real.holes.map((_, i) => i + 1));
+  const other = JSON.parse(fs.readFileSync(new URL('../public/maps/pebble.json', import.meta.url))); assert.equal(reorder(other, card), null, 'another course never matches');
+});
+test('tees keep the names on their own card', () => {
+  const holes = { holes: Array.from({ length: 9 }, (_, i) => ({ number: i + 1, par: 4, yardages: { a: 400, b: 380, c: 360, d: 340 } })) }, names = { a: 'VII/VI', b: 'tortoise', c: 'White Tees', d: "Men'sSenior" };
+  assert.deepEqual(readCard(holes, { tees: Object.entries(names).map(([k, v]) => ({ tee_key: k, tee_name: v, yardage: 1 })) }, 9).tees.map(t => t.name), ['VII/VI', 'Tortoise', 'White', "Men's Senior"]);
+});
+test('the test course has the tees on its own card', () => { const m = JSON.parse(fs.readFileSync(new URL('../public/maps/pine-ridge.json', import.meta.url))); assert.deepEqual(m.tees.map(t => [t.name, t.yards.reduce((a, b) => a + b, 0)]), [['One', 6541], ['One/Two', 6415], ['Two', 6207], ['Two/Three', 5886], ['Three', 5703], ['Three/Four', 5368], ['Four', 5125]]); });

@@ -1,43 +1,47 @@
-// The front page's "how it works": one pretend morning played twice, on two plain drawings. Nothing heavy runs here. The morning was worked out beforehand by
-// scripts/make-morning.mjs, so this only draws dots, and any moment can be shown straight away.
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, LONG = 1560, TOP = 70, TALL = 690; // the course turned on its side, trimmed to the holes
-const at = (x, y) => [y - 40, 810 - x - TOP], COLOR = { wood: '#1f3a27', fairway: '#4b8052', tee: '#629765', green: '#8cc07f', sand: '#d9cda4', water: '#3f7489' };
-const hours = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return r === 60 ? `${h + 1}h 0m` : `${h}h ${r}m`; };
+// The front page's "how it works": one pretend morning, played twice, over a picture of a real valley course. The picture was rendered beforehand from survey
+// heights and an aerial photo (every tree is where it really stands), and the morning was worked out by scripts/make-morning.mjs. All this does is move the dots.
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, hours = m => { const t = Math.round(m); return `${Math.floor(t / 60)}h ${t % 60}m`; }, ease = k => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
+const COLOR = ['#ffffff', '#ffbf3f', '#ff5a3c'];
 
-export async function startSplit(root) {
-  const get = f => fetch(new URL(f, import.meta.url)).then(r => r.json()), $ = q => root.querySelector(q), [map, day] = await Promise.all([get('maps/pine-ridge.json'), get('morning.json')]), sides = [...root.querySelectorAll('[data-morning]')].map(el => ({ el, run: day[el.dataset.morning], c: el.querySelector('canvas'), lost: el.querySelector('[data-lost]'), round: el.querySelector('[data-round]'), note: el.querySelector('.sentnote') }));
-  const last = day.a.f.length - 1, range = $('input[type=range]'), clock = $('[data-clock]'), play = $('[data-split-play]'), chart = $('.splitchart svg'), head = $('.splithead'), say = new Intl.DateTimeFormat('en-US', { timeZone: map.tz, hour: 'numeric', minute: '2-digit' }), start = Date.UTC(2026, 5, 13, 16, 0); // the pretend morning starts at 9
-  let t = 0, going = false, near = false, then = 0, land = null, size = [0, 0, 1];
-  const index = sides.map(s => s.run.f.map(f => new Map(f.map(g => [g[0], g]))));
-
-  // The course is drawn once, and copied under the dots.
-  const ground = (w, h, ratio) => {
-    const c = document.createElement('canvas'), g = c.getContext('2d'), k = w / LONG; c.width = w * ratio; c.height = h * ratio; g.scale(k * ratio, k * ratio);
-    const shape = p => { g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...at(q[0], q[1]))); g.closePath(); };
-    g.fillStyle = '#1b3323'; for (const a of map.areas) if (a.k === 'wood') { shape(a.p); g.fill(); } g.fillStyle = '#213f2b'; for (const p of map.trees) { g.beginPath(); g.arc(...at(p[0], p[1]), 8, 0, 7); g.fill(); }
-    g.lineJoin = g.lineCap = 'round'; for (const h of map.holes) { g.beginPath(); h.path.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...at(...q))); g.strokeStyle = '#2d5537'; g.lineWidth = 46; g.stroke(); }
-    for (const kind of ['water', 'fairway', 'tee', 'sand', 'green']) { g.fillStyle = COLOR[kind]; for (const a of map.areas) if (a.k === kind) { shape(a.p); g.fill(); } }
-    return c;
-  };
-  const fit = () => { const w = Math.round(sides[0].c.clientWidth), h = Math.round((w * TALL) / LONG), ratio = Math.min(2, devicePixelRatio || 1); if (!w || w === size[0] && ratio === size[2]) return; size = [w, h, ratio]; land = ground(w, h, ratio); for (const s of sides) { s.c.width = w * ratio; s.c.height = h * ratio; s.g = s.c.getContext('2d'); } draw(); };
+export async function startDawn(root) {
+  const get = f => fetch(new URL(f, import.meta.url)).then(r => r.json()), $ = q => root.querySelector(q), [view, day] = await Promise.all([get('morning-view.json'), get('morning.json')]);
+  const last = day.a.f.length - 1, stage = $('.dawnstage'), c = $('canvas'), g = c.getContext('2d'), range = $('input[type=range]'), line = $('.dawnline'), clock = $('[data-clock]'), says = $('[data-say]'), play = $('[data-dawn-play]'), ping = $('.dawnping'), picks = [...root.querySelectorAll('[data-run]')], time = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }), start = Date.UTC(2026, 5, 13, 9), find = run => run.f.map(f => new Map(f.map(q => [q[0], q]))), at = { a: find(day.a), b: find(day.b) };
+  const slide = new Map(); let t = 0, mode = 'a', mix = 0, going = false, near = false, then = 0, W = 0, H = 0, ratio = 1, v = null, act = calm ? 'free' : 'first', hold = 0;
+  // Where a spot on the course is in the picture, and how big things are there.
+  const place = (x, y) => { const i = Math.max(0, Math.min(v.w - 1.001, (x - v.x0) / v.step)), j = Math.max(0, Math.min(v.h - 1.001, (y - v.y0) / v.step)), a = i | 0, b = j | 0, p = i - a, q = j - b, at = (m, n) => v.p[n * v.w + m], [A, B, C, D] = [at(a, b), at(a + 1, b), at(a, b + 1), at(a + 1, b + 1)], z = k => (A[k] * (1 - p) + B[k] * p) * (1 - q) + (C[k] * (1 - p) + D[k] * p) * q; return [z(0) * W, z(1) * H, z(2)]; };
+  const spot = (run, id, when) => { const i = Math.min(last, Math.floor(when)), a = at[run][i].get(id); if (!a) return null; const b = at[run][Math.min(last, i + 1)].get(id) || a, f = when - i; return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3]]; };
+  const fit = () => { const box = $('picture'), w = box.clientWidth, h = box.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (!w || (w === W && h === H && r === ratio)) return; W = w; H = h; ratio = r; v = view[matchMedia('(max-width:819px)').matches ? 'tall' : 'wide']; c.width = w * r; c.height = h * r; draw(); };
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   const draw = () => {
-    if (!land) return; const i = Math.min(last, Math.floor(t)), f = t - i, [w, , ratio] = size, k = w / LONG, big = Math.max(4.6, Math.min(7, w / 105));
-    sides.forEach((s, n) => {
-      const g = s.g, now = s.run.f[i], soon = index[n][Math.min(last, i + 1)]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, s.c.width, s.c.height); g.drawImage(land, 0, 0); g.setTransform(ratio, 0, 0, ratio, 0, 0); let tag = null;
-      for (const a of [...now].sort((p, q) => p[3] - q[3])) { const b = soon.get(a[0]) || a, [x, y] = at(a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f).map(v => v * k), slow = a[3] === 2, r = slow ? big * 1.25 : big; if (a[3] === 1) { g.beginPath(); g.arc(x, y, r + 4.5, 0, 7); g.fillStyle = '#ffc04552'; g.fill(); } g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = slow ? '#ff6b4a' : a[3] ? '#ffc045' : '#fff'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#12241a'; g.stroke(); if (a[0] === day.slow) tag = [x, y, slow]; }
-      if (tag) { const text = tag[2] ? 'Slow group' : 'Caught up'; g.font = `650 ${w < 460 ? 12 : 13.5}px "Hanken Grotesk",sans-serif`; const tw = g.measureText(text).width + 16, x = Math.max(4, Math.min(w - tw - 4, tag[0] - tw / 2)), y = tag[1] < 44 ? tag[1] + 14 : tag[1] - 36; g.beginPath(); g.roundRect(x, y, tw, 23, 6); g.fillStyle = tag[2] ? '#ff6b4a' : '#fff'; g.fill(); g.fillStyle = '#12241a'; g.textBaseline = 'middle'; g.fillText(text, x + 8, y + 12); }
-      const [lost, , round] = s.run.w[i], next = s.run.w[Math.min(last, i + 1)], put = (el, text) => { if (el.textContent !== text) el.textContent = text; }; put(s.lost, hours(lost + (next[0] - lost) * f)); put(s.round, hours(round)); if (s.note) s.note.classList.toggle('on', t >= day.sent && t < day.sent + 46);
-    });
-    const time = say.format(start + t * day.step * 1000); if (clock.textContent !== time) clock.textContent = time; if (document.activeElement !== range || going) range.value = t; range.setAttribute('aria-valuetext', time); head.style.left = `${(t / last) * 100}%`; chart.style.setProperty('--at', t / last);
+    if (!v) return; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, W, H); const k = ease(mix), base = Math.max(5.2, Math.min(9.5, W / 165)), now = performance.now(), all = [], ids = new Set([...at.a[Math.floor(t)].keys(), ...at.b[Math.floor(t)].keys()]);
+    for (const id of ids) { const A = spot('a', id, t), B = spot('b', id, t), one = A && B ? [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, (k < 0.5 ? A : B)[2]] : A || B, fade = A && B ? 1 : A ? 1 - k : k; if (fade < 0.02) continue; const p = place(one[0], one[1]), old = []; if (A && B ? k === 0 || k === 1 : true) for (let n = 1; n <= 7; n++) { const w = t - n * 1.15, q = w > 0 && spot(k < 0.5 ? 'a' : 'b', id, w); if (!q) break; old.push(place(q[0], q[1])); } all.push({ id, p, state: one[2], fade, old }); }
+    // Groups standing on the same tee line up side by side, so a queue looks like a queue.
+    all.sort((a, b) => a.id - b.id); for (const o of all) { o.x = o.p[0]; } const line2 = [...all].sort((a, b) => (a.state === 2 ? -1 : 0) - (b.state === 2 ? -1 : 0) || (b.state === 1) - (a.state === 1)); for (const [n, o] of line2.entries()) { let k2 = 0; const gap = base * 2.35; while (line2.slice(0, n).some(q => Math.abs(q.x - o.x) < gap * 0.92 && Math.abs(q.p[1] - o.p[1]) < base * 1.7) && k2 < 8) { k2++; o.x = o.p[0] + Math.ceil(k2 / 2) * gap * (k2 % 2 ? 1 : -1); } o.to = o.x - o.p[0]; const was = slide.get(o.id) ?? o.to, next = calm || !going ? o.to : was + (o.to - was) * 0.12; slide.set(o.id, next); o.p = [o.p[0] + next, o.p[1], o.p[2]]; }
+    all.sort((a, b) => a.p[1] - b.p[1]); g.lineCap = 'round';
+    for (const { p, old, state, fade } of all) { let q = p; old.forEach((o, n) => { g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(o[0], o[1]); g.strokeStyle = COLOR[state]; g.globalAlpha = fade * 0.62 * (1 - n / 7.5); g.lineWidth = Math.max(1, 3.4 - n * 0.4); g.stroke(); q = o; }); } g.globalAlpha = 1;
+    const lift = base * 1.9; let slow = null, stuck = 0;
+    for (const o of all) { const { p, state, fade } = o, r = base * (state === 2 ? 1.35 : 1), y = p[1] - lift; g.globalAlpha = fade; if (state === 1) { stuck++; const b = calm ? 0.4 : ((now / 1500 + o.id * 0.37) % 1); g.beginPath(); g.arc(p[0], y, r + 2 + b * r * 1.5, 0, 7); g.strokeStyle = `rgba(255,191,63,${0.85 * (1 - b)})`; g.lineWidth = 2; g.stroke(); }
+      g.beginPath(); g.ellipse(p[0], p[1], r * 0.62, r * 0.26, 0, 0, 7); g.fillStyle = '#07110a99'; g.fill(); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], y); g.strokeStyle = '#07110a'; g.lineWidth = 3.6; g.stroke(); g.strokeStyle = COLOR[state]; g.lineWidth = 1.8; g.stroke(); g.beginPath(); g.arc(p[0], y, r, 0, 7); g.fillStyle = COLOR[state]; g.fill(); g.lineWidth = 2; g.strokeStyle = '#07110a'; g.stroke(); if (o.id === day.slow) slow = { x: p[0], y, r, state, fade }; }
+    g.globalAlpha = 1;
+    if (slow) { const bad = slow.state === 2, s = W < 560 ? 12.5 : 14.5, one = bad ? 'Slow group' : 'Caught up', two = ''; g.font = `800 ${s}px "Yardage","Hanken Grotesk",sans-serif`; const w1 = g.measureText(one).width; g.font = `600 ${s - 1.5}px "Yardage","Hanken Grotesk",sans-serif`; const w = Math.max(w1, g.measureText(two).width) + 20, h = two ? s * 2 + 19 : s + 15, x = Math.max(8, Math.min(W - w - 8, slow.x - w / 2)), y = slow.y - slow.r - h - 9; g.globalAlpha = slow.fade; g.beginPath(); g.roundRect(x, y, w, h, 7); g.moveTo(slow.x - 6, y + h - 0.5); g.lineTo(slow.x, y + h + 6.5); g.lineTo(slow.x + 6, y + h - 0.5); g.fillStyle = bad ? '#ff5a3c' : '#b9f27c'; g.fill(); g.fillStyle = bad ? '#fff' : '#0a130f'; g.textBaseline = 'middle'; g.font = `800 ${s}px "Yardage","Hanken Grotesk",sans-serif`; g.fillText(one, x + 10, y + (two ? s * 0.5 + 8 : h / 2 + 0.5)); if (two) { g.font = `600 ${s - 1.5}px "Yardage","Hanken Grotesk",sans-serif`; g.fillText(two, x + 10, y + s * 1.5 + 11); } g.globalAlpha = 1; }
+    const i = Math.min(last, Math.floor(t)), f = t - i; for (const m of ['a', 'b']) { const x = day[m].w[i], n = day[m].w[Math.min(last, i + 1)]; put($(`[data-lost=${m}]`), hours(x[0] + (n[0] - x[0]) * f)); put($(`[data-round=${m}]`), hours(x[2])); }
+    put(clock, time.format(start + t * day.step * 1000)); range.value = t; range.setAttribute('aria-valuetext', clock.textContent); line.style.setProperty('--at', t / last); ping.classList.toggle('on', mode === 'b' && mix > 0.6 && t >= day.sent - 0.01 && t < day.sent + 44);
+    put(says, mode === 'a' ? (stuck > 1 && t > 30 ? `${stuck} groups are standing on tees, and nobody has told the slow group.` : t < 14 ? 'One group is already falling behind.' : 'The gap in front of the slow group keeps growing.') : t < day.sent + 14 ? 'The pro shop sees it and sends one message.' : slow?.state === 2 ? 'They pick up the pace.' : stuck ? `They caught up. ${stuck === 1 ? 'One group has' : `${stuck} groups have`} a short wait, as on any morning.` : 'They caught up, and nobody is waiting.');
   };
-  // How much waiting has piled up, both ways. This is also the bar you drag.
-  const most = Math.max(day.a.w[last][0], 1), line = run => run.w.map((v, i) => `${((i / last) * 1000).toFixed(1)} ${(96 - (v[0] / most) * 88).toFixed(1)}`); const A = line(day.a), B = line(day.b);
-  chart.innerHTML = `<path class="gap" d="M${A.join('L')}L${[...B].reverse().join('L')}Z"/><path class="la" d="M${A.join('L')}"/><path class="lb" d="M${B.join('L')}"/>`; $('.splitmark').style.left = `${(day.sent / last) * 100}%`; range.max = last;
-  const set = on => { going = on; play.setAttribute('aria-label', on ? 'Pause' : t >= last ? 'Play again' : 'Play'); play.classList.toggle('stopped', !on); if (on) { then = performance.now(); requestAnimationFrame(tick); } };
-  const tick = now => { if (!going || !near) return; t = Math.min(last, t + Math.max(0, Math.min(0.1, (now - then) / 1000)) * (last / 30)); then = now; draw(); t >= last ? set(false) : requestAnimationFrame(tick); };
-  play.addEventListener('click', () => { if (!going && t >= last) t = 0; set(!going); }); range.addEventListener('input', () => { set(false); t = +range.value; draw(); });
-  if (calm) t = last; new ResizeObserver(fit).observe(root); fit(); set(false); let first = true;
-  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && first && !calm) { first = false; set(true); } else if (near && going) { then = performance.now(); requestAnimationFrame(tick); } }, { threshold: 0.3 }).observe($('.splitmaps'));
+  line.style.setProperty('--sent', day.sent / last);
+  const choose = m => { mode = m; picks.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === m))); root.dataset.mode = m; }; choose('a');
+  const set = on => { going = on; play.setAttribute('aria-label', on ? 'Pause' : 'Play'); play.classList.toggle('stopped', !on); run(); };
+  let live = false; const run = () => { if (!live && near) { live = true; then = performance.now(); requestAnimationFrame(tick); } };
+  // First the morning where nobody steps in. Then back to the moment it could have changed, and the same morning with one message.
+  const tick = now => {
+    const dt = Math.max(0, Math.min(0.05, (now - then) / 1000)), want = mode === 'b' ? 1 : 0; then = now; mix = Math.max(0, Math.min(1, mix + (want > mix ? dt : -dt) / 0.9)); if (Math.abs(mix - want) < 0.001) mix = want;
+    if (going) { if (act === 'back') { t += (day.sent - t) * (1 - Math.exp(-dt * 4.5)); if (Math.abs(t - day.sent) < 0.4) { t = day.sent; act = 'second'; choose('b'); hold = 1.5; } } else if (hold > 0) hold -= dt; else { t = Math.min(last, t + dt * (last / 17)); if (t >= last) { if (act === 'first') { act = 'rest'; hold = 1.4; } else if (act === 'rest') act = 'back'; else { act = 'free'; set(false); } } } }
+    draw(); if (near && (going || mix !== want || !calm)) requestAnimationFrame(tick); else live = false;
+  };
+  play.addEventListener('click', () => { if (!going && t >= last) { t = 0; act = mode === 'a' ? 'first' : 'free'; } set(!going); });
+  range.addEventListener('input', () => { act = 'free'; t = +range.value; set(false); draw(); }); picks.forEach(b => b.addEventListener('click', () => { act = 'free'; choose(b.dataset.run); if (calm) { mix = b.dataset.run === 'b' ? 1 : 0; draw(); } else run(); }));
+  if (calm) t = last; range.max = last; new ResizeObserver(fit).observe($('picture')); fit(); play.classList.add('stopped'); let first = true; document.fonts?.load('800 14px Yardage').catch(() => {});
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && first && !calm) { first = false; set(true); } else if (near) run(); }, { threshold: 0.35 }).observe(stage);
 }
 
 // What faster rounds could be worth. Only the visitor's own numbers, and only tee times they could really sell.

@@ -123,6 +123,12 @@ function clocks(day, now) {
 
 // A phone with location on can say how far along the hole it is and how far to the side, to about 10 metres. Never coordinates.
 // Several phones in a group can share, so each has its own dot, and the group is in the middle of them.
+// Two or three letters and a colour, so people out today can spot each other on the map. Only letters and numbers, only if the group turns it on, and gone at night.
+export const COLOURS = 8;
+export function badge(day, id, letters, colour = 0) {
+  const g = findGroup(day, id), t = String(letters || '').normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+  if (!t) { delete g.badge; return; } g.badge = { t, c: Number.isInteger(colour) && colour >= 0 && colour < COLOURS ? colour : 0 };
+}
 export function spot(day, id, hole, frac, at, side = 0, who = 0) {
   const g = findGroup(day, id), last = lastCheck(g);
   if (!last || g.finished || hole !== last.hole || !(frac >= 0 && frac <= 1)) return;
@@ -531,6 +537,13 @@ export function publicView(course, day, clock) {
   };
 }
 
+const mark = (day, g, clock) => { const b = day.groups.find(x => x.id === g.id)?.badge; return { ...(b ? { badge: b } : {}), fresh: !!g.spotAt && clock - g.spotAt < 3 * MIN }; };
+// Who is out right now, for someone looking at the course before they play. Rough places only, and no tee times.
+export function outNow(course, day, clock) {
+  const on = day.groups.length ? analyse(course, day, clock).filter(active) : [];
+  return { groups: on.length, players: on.reduce((n, g) => n + g.size, 0), others: on.map(g => ({ key: (g.id * 7) % 997, hole: g.hole, size: g.size, frac: g.spotAt ? Math.round(g.frac * 10) / 10 : ZONES[phase(g)], side: 0, sure: !!g.spotAt, ...mark(day, g, clock) })) };
+}
+
 // A golfer in a group: their own round in full, other groups as unlabelled markers.
 // `known` is the same analysis, if it has just been done for another group.
 export function playerView(course, day, id, clock, settings = newSettings(), known = null) {
@@ -546,13 +559,13 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
     me: {
       id: me.id, tee: me.tee, size: me.size, start: me.start, plan: me.n, next: me.finished ? null : nextTee(me), order: me.order.map(h => h + 1), place: me.at + 1, stopped: me.stopped, undo: !me.finished && mine.checks.length > 1 && clock - mine.checks.at(-1).at < 6 * MIN, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
       here: Math.round(me.here), holeTarget: Math.round(course.holes[me.hole - 1].target), waiting: Math.ceil(me.waitingNow), waited: Math.round(me.waited), behind: Math.round(me.behind), gapOpen: Math.round(me.gapOpen), finish: range(me), elapsed: me.started ? Math.round(((me.finished ? me.finish : now) - me.arr[0]) / MIN) : 0,
-      by: mine.by ? { at: mine.by, chance: me.real(me.finishHigh) <= mine.by ? 'likely' : me.real(me.finishLow) > mine.by ? 'unlikely' : 'close' } : null, rated: !!mine.said,
+      by: mine.by ? { at: mine.by, chance: me.real(me.finishHigh) <= mine.by ? 'likely' : me.real(me.finishLow) > mine.by ? 'unlikely' : 'close' } : null, rated: !!mine.said, badge: mine.badge || null,
       lastHole: me.lastHole, lastAt: me.lastAt, guess: me.status === 'unseen' || (me.lastHole && me.at > me.lastPlace), target: Math.round(me.target),
     },
     ahead: ahead && active(ahead) ? { hole: ahead.hole, phase: phase(ahead), frac: ahead.spotAt ? Math.round(ahead.frac * 10) / 10 : null, near: me.apart < 1.2 } : null,
     // Who is on the hole you are about to play. `measured` means a phone reported it in the last few minutes.
     look: lookAhead(course, me, groups, clock),
-    others: groups.filter(g => active(g) && g.id !== id).map((g, n) => ({ key: g.id * 7 % 997, hole: g.hole, size: g.size, frac: g.spotAt ? (g.hole === me.hole ? Math.round(g.frac * 50) / 50 : Math.round(g.frac * 10) / 10) : ZONES[phase(g)], side: g.spotAt ? g.side : 0, sure: !!g.spotAt, ahead: g === ahead })),
+    others: groups.filter(g => active(g) && g.id !== id).map((g, n) => ({ key: g.id * 7 % 997, hole: g.hole, size: g.size, frac: g.spotAt ? (g.hole === me.hole ? Math.round(g.frac * 50) / 50 : Math.round(g.frac * 10) / 10) : ZONES[phase(g)], side: g.spotAt ? g.side : 0, sure: !!g.spotAt, ahead: g === ahead, ...mark(day, g, clock), gap: me.n === g.n && me.start === g.start ? Math.round((g.at + g.frac - me.at - me.frac) * 2) / 2 : null })),
     food: settings.food.on && !me.finished ? { menu: settings.food.menu, after: me.n > 9 ? sideOf(me) : 18, ask: me.started && ((me.n > 9 && me.at >= 6 && me.at <= 8) || me.at >= me.n - 3), order: day.orders.filter(o => o.group === id).map(o => ({ after: o.after, items: o.items, state: o.state })).at(-1) || null } : null,
     perk: settings.perk.on ? { text: settings.perk.text, minutes: perkLimit(course, settings), earned: me.finished ? perkEarned(course, settings, me) : null, code: me.finished && perkEarned(course, settings, me) ? perkCode(me) : null, used: me.perkUsed, checkins: me.checkins, spare: me.started ? Math.round(perkLimit(course, settings) - course.target - (me.behind - me.waited)) : null } : null,
     pings: (mine.pings || []).slice(0, 20),

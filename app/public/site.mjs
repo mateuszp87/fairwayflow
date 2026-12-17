@@ -4,7 +4,7 @@ import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Day } from './day.mjs';
 import { startTour } from './tour.mjs';
-import { startSplit, startWorth } from './split.mjs';
+import { startDawn, startWorth } from './split.mjs';
 import { qr as makeQr } from './qr.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
@@ -64,8 +64,8 @@ for (const box of $$('[data-reel]')) {
   new IntersectionObserver(([e]) => { near = e.isIntersecting; go(); }, { threshold: 0.25 }).observe(box); show();
 }
 
-const splitBox = document.querySelector('[data-split]'), worthBox = document.querySelector('[data-worth]');
-if (splitBox) new IntersectionObserver((l, o) => { if (l[0].isIntersecting) { o.disconnect(); startSplit(splitBox).catch(console.error); } }, { rootMargin: '900px' }).observe(splitBox);
+const splitBox = document.querySelector('[data-dawn]'), worthBox = document.querySelector('[data-worth]');
+if (splitBox) new IntersectionObserver((l, o) => { if (l[0].isIntersecting) { o.disconnect(); startDawn(splitBox).catch(console.error); } }, { rootMargin: '900px' }).observe(splitBox);
 if (worthBox) startWorth(worthBox);
 
 // ---------- Live screens, all sharing one pretend day ----------

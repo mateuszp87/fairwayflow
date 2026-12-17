@@ -7,7 +7,8 @@ const API = 'https://api.opengolfapi.org/v1/courses', SMALL = new Set(['golf', '
 export const CARD_HOST = 'https://api.opengolfapi.org', CARD_BY = 'OpenGolfAPI';
 const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w && !SMALL.has(w));
 const middle = list => { const a = [...list].sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; };
-const title = s => String(s || '').replace(/[^\p{L}\p{N} /.'+-]/gu, '').trim().slice(0, 18).replace(/(^|[\s/])\p{Ll}/gu, c => c.toUpperCase());
+// A tee keeps the name on its own card: Blue, One/Two, Tortoise, VI. Only the spelling is tidied.
+const title = s => String(s || '').replace(/[^\p{L}\p{N} /.'&+-]/gu, '').replace(/\s+/g, ' ').replace(/\s+(tees?|tee box(es)?)$/i, '').replace(/([a-z])(senior|family|member)/gi, '$1 $2').trim().slice(0, 26).replace(/(^|[\s/-])\p{Ll}/gu, c => c.toUpperCase()).replace(/(^|[\s/])([ivx]+)(?=$|[\s/])/gi, (all, a, n) => (/^(x{0,1})(ix|iv|v?i{0,3})$/i.test(n) ? a + n.toUpperCase() : all));
 
 // Does this card belong to these holes? 0 is no. Higher is surer.
 export function fits(map, card, named = false) {
@@ -19,6 +20,21 @@ export function fits(map, card, named = false) {
   const far = named && same === 1; return same >= 0.72 && m > 0.8 && m < (far ? 1.32 : 1.16) && off < (far ? 0.09 : 0.07) && wild <= 0.23 ? same + Math.max(0, 0.07 - off) * 6 + 0.5 : 0;
 }
 const sum = a => a.reduce((x, y) => x + y, 0);
+
+// Sometimes the map has the right holes in the wrong order: the nines are swapped, or the numbers are one out. The card knows the order.
+// This pairs each hole on the card with the hole on the map it is, by par and length, and only says yes when nearly every one is a close match
+// and the walk from green to next tee gets shorter. The answer is a list: for each hole on the card, which hole on the map.
+export function reorder(map, card) {
+  const n = map.holes.length, back = card.tees.filter(t => t.yards).sort((a, b) => sum(b.yards) - sum(a.yards))[0]; if (!back || card.holes.length < n || n < 9) return null;
+  const long = map.holes.map(h => lengthOf(h.path) * YARDS), mid = a => middle(a), scale = mid([...back.yards.slice(0, n)].sort((a, b) => a - b).map((y, i) => y / [...long].sort((a, b) => a - b)[i])); if (!(scale > 0.85 && scale < 1.2)) return null;
+  const off = (i, j) => Math.abs(Math.log(back.yards[i] / (long[j] * scale))), step = (a, b) => Math.hypot(map.holes[a].path.at(-1)[0] - map.holes[b].path[0][0], map.holes[a].path.at(-1)[1] - map.holes[b].path[0][1]), walk = o => sum(o.slice(1).map((b, i) => Math.min(600, step(o[i], b))));
+  const pay = o => sum(o.map((j, i) => Math.min(0.6, off(i, j)) * 10 + (card.holes[i].par === map.holes[j].par ? 0 : 3))) + walk(o) / 150, same = map.holes.map((_, i) => i);
+  // Start from the likely slips, then swap pairs and move runs until nothing gets better.
+  const turn = (a, k) => a.map((_, i) => a[(i + k + a.length) % a.length]), half = n / 2, starts = [same, turn(same, 1), turn(same, -1), ...(n === 18 ? [[...same.slice(9), ...same.slice(0, 9)], ...[-1, 1].flatMap(k => [[...turn(same.slice(0, 9), k), ...turn(same.slice(9), k)], [...turn(same.slice(9), k), ...turn(same.slice(0, 9), k)]])] : [])]; let best = null;
+  for (const first of starts) { let o = [...first], v = pay(o); for (let more = true; more; ) { more = false; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (i === j) continue; const a = [...o]; [a[i], a[j]] = [a[j], a[i]]; const b = [...o]; b.splice(j, 0, b.splice(i, 1)[0]); for (const t of [a, b]) { const w = pay(t); if (w < v - 1e-6) { o = t; v = w; more = true; } } } } if (!best || v < best.v) best = { o, v }; }
+  const o = best.o, miss = o.map((j, i) => off(i, j)), pars = o.filter((j, i) => card.holes[i].par === map.holes[j].par).length;
+  return o.some((j, i) => j !== i) && pars >= n - 1 && middle(miss) < 0.06 && miss.filter(m => m > 0.14).length <= 2 && Math.max(...miss) < 0.32 && walk(o) <= walk(same) + 250 ? o : null;
+}
 
 // Their two answers (holes, and tees) as one tidy card.
 export function readCard(holes, tees, n) {
@@ -35,6 +51,7 @@ export function readCard(holes, tees, n) {
 
 // Puts a card on a map. Tees the card lists only as a total get their hole yards from the map, scaled to add up, and say so.
 export function withCard(map, card, from = {}) {
+  if (card.order) map = { ...map, holes: card.order.map((j, i) => ({ ...map.holes[j], hole: i + 1 })) };
   const n = map.holes.length, long = map.holes.map(h => lengthOf(h.path) * YARDS), all = sum(long), full = card.tees.filter(t => t.yards), shape = full.length ? full.sort((a, b) => b.total - a.total)[0].yards : long, whole = sum(shape);
   const tees = card.tees.map(t => (t.yards ? t : t.total > all * 0.5 && t.total < all * 1.2 ? { ...t, yards: shape.map(y => Math.round((y * t.total) / whole)), about: true } : null)).filter(Boolean).sort((a, b) => sum(b.yards) - sum(a.yards));
   // Longer tees cannot rate easier than much shorter ones. Where the list says so, show no rating instead of a wrong one.
@@ -53,7 +70,7 @@ export async function findCard(map, { get = fetch, say } = {}) {
   for (const { c, score } of order) {
     const holes = await ask(`${API}/${c.id}/holes`).catch(() => null); if (!holes?.holes?.length) { say?.(c.name, 'no holes'); continue; }
     const bare = readCard(holes, null, map.holes.length); if (!bare) { say?.(c.name, 'holes do not line up'); continue; }
-    const tees = await ask(`${API}/${c.id}/tees`).catch(() => null), card = readCard(holes, tees, map.holes.length), fit = fits(map, card, like(c) > 0.9); say?.(c.name, fit ? `fits ${fit.toFixed(2)}` : 'does not fit');
+    const tees = await ask(`${API}/${c.id}/tees`).catch(() => null), card = readCard(holes, tees, map.holes.length); let fit = fits(map, card, like(c) > 0.9); if (!fit && like(c) > 0.6) { const order = reorder(map, card); if (order) { card.order = order; fit = 1; } } say?.(c.name, fit ? `fits ${fit.toFixed(2)}` : 'does not fit');
     if (fit && (!best || fit + score * 0.1 > best.rank)) best = { card, id: c.id, name: c.name, rank: fit + score * 0.1 }; if (fit > 1.2 && like(c) > 0.6) break;
   }
   return best;

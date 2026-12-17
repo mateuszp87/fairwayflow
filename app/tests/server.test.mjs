@@ -104,3 +104,14 @@ test('each job has its own log in, for its own course, and earlier days can be c
   const days = (await (await post('/api/staff/history', { c: 'pine-ridge' }, boss.cookie)).json()).days; assert.deepEqual([days.length, days[0].round, days[0].players], [1, 252, 4]);
   app.stop(); fs.rmSync(dataDir, { recursive: true });
 });
+
+test('two groups at a course with no tee sheet see each other, and so does someone who is only looking', async () => {
+  const { app, base, call, live } = await open({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ff-')) });
+  try {
+    const a = (await call('/api/start', { c: 'pine-ridge', size: 2, start: 1, holes: 18 })).cookie, b = (await call('/api/start', { c: 'pine-ridge', size: 4, start: 1, holes: 18 })).cookie;
+    for (const who of [a, b]) assert.equal((await call('/api/check', { c: 'pine-ridge', hole: 1 }, who)).status, 200);
+    assert.equal((await call('/api/badge', { c: 'pine-ridge', t: 'mp', hue: 4 }, a)).status, 200); assert.equal((await call('/api/badge', { c: 'pine-ridge', t: 'no' })).status, 401);
+    const seen = (await live('c=pine-ridge', b)).others; assert.equal(seen.length, 1); assert.deepEqual(seen[0].badge, { t: 'MP', c: 4 });
+    const now = await (await fetch(`${base}/api/now?c=pine-ridge`)).json(); assert.deepEqual([now.groups, now.players], [2, 6]); assert.ok(!JSON.stringify(now).includes('tee"'));
+  } finally { app.server.close(); app.server.closeAllConnections?.(); }
+});
