@@ -36,10 +36,10 @@ export function hazards(map, hole, from) {
     if (a.k !== 'sand' && a.k !== 'water') continue;
     const at = a.p.map(p => ({ p, ...locate(hole.path, p) })), near = at.filter(x => Math.abs(x.side) < (a.k === 'water' ? 45 : 38) && x.frac * total > start + 12 && (x.frac < 0.999 || dist(x.p, cup) < 38)); if (!near.length) continue;
     const d = near.map(x => dist(x.p, from)), side = near.reduce((n, x) => n + x.side, 0) / near.length, crosses = near.some(x => x.side > 4) && near.some(x => x.side < -4);
-    out.push({ k: a.k, reach: Math.min(...d), clear: Math.max(...d), side: crosses ? 'across' : side > 0 ? 'right' : 'left', green: dist(centre(near.map(x => x.p)), cup) < 36 });
+    out.push({ k: a.k, reach: Math.min(...d), clear: Math.max(...d), side: crosses ? 'across' : side > 0 ? 'right' : 'left', green: dist(centre(near.map(x => x.p)), cup) < 36, shapes: [a.p] });
   }
   out.sort((a, b) => a.reach - b.reach); const merged = [];
-  for (const h of out) { const m = merged.find(m => m.k === h.k && m.side === h.side && m.green === h.green && h.reach < m.clear + 10); if (m) { m.clear = Math.max(m.clear, h.clear); m.n++; } else merged.push({ ...h, n: 1 }); }
+  for (const h of out) { const m = merged.find(m => m.k === h.k && m.side === h.side && m.green === h.green && h.reach < m.clear + 10); if (m) { m.clear = Math.max(m.clear, h.clear); m.n++; m.shapes.push(...h.shapes); } else merged.push({ ...h, n: 1 }); }
   return merged.filter(h => h.reach > 15).slice(0, 8).map(h => ({ ...h, what: h.k === 'water' ? 'Water' : h.n > 1 ? 'Bunkers' : 'Bunker', where: h.green ? (h.side === 'across' ? 'by the green' : `${h.side} of the green`) : h.side }));
 }
 // A sensible first place to aim: the middle of the hole, as far as their longest club goes, unless the green is in reach.

@@ -44,10 +44,11 @@ function ground(map) {
   made.set(map, out); return out;
 }
 let speckle;
+function grain() { if (speckle) return; const t = document.createElement('canvas'); t.width = t.height = 96; const x = t.getContext('2d'), r = rng(5); for (let i = 0; i < 420; i++) { x.fillStyle = r() < 0.5 ? '#ffffff12' : '#1f3d1a14'; const q = 1 + r() * 3.4; x.beginPath(); x.arc(r() * 96, r() * 96, q, 0, TAU); x.fill(); } speckle = t; }
 function paintGround(c, map, s, eye) {
   const g = ground(map), big = 4000;
   c.fillStyle = LOOK.rough; c.fillRect(-big, -big, big * 2 + map.w, big * 2 + map.h);
-  if (!speckle) { const t = document.createElement('canvas'); t.width = t.height = 96; const x = t.getContext('2d'), r = rng(5); for (let i = 0; i < 420; i++) { x.fillStyle = r() < 0.5 ? '#ffffff12' : '#1f3d1a14'; const q = 1 + r() * 3.4; x.beginPath(); x.arc(r() * 96, r() * 96, q, 0, TAU); x.fill(); } speckle = t; }
+  grain();
   if (s < 1.6) { const p = c.createPattern(speckle, 'repeat'); p.setTransform(new DOMMatrix().scale(0.45)); c.fillStyle = p; c.fillRect(-400, -400, map.w + 800, map.h + 800); }
   c.lineJoin = c.lineCap = 'round';
   c.fillStyle = LOOK.wood; c.fill(g.wood);
@@ -74,6 +75,35 @@ function shade(map) {
   shades.set(map, t); return t;
 }
 
+// Close to a green the photo runs out of detail. The outlines of the green, its bunkers and the water do not, so they are drawn over it, crisp at any size.
+const soft = (path, p) => { const n = p.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; path.moveTo(...m(p[n - 1], p[0])); for (let i = 0; i < n; i++) path.quadraticCurveTo(...p[i], ...m(p[i], p[(i + 1) % n])); path.closePath(); };
+const trim = p => (p.length > 3 && dist(p[0], p.at(-1)) < 0.2 ? p.slice(0, -1) : p);
+export function greenAxis(hole) { // how deep and how wide it is, the way you come in
+  const c = cupOf(hole), L = lengthOf(hole.path), b = beside(hole.path, Math.max(0, L - 60)), n = dist(c, b) || 1, u = [(c[0] - b[0]) / n, (c[1] - b[1]) / n], g = hole.green || [c], along = g.map(p => (p[0] - c[0]) * u[0] + (p[1] - c[1]) * u[1]), across = g.map(p => (p[1] - c[1]) * u[0] - (p[0] - c[0]) * u[1]), at = (f, s) => [c[0] + u[0] * f - u[1] * s, c[1] + u[1] * f + u[0] * s];
+  const f0 = Math.min(...along), f1 = Math.max(...along), s0 = Math.min(...across), s1 = Math.max(...across); return { u, c, front: at(f0, 0), back: at(f1, 0), left: at(0, s0), right: at(0, s1), deep: (f1 - f0) * YD, wide: (s1 - s0) * YD };
+}
+function paintGreen(c, map, hole, k) {
+  grain();
+  const at = cupOf(hole), near = map.areas.filter(a => ['sand', 'water', 'green'].includes(a.k) && a.p.some(p => dist(p, at) < 75)), shape = kind => { const path = new Path2D(); for (const a of near) if (a.k === kind) soft(path, trim(a.p)); return path; };
+  const sand = shape('sand'), water = shape('water'), green = shape('green'), { u } = greenAxis(hole); c.save(); c.globalAlpha = k; c.lineJoin = 'round';
+  c.fillStyle = '#3f84a6c7'; c.fill(water); c.strokeStyle = '#cfe9f5b3'; c.lineWidth = 0.35; c.stroke(water);
+  c.strokeStyle = '#5f7c47'; for (const w of [15, 12.5, 10, 8, 6, 4.5]) { c.globalAlpha = k * 0.24; c.lineWidth = w; c.stroke(green); c.lineWidth = w * 0.8; c.stroke(sand); } c.globalAlpha = k * 0.75; c.strokeStyle = '#739a55'; c.lineWidth = 2.6; c.stroke(green); c.globalAlpha = k;
+  c.save(); c.shadowColor = '#10240f73'; c.shadowBlur = 6; c.fillStyle = '#86bb68'; c.globalAlpha = k * 0.88; c.fill(green); c.restore();
+  c.save(); c.clip(green); c.translate(...at); c.rotate(Math.atan2(u[1], u[0])); c.fillStyle = '#ffffff17'; for (let x = -42; x < 42; x += 3.4) c.fillRect(-60, x, 120, 1.7); const glow = c.createRadialGradient(0, 0, 2, 0, 0, 26); glow.addColorStop(0, '#f4ffdb2e'); glow.addColorStop(1, '#1d3d1a1f'); c.fillStyle = glow; c.fillRect(-60, -60, 120, 120); if (speckle) { const p = c.createPattern(speckle, 'repeat'); p.setTransform(new DOMMatrix().scale(0.05)); c.globalAlpha = k * 0.5; c.fillStyle = p; c.fillRect(-60, -60, 120, 120); } c.restore();
+  c.fillStyle = '#e3d3aa'; c.fill(sand); c.save(); c.clip(sand); if (speckle) { const p = c.createPattern(speckle, 'repeat'); p.setTransform(new DOMMatrix().scale(0.07)); c.fillStyle = p; c.fillRect(at[0] - 90, at[1] - 90, 180, 180); } c.shadowColor = '#6b5427'; c.shadowBlur = 8; c.shadowOffsetX = 3; c.shadowOffsetY = 4; c.strokeStyle = '#8f7644'; c.lineWidth = 0.9; c.stroke(sand); c.restore(); c.strokeStyle = '#59743fb3'; c.lineWidth = 0.5; c.stroke(sand); c.restore();
+}
+// A still picture of one hole, for lists. It paints again when a sharper photo arrives, and only while it is on the screen.
+export function HoleView({ map, hole, photo = true }) {
+  const ref = useRef(); useEffect(() => {
+    const el = ref.current, sky = photo && inReach(map) ? skyOver(map) : null; let on = false, timer; const paint = () => {
+      const w = el.clientWidth, h = el.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!on || !w) return; el.width = w * d; el.height = h * d; const o = map.holes[hole - 1], c = el.getContext('2d'), cup = cupOf(o), t = o.path[0], a = -Math.PI / 2 - Math.atan2(cup[1] - t[1], cup[0] - t[0]), q = [...o.path, ...(o.green || [])].map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]), xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), s = Math.max((x1 - x0 + 46) / w, (y1 - y0 + 24) / (h - 44)), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, m = [mx * Math.cos(-a) - my * Math.sin(-a), mx * Math.sin(-a) + my * Math.cos(-a)], oy = (h - 34) / 2 + 2;
+      c.setTransform(d, 0, 0, d, 0, 0); c.translate(w / 2, oy); c.rotate(a); c.scale(1 / s, 1 / s); c.translate(-m[0], -m[1]); const eye = [m[0], m[1], Math.hypot(w, h) * s * 0.72]; c.imageSmoothingQuality = 'high';
+      if (!sky || sky.state === 'off') paintGround(c, map, s, eye); else { c.fillStyle = '#46553f'; c.fillRect(m[0] - 2000, m[1] - 2000, 4000, 4000); sky.paint(c, s, d, eye, hole); }
+      c.lineJoin = c.lineCap = 'round'; c.beginPath(); o.path.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.strokeStyle = '#f4f2e6e6'; c.lineWidth = 1.5 * s; c.stroke(); for (const [p, r, col] of [[t, 2.6, '#f4f2e6'], [cup, 3.4, '#e0492f']]) { c.beginPath(); c.arc(...p, r * s, 0, TAU); c.fillStyle = col; c.fill(); }
+    }, soon = () => { clearTimeout(timer); timer = setTimeout(paint, 160); }, eye = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) soon(); }, { rootMargin: '120px' }); eye.observe(el); sky?.watch.add(soon); return () => { eye.disconnect(); sky?.watch.delete(soon); clearTimeout(timer); };
+  }, [map, hole, photo]); return html`<canvas ref=${ref} aria-hidden="true"/>`;
+}
+
 // ---------- The part people touch ----------
 const COLOUR = { front: '#ffcf52', ok: '#22332a', me: '#1f6feb', ahead: '#22332a', other: '#22332a', bad: '#c1452b', wait: '#e0a030', late: '#5d6b62', unsure: '#8a948d' };
 const DARK = new Set(['ok', 'me', 'ahead', 'other', 'bad', 'late', 'unsure']);
@@ -86,9 +116,9 @@ function glide(all, id, to, dt, lag, jump = 260) {
 }
 
 // actors(): everyone to draw right now. { id, at: [x, y], people?, shots?, kind, label, strong, dim }
-export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks = true, touch = true, label, tall = true, ruler = null, ctl = null, show = y => y, club = null, close = null }) {
+export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks = true, touch = true, label, tall = true, ruler = null, ctl = null, show = y => y, club = null, close = null, hazards = null, credit = true }) {
   const box = useRef(), under = useRef(), over = useRef(), st = useRef({ view: null, goal: null, user: { z: 1, x: 0, y: 0 }, seen: new Map(), ptr: new Map(), last: 0 }), live = useRef({}), [moved, setMoved] = useState(false);
-  live.current = { close, show, club, ruler, map, hole, photo, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks, pad, touch, tall };
+  live.current = { hazards, close, show, club, ruler, map, hole, photo, loads, actors, you, spread, target, pin, onTarget, onYou, onHole, onPick, marks, pad, touch, tall };
   const { top = 20, right = 20, bottom = 20, left = 20 } = pad;
 
   const aim = () => {
@@ -96,6 +126,8 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
     const fw = Math.max(50, w - left - right), fh = Math.max(50, h - top - bottom); let a = 0, pts;
     if (hole) { const o = map.holes[hole - 1], c = cupOf(o), t = o.path[0]; a = (tall || fw < fh * 1.6 ? -90 : 0) - (Math.atan2(c[1] - t[1], c[0] - t[0]) * 180) / Math.PI; pts = [...o.path, ...(o.green || [])]; }
     else { pts = map.making ? [[0, 0], [map.w, 0], [map.w, map.h], [0, map.h]] : map.holes.flatMap(o => o.path); }
+    const size = deg => { const t = (deg * Math.PI) / 180, X = pts.map(([x, y]) => x * Math.cos(t) - y * Math.sin(t)), Y = pts.map(([x, y]) => x * Math.sin(t) + y * Math.cos(t)); return Math.max((Math.max(...X) - Math.min(...X) + 52) / fw, (Math.max(...Y) - Math.min(...Y) + 52) / fh); };
+    if (!hole && !map.making) { const north = size(0), best = [-90, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75].map(d => [d, size(d)]).sort((p, q) => p[1] - q[1])[0]; if (best[1] < north * 0.86) a = best[0]; }
     const r = (a * Math.PI) / 180, e = hole ? 14 : 26, q = pts.map(([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
     const x0 = Math.min(...xs) - e, x1 = Math.max(...xs) + e, y0 = Math.min(...ys) - e, y1 = Math.max(...ys) + e, s = Math.max((x1 - x0) / fw, (y1 - y0) / fh, 0.16), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     if (close) { // just the green, or just where a tee shot lands, the way you play it
@@ -132,19 +164,19 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
     const ease = (id, to, lag, held) => { if (!to) return to; const g = glide(S.seen, id, to, held ? 0 : dt, lag); if (held) { g.x = to[0]; g.y = to[1]; g.vx = g.vy = 0; } return [g.x, g.y]; };
     const you = ease('you', P.you, 0.5, S.hold === 'you'), goal = ease('target', P.target, 0.45, S.hold === 'target');
     if (S.dirty) { S.dirty = false; const c = under.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.translate(E.ox, E.oy); c.rotate((E.v.a * Math.PI) / 180); c.scale(1 / E.s, 1 / E.s); c.translate(-E.v.x, -E.v.y); const mid = E.back([S.w / 2, S.h / 2]), eyeAt = [mid[0], mid[1], (Math.hypot(S.w, S.h) / 2) * E.s], state = S.sky?.state;
-      if (!S.sky || state === 'off') paintGround(c, P.map, E.s, eyeAt); else { c.fillStyle = '#46553f'; c.fillRect(mid[0] - eyeAt[2], mid[1] - eyeAt[2], eyeAt[2] * 2, eyeAt[2] * 2); } if (S.sky) { c.imageSmoothingQuality = S.from || S.glide || S.ptr.size ? 'low' : 'high'; S.sky.paint(c, E.s, d, eyeAt, P.hole); if (state === 'on' && !P.map.making) c.drawImage(shade(P.map), -EDGE, -EDGE, P.map.w + EDGE * 2, P.map.h + EDGE * 2); } }
+      if (!S.sky || state === 'off') paintGround(c, P.map, E.s, eyeAt); else { c.fillStyle = '#46553f'; c.fillRect(mid[0] - eyeAt[2], mid[1] - eyeAt[2], eyeAt[2] * 2, eyeAt[2] * 2); } if (S.sky) { c.imageSmoothingQuality = S.from || S.glide || S.ptr.size ? 'low' : 'high'; S.sky.paint(c, E.s, d, eyeAt, P.hole); if (state === 'on' && !P.map.making) { c.globalAlpha = P.hole ? 0.8 : 0.5; c.drawImage(shade(P.map), -EDGE, -EDGE, P.map.w + EDGE * 2, P.map.h + EDGE * 2); c.globalAlpha = 1; } const k = Math.max(0, Math.min(1, (0.34 - E.s) / 0.14)); if (P.hole && state === 'on' && (k || P.close === 'green')) paintGreen(c, P.map, P.map.holes[P.hole - 1], P.close === 'green' ? 1 : k); } }
     const c = over.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S.w, S.h); c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (P.close) { S.hits = []; return; }
     const line = (pts, w, col, dash) => { c.beginPath(); pts.map(E.to).forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
     const disc = ([x, y], r, fill, edge, w = 2) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
     const pill = (text, [x, y], bg, fg, size = 14, weight = 650) => { c.font = `${weight} ${size}px "Hanken Grotesk",system-ui,sans-serif`; const w = c.measureText(text).width + size * 1.15, h = size * 1.75; x = Math.max(w / 2 + 4, Math.min(S.w - w / 2 - 4, x)); c.save(); c.shadowColor = '#0b1a1459'; c.shadowBlur = 7; c.shadowOffsetY = 2; c.fillStyle = bg; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.restore(); c.fillStyle = fg; c.fillText(text, x, y + 0.5); return [x, y, w, h]; };
     const H = P.hole ? P.map.holes[P.hole - 1] : null, tiny = !H && Math.min(S.w, S.h) < 430; S.hits = [];
     // Holes
-    P.map.holes.forEach(o => { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting); if (P.hole && o.hole !== P.hole) return; if (jam && !P.hole) line(o.path, 7, '#f0b03ce0'); else if (!P.hole) line(o.path, 2, '#ffffff8c'); });
-    if (!H) for (const o of P.map.holes) { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting), p = E.to(o.path.at(-1)); c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 5; c.shadowOffsetY = 1; disc(p, tiny ? 8 : 11, jam ? '#f0b03c' : '#ffffffe6'); c.restore(); c.fillStyle = '#16221b'; c.font = `700 ${tiny ? 10.5 : 12.5}px "Hanken Grotesk",system-ui,sans-serif`; c.fillText(o.hole, p[0], p[1] + 0.5); S.hits.push({ p, r: 20, hole: o.hole }); }
+    P.map.holes.forEach(o => { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting); if (P.hole && o.hole !== P.hole) return; if (jam && !P.hole) line(o.path, 7, '#f0b03ce0'); else if (!P.hole) { line(o.path, 4, '#0b1a1433'); line(o.path, 1.6, '#f4f2e6b3'); disc(E.to(o.path[0]), 2.2, '#f4f2e6'); } });
+    if (!H) for (const o of P.map.holes) { const load = P.loads?.[o.hole - 1], jam = load && (load.busy === 2 || load.waiting), p = E.to(o.path.at(-1)); if (jam) { disc(p, tiny ? 9 : 11, '#f0b03c'); c.fillStyle = '#16221b'; c.font = `700 ${tiny ? 11 : 13}px "Hanken Grotesk",system-ui,sans-serif`; c.fillText(o.hole, p[0], p[1] + 0.5); } else { c.save(); c.font = `700 ${tiny ? 12.5 : 14.5}px "Hanken Grotesk",system-ui,sans-serif`; c.shadowColor = '#07140e'; c.shadowBlur = 5; c.lineWidth = 3; c.strokeStyle = '#07140e99'; c.strokeText(o.hole, p[0], p[1] + 0.5); c.fillStyle = '#f4f2e6'; c.fillText(o.hole, p[0], p[1] + 0.5); c.restore(); } S.hits.push({ p, r: 20, hole: o.hole }); }
     if (H) {
       const flag = pinAt(H, P.pin), from = you || H.path[0], aimAt = (!P.ruler && goal) || null;
       if (P.marks && !S.sky) for (const y of [100, 150, 200]) { const l = lengthOf(H.path) - y / YD; if (l > 70) { const [a, b] = [beside(H.path, l, -2.5), beside(H.path, l, 2.5)]; line([a, b], 3, { 100: '#d8452e', 150: '#ffffff', 200: '#2c66c9' }[y]); } }
-      const way = aimAt ? [from, aimAt, flag] : null; if (way) { line(way, 4, '#0b1a1438'); line([from, aimAt], 1.7, '#fff'); line([aimAt, flag], 1.7, '#ffffffd9'); }
+      const way = aimAt ? [from, aimAt, flag] : null; if (way) { line(way, 3.4, '#0b1a1430'); line([from, aimAt], 1.4, '#f4f2e6'); line([aimAt, flag], 1.4, '#f4f2e6b8'); }
       const f = E.to(flag); c.save(); c.shadowColor = '#0b1a1499'; c.shadowBlur = 4; c.shadowOffsetY = 1; disc(f, 2.4, '#fff'); c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(...f); c.lineTo(f[0], f[1] - 25); c.stroke(); c.fillStyle = '#e0492f'; c.beginPath(); c.moveTo(f[0] + 0.8, f[1] - 25); c.quadraticCurveTo(f[0] + 8, f[1] - 25.5, f[0] + 15, f[1] - 20); c.quadraticCurveTo(f[0] + 8, f[1] - 17, f[0] + 0.8, f[1] - 14.5); c.fill(); c.restore();
     }
     // People
@@ -163,25 +195,33 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
     // You, and the target you drag
     if (you) { const p = E.to(you), beat = calm() ? 0.5 : (clock / 2200) % 1; if (P.spread > 8) disc(p, P.spread / E.s, '#1f6feb1f'); disc(p, 8 + beat * 13, `rgba(60,139,255,${0.3 * (1 - beat)})`); c.save(); c.shadowColor = '#0b1a1480'; c.shadowBlur = 6; disc(p, 8.5, '#fff'); c.restore(); disc(p, 6, '#2478f2'); if (P.onYou) S.hits.push({ p, r: 30, you: true }); }
     if (H && goal && !P.ruler) {
-      const p = E.to(goal), from = you || H.path[0], a = E.to(from), pinned = pinAt(H, P.pin), f = E.to(pinned), R = (S.grown = (S.grown || 21) + ((S.hold === 'target' ? 32 : 21) - (S.grown || 21)) * Math.min(1, dt * 12));
-      disc(p, R, '#ffffff1f', '#fff', 1.7); disc(p, 2.2, '#fff'); for (const [x, y] of [[0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [-0.7, -0.7]]) { c.beginPath(); c.moveTo(p[0] + x * R, p[1] + y * R); c.lineTo(p[0] + x * (R - 7), p[1] + y * (R - 7)); c.strokeStyle = '#fff'; c.lineWidth = 1.7; c.stroke(); }
-      // How far, and what to hit, sit beside the line and never on it.
-      const tag = (m, n, strong) => { const text = `${P.show(n)}`, sub = P.club?.(n) || ''; c.font = '650 19px "Hanken Grotesk",system-ui,sans-serif'; const w1 = c.measureText(text).width; c.font = '550 12.5px "Hanken Grotesk",system-ui,sans-serif'; const w = Math.max(w1, sub ? c.measureText(sub).width : 0) + 22, h = sub ? 43 : 31, box = P.pad?.panel || [0, 0], room = [m[0] - w - 15 > (m[1] - h / 2 < box[1] ? box[0] : 6), m[0] + w + 15 < S.w - (P.pad?.right || 0)], busy = s => fronts.some(o => Math.abs(o.p[0] - (m[0] + s * (w / 2 + 15))) < w / 2 + 26 && Math.abs(o.p[1] - m[1]) < 46), side = room[0] && !busy(-1) ? -1 : room[1] && !busy(1) ? 1 : room[0] ? -1 : 1, x = m[0] + side * (w / 2 + 15), y = m[1];
-        c.save(); c.shadowColor = '#0b1a1440'; c.shadowBlur = 10; c.shadowOffsetY = 2; c.fillStyle = strong ? '#0c1f17d1' : '#0c1f1799'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 12); c.fill(); c.restore(); c.strokeStyle = '#ffffff2e'; c.lineWidth = 1; c.beginPath(); c.roundRect(x - w / 2 + 0.5, y - h / 2 + 0.5, w - 1, h - 1, 11.5); c.stroke();
-        c.fillStyle = '#fff'; c.font = '650 19px "Hanken Grotesk",system-ui,sans-serif'; c.fillText(text, x, sub ? y - 7 : y + 0.5); if (sub) { c.fillStyle = '#cfe0d5'; c.font = '550 12.5px "Hanken Grotesk",system-ui,sans-serif'; c.fillText(sub, x, y + 11); } return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
-      S.tags = []; if (dist(p, a) > 70) S.tags.push(tag([(p[0] + a[0]) / 2, (p[1] + a[1]) / 2], yards(from, goal), true)); if (dist(p, f) > 70) S.tags.push(tag([(p[0] + f[0]) / 2, (p[1] + f[1]) / 2], yards(goal, pinned), false)); S.hits.push({ p, r: 34, target: true });
+      const p = E.to(goal), from = you || H.path[0], a = E.to(from), pinned = pinAt(H, P.pin), f = E.to(pinned), R = (S.grown = (S.grown || 17) + ((S.hold === 'target' ? 30 : 17) - (S.grown || 17)) * Math.min(1, dt * 12));
+      disc(p, R, '#ffffff14', '#f4f2e6', 1.4); disc(p, 1.8, '#f4f2e6'); for (const [x, y] of [[0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [-0.7, -0.7]]) { c.beginPath(); c.moveTo(p[0] + x * R, p[1] + y * R); c.lineTo(p[0] + x * (R - 5), p[1] + y * (R - 5)); c.strokeStyle = '#f4f2e6'; c.lineWidth = 1.4; c.stroke(); }
+      // How far, beside the line and never on it. What to hit shows while you move the target, then gets out of the way.
+      if (S.hold === 'target') S.held = clock; const asking = P.club && clock - (S.held || -9e9) < 2200;
+      const tag = (m, n) => { const text = `${P.show(n)}`, sub = (asking && P.club(n)) || ''; c.font = '620 15px "Hanken Grotesk",system-ui,sans-serif'; const w1 = c.measureText(text).width; c.font = '550 12px "Hanken Grotesk",system-ui,sans-serif'; const w = Math.max(w1, sub ? c.measureText(sub).width : 0) + 15, h = sub ? 37 : 23, side = [-1, 1].find(k => { const x = m[0] + k * (w / 2 + 12); return x - w / 2 > 6 && x + w / 2 < S.w - (P.pad?.right || 0) + 8 && !fronts.some(o => Math.abs(o.p[0] - x) < w / 2 + 26 && Math.abs(o.p[1] - m[1]) < 40); }) || -1, x = m[0] + side * (w / 2 + 12), y = m[1];
+        c.fillStyle = '#0c1f178c'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, sub ? 10 : 11.5); c.fill(); c.fillStyle = '#f4f2e6'; c.font = '620 15px "Hanken Grotesk",system-ui,sans-serif'; c.fillText(text, x, sub ? y - 7 : y + 0.5); if (sub) { c.fillStyle = '#d5e2d8'; c.font = '550 12px "Hanken Grotesk",system-ui,sans-serif'; c.fillText(sub, x, y + 9); } return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+      S.tags = []; if (!P.hazards && dist(p, a) > 60) S.tags.push(tag([(p[0] + a[0]) / 2, (p[1] + a[1]) / 2], yards(from, goal), true)); if (!P.hazards && dist(p, f) > 60) S.tags.push(tag([(p[0] + f[0]) / 2, (p[1] + f[1]) / 2], yards(goal, pinned), false)); S.hits.push({ p, r: 34, target: true });
     } else S.tags = [];
     // A group ahead on your hole: how many players, roughly where, and how far. Its label goes wherever nothing else is.
     const taken = [[0, 0, (P.pad?.panel?.[0] ?? 0) + 6, P.pad?.panel?.[1] ?? 0], ...fronts.map(({ p }) => [p[0] - 24, p[1] - 24, p[0] + 24, p[1] + 24]), ...(S.tags || []), ...(H && goal && !P.ruler ? [goal].map(t => { const q = E.to(t); return [q[0] - 18, q[1] - 18, q[0] + 18, q[1] + 18]; }) : [])], floor = S.h - (P.pad?.bottom || 0) + 20;
     for (const { g, p, col } of fronts) {
       const r = Math.max(19, Math.min(34, 11 / E.s)), n = Math.min(5, g.size || 1), beat = calm() ? 1 : (performance.now() / 2400) % 1; if (g.sure && !calm()) disc(p, r + beat * 16, null, `rgba(255,207,82,${0.75 * (1 - beat)})`, 2); if (!g.sure) c.setLineDash([5, 5]); disc(p, r, '#0c1c15b3', col, 2.8); c.setLineDash([]);
       for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i / n) * TAU + (n === 2 ? 0.9 : 0), k = n === 1 ? 0 : r * 0.46; disc([p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k], r * 0.21, col, '#fff', 1.4); }
-      const bold = '700 15px "Hanken Grotesk",system-ui,sans-serif', thin = '600 14px "Hanken Grotesk",system-ui,sans-serif'; c.font = bold; const w1 = c.measureText(g.label).width; c.font = thin; const w = Math.max(w1, c.measureText(g.note).width) + 22, h = 43, far = r + 9;
+      const bold = '700 13.5px "Hanken Grotesk",system-ui,sans-serif', thin = '600 12.5px "Hanken Grotesk",system-ui,sans-serif'; c.font = bold; const w1 = c.measureText(g.label).width; c.font = thin; const w = Math.max(w1, c.measureText(g.note).width) + 18, h = 37, far = r + 9;
       const spots = [[p[0] + far + w / 2, p[1]], [p[0] - far - w / 2, p[1]], [p[0], p[1] + far + h / 2], [p[0], p[1] - far - h / 2], [p[0] + far + w / 2 - 14, p[1] + 34], [p[0] - far - w / 2 + 14, p[1] + 34]].map(([x, y]) => [Math.abs(x - p[0]) < 1 ? Math.max((y - h / 2 < taken[0][3] ? taken[0][2] : 0) + w / 2 + 6, Math.min(S.w - (P.pad?.right || 0) - w / 2 - 6, x)) : x, y]);
       const cost = ([x, y]) => { const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; return (b[0] < 5 || b[2] > S.w - (P.pad?.right || 0) - 4 || b[1] < 8 || b[3] > floor ? 9 : 0) + taken.reduce((sum, t, i) => sum + (fronts[i - 1]?.g !== g && b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1] ? (i > fronts.length ? 1 : 4) : 0), 0); };
       const [x, y] = spots.reduce((best, q) => (cost(q) < cost(best) ? q : best)); taken.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
-      c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = '#ffcf52'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 12); c.fill(); c.restore(); c.fillStyle = '#2a2006'; c.font = bold; c.fillText(g.label, x, y - 8.5); c.font = thin; c.fillText(g.note, x, y + 10);
+      c.save(); c.shadowColor = '#0b1a1466'; c.shadowBlur = 9; c.shadowOffsetY = 3; c.fillStyle = '#ffcf52'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 12); c.fill(); c.restore(); c.fillStyle = '#2a2006'; c.font = bold; c.fillText(g.label, x, y - 7.5); c.font = thin; c.fillText(g.note, x, y + 8.5);
     }
+    if (P.hazards) { // each one lit up, with the yards to reach it and the yards to clear it
+      const put = []; const clear = (x, y, w) => !taken.slice(1).some(t => t[3] - t[1] < 60 && x + w / 2 > t[0] && x - w / 2 < t[2] && y + 11 > t[1] && y - 11 < t[3]); for (const h of P.hazards) { const water = h.k === 'water', col = water ? '#7cc8f5' : '#ffdc8f'; for (const q of h.shapes) { c.beginPath(); q.map(E.to).forEach((z, i) => (i ? c.lineTo(...z) : c.moveTo(...z))); c.closePath(); c.fillStyle = `${col}59`; c.fill(); c.strokeStyle = col; c.lineWidth = 1.6; c.stroke(); }
+        const pts = h.shapes.flat().map(E.to).filter(z => z[0] > 0 && z[0] < S.w && z[1] > 0 && z[1] < S.h - (P.pad?.bottom || 0) + 20); if (!pts.length) continue; const m = centre(pts), r = Math.max(...pts.map(z => Math.abs(z[0] - m[0]))), near = P.show(h.reach * YD), past = P.show(h.clear * YD), text = past - near < 3 ? `${near}` : `${near} to ${past}`; c.font = '620 13.5px "Hanken Grotesk",system-ui,sans-serif'; const w = c.measureText(text).width + 14, hh = 22;
+        const fits = [[m[0] - r - w / 2 - 7, m[1]], [m[0] + r + w / 2 + 7, m[1]], [m[0], m[1] - 24], [m[0], m[1] + 24], [m[0] - r - w / 2 - 7, m[1] + 24], [m[0] + r + w / 2 + 7, m[1] - 24]].find(([x, y]) => x - w / 2 > 4 && x + w / 2 < S.w - (P.pad?.right || 0) + 12 && y > (P.pad?.top || 0) - 22 && !put.some(o => Math.abs(o[0] - x) < (o[2] + w) / 2 + 3 && Math.abs(o[1] - y) < hh + 2) && clear(x, y, w)); if (!fits) continue; put.push([...fits, w]);
+        c.fillStyle = '#0c1f17c7'; c.beginPath(); c.roundRect(fits[0] - w / 2, fits[1] - hh / 2, w, hh, 11); c.fill(); c.fillStyle = col; c.fillText(text, fits[0], fits[1] + 0.5); } }
+    if (H && H.green && E.s < 0.24 && !P.ruler) { // the size of the green, and the yards to its edges
+      const g = greenAxis(H), from = you || H.path[0], cup = cupOf(H), away = dist(from, cup) || 1, dir = [(cup[0] - from[0]) / away, (cup[1] - from[1]) / away], cuts = H.green.map((a, i) => { const b = H.green[(i + 1) % H.green.length], ex = b[0] - a[0], ey = b[1] - a[1], det = ex * dir[1] - ey * dir[0]; if (!det) return null; const k = (dir[0] * (a[1] - from[1]) - dir[1] * (a[0] - from[0])) / det, t = (ex * (a[1] - from[1]) - ey * (a[0] - from[0])) / det; return k >= 0 && k <= 1 && t > 0 ? t : null; }).filter(t => t !== null), edge = t => [from[0] + dir[0] * t, from[1] + dir[1] * t], lip = cuts.length > 1 ? [edge(Math.min(...cuts)), edge(Math.max(...cuts))] : null, mark = (at, text, dx, dy) => { const p = E.to(at); disc(p, 2.4, '#f4f2e6'); c.font = '620 13.5px "Hanken Grotesk",system-ui,sans-serif'; const w = c.measureText(text).width + 14; c.fillStyle = '#0c1f17b3'; c.beginPath(); c.roundRect(p[0] + dx - w / 2, p[1] + dy - 11, w, 22, 11); c.fill(); c.fillStyle = '#f4f2e6'; c.fillText(text, p[0] + dx, p[1] + dy + 0.5); }; c.save(); c.globalAlpha = Math.min(1, (0.24 - E.s) / 0.06);
+      line([g.left, g.right], 1, '#f4f2e68c', [3, 4]); if (lip) { line(lip, 1, '#f4f2e68c', [3, 4]); mark(lip[0], `Front ${P.show(yards(from, lip[0]))}`, 0, 20); mark(lip[1], `Back ${P.show(yards(from, lip[1]))}`, 0, -20); } mark(g.right, `${P.show(g.deep)} deep, ${P.show(g.wide)} wide`, 0, 22); c.restore(); }
     if (P.ruler) { const q = P.ruler.points; if (q.length > 1) { line(q, 6, '#0c1c1580'); line(q, 3, '#ffd45e'); } q.forEach((m, i) => { const p = E.to(m), on = S.hold === 'point' && S.which === i; disc(p, on ? 26 : 15, '#ffd45e2e', '#ffd45e', 2.6); disc(p, 3, '#fff'); S.hits.push({ p, r: 28, point: i }); }); for (let i = 1; i < q.length; i++) { const a = E.to(q[i - 1]), b = E.to(q[i]); pill(P.ruler.show(yards(q[i - 1], q[i])), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], '#ffd45e', '#2a2006', 17, 700); } }
     S.box = E;
   }
@@ -202,7 +242,8 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
   // Fill the screen with one spot: the green, or a hole.
   const closeUp = (pts, metres) => { const S = st.current, v = S.view; if (!v) return; const m = centre(pts), z = clampZ((v.s * Math.min(S.w - 60, S.h - top - bottom)) / metres), r = (v.a * Math.PI) / 180, k = v.s / z, dx = (m[0] - v.x) / k, dy = (m[1] - v.y) / k, want = [S.w / 2 + (left - right) / 2, top + (S.h - top - bottom) / 2]; S.glide = { from: { ...S.user }, to: { z, x: want[0] - v.ox - (dx * Math.cos(r) - dy * Math.sin(r)), y: want[1] - v.oy - (dx * Math.sin(r) + dy * Math.cos(r)) }, t0: performance.now(), ms: 620 }; setMoved(true); };
   const home = () => { const S = st.current; S.glide = { from: { ...S.user }, to: { z: 1, x: 0, y: 0 }, t0: performance.now(), ms: 420 }; setMoved(false); };
-  if (ctl) ctl.current = { in: () => ease(1.7), out: () => ease(1 / 1.7), reset: home, green: () => { const H = live.current.map.holes[live.current.hole - 1]; H && closeUp(H.green || [cupOf(H)], 52); } };
+  const greenUp = () => { const H = live.current.map.holes[live.current.hole - 1]; if (H) closeUp(H.green || [cupOf(H)], 46); };
+  if (ctl) ctl.current = { in: () => ease(1.7), out: () => ease(1 / 1.7), reset: home, green: greenUp };
   const up = e => {
     const S = st.current, P = live.current; S.dirty = true; if (!S.ptr.delete(e.pointerId)) return; const p = at(e);
     if (S.hold) { const was = S.hold; S.hold = null; if (S.far || was !== 'target') return; }
@@ -211,13 +252,14 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
     if (P.touch && S.last && performance.now() - S.last.t < 320 && dist(S.last.p, p) < 34) { const l = S.last; S.last = null; l.undo?.(); return ease(2.1, p); }
     const hit = S.hits.filter(h => h.id !== undefined || h.hole).filter(h => dist(h.p, p) < h.r && (h.hole ? P.onHole : P.onPick)).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; if (hit) return hit.hole ? P.onHole(hit.hole) : P.onPick(hit.id);
     if (P.ruler) { S.last = { t: performance.now(), p, undo: P.ruler.onUndo }; return P.ruler.onAdd(S.box.back(p)); }
+    if (P.hole && P.touch && S.user.z < 1.5) { const f = S.box.to(pinAt(P.map.holes[P.hole - 1], P.pin)); if (dist([f[0] + 4, f[1] - 12], p) < 20) return greenUp(); }
     if (P.onTarget) { const before = P.target; S.last = { t: performance.now(), p, undo: before && P.hole ? () => P.onTarget(before) : null }; P.onTarget(S.box.back(p)); }
   };
   const wheel = e => { if (!live.current.touch || !(e.ctrlKey || live.current.touch === 'wheel')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0016), at(e)); };
   useEffect(() => { const c = over.current; c.addEventListener('wheel', wheel, { passive: false }); return () => c.removeEventListener('wheel', wheel); }, []);
   return html`<div class=${`gmap${by ? ' real' : ''}`} ref=${box}><canvas ref=${under}/><canvas ref=${over} class="top" role="img" aria-label=${label || (hole ? `Map of hole ${hole}` : `Map of ${map.name}`)} style=${`touch-action:${touch ? 'none' : onTarget ? 'pan-y' : 'auto'}`} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}/>
     ${moved && html`<button class="recentre" onClick=${home}>Reset view</button>`}
-    ${!close && html`<${Credit} text=${by ? `Photo: ${skyOver(map).by}. ` : ''} bottom=${pad.credit}/>`}</div>`;
+    ${!close && credit && html`<${Credit} text=${by ? `Photo: ${skyOver(map).by}. ` : ''} bottom=${pad.credit}/>`}</div>`;
 }
 
 // Who made the photo and the map. It shows for a few seconds, then folds into a small button in the corner.

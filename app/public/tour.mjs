@@ -14,11 +14,11 @@ const nudge = async d => { const t = slowOne(d); if (!t) return; const staff = d
 
 // who: whose phone. tab: what is open on it. screen: what staff have open. ring: what to look at on each side. then: what happens next. after: what to look at once it has. read: seconds to look at it before moving on.
 export const STEPS = [
-  { join: true, screen: 'sheet', ring: [() => null, '.poster'], after: ['.times', '.poster'], read: 9 },
-  { who: behind, tab: 'hole', screen: 'live', ring: ['.g-low .main', null], read: 5, then: async (d, press) => { await press(0, '.g-low .main'); await wait(1300); await press(0, '.s-tiles button:nth-child(3)'); await wait(2200); await press(0, '.s-save .main'); }, after: ['.g-title', null] },
-  { who: behind, tab: 'pace', screen: 'live', ring: ['.p-top', '.todo li'], read: 10 },
-  { who: d => slowOne(d)?.group, tab: 'hole', screen: 'live', ring: [null, '.todo li .main'], read: 7, then: async (d, press) => { await press(1, '.todo li .main'); await wait(2200); await press(1, '.sheet-in .main'); }, after: ['.g-ping', null] },
-  { who: behind, tab: 'pace', screen: 'live', begin: nudge, ring: ['.p-top', '.l-top'], forward: 35, read: 8, after: ['.p-top', '.calm'] },
+  { join: true, screen: 'sheet', ring: [() => null, '.poster'], after: ['.times', '.poster'], read: 12 },
+  { who: behind, tab: 'hole', screen: 'live', ring: ['.g-low .main', null], read: 6, then: async (d, press) => { await press(0, '.g-low .main'); await wait(1300); await press(0, '.s-tiles button:nth-child(3)'); await wait(2200); await press(0, '.s-save .main'); }, after: ['.g-title', null] },
+  { who: behind, tab: 'pace', screen: 'live', ring: ['.p-top', '.todo li'], read: 13 },
+  { who: d => slowOne(d)?.group, tab: 'hole', screen: 'live', ring: [null, '.todo li .main'], read: 9, then: async (d, press) => { await press(1, '.todo li .main'); await wait(2200); await press(1, '.sheet-in .main'); }, after: ['.g-ping', null] },
+  { who: behind, tab: 'pace', screen: 'live', begin: nudge, ring: ['.p-top', '.l-top'], forward: 35, read: 10, after: ['.p-top', '.calm'] },
 ];
 
 export function startTour(root, map) {
@@ -35,7 +35,7 @@ export function startTour(root, map) {
     buttons.forEach((b, i) => { b.setAttribute('aria-current', i === n ? 'step' : 'false'); b.classList.toggle('past', i < n); b.classList.remove('reading'); }); words.forEach((w, i) => { w.hidden = i !== n; }); back.disabled = n === 0; next.textContent = n === STEPS.length - 1 ? 'Start again' : 'Next'; rings.forEach(r => r.classList.remove('on'));
     if (innerWidth <= 900) buttons[n].parentElement.parentElement.scrollTo({ left: buttons[n].parentElement.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' });
     // Both screens fade out together, change behind the curtain, and fade back in.
-    stage.classList.add('turn'); await wait(calm ? 0 : 260); if (!alive()) return;
+    stage.classList.add('turn'); await wait(calm ? 0 : 520); if (!alive()) return;
     day?.stop(); const d = day = new Day(map, { scene: 'slow', seed: SEED, speed: 4 }); const who = s.who?.(d); if (s.begin) await s.begin(d);
     if (s.join) d.mine = null; else if (who) d.follow(who); d.push();
     const g = d.view('staff').groups.find(g => g.id === d.mine), name = g ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(g.tee).replace(/\s?[AP]M/, '') : ''; owner.textContent = name ? `A phone in the ${name} group` : 'A golfer’s phone';
