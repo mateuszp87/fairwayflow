@@ -20,7 +20,8 @@ export function clubFor(yards, clubs = bag()) { const on = clubs.filter(c => c.o
 
 // Shots they measured on the course. The middle of the last few is how far a club really goes.
 const SHOTS = 'ff-shots', mid = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
-export const addShot = (club, yards) => { if (!club || !(yards >= 10 && yards <= 450)) return null; const all = [{ club, yards: Math.round(yards), at: Date.now() }, ...read(SHOTS, [])].slice(0, 600); write(SHOTS, all); const mine = all.filter(s => s.club === club).slice(0, 10).map(s => s.yards); return { n: mine.length, middle: mid(mine) }; };
+export const shotsHit = () => read(SHOTS, []);
+export const addShot = (club, yards, side = null) => { if (!club || !(yards >= 10 && yards <= 450)) return null; const all = [{ club, yards: Math.round(yards), ...(side === null ? {} : { side: Math.round(side) }), at: Date.now() }, ...read(SHOTS, [])].slice(0, 600); write(SHOTS, all); const mine = all.filter(s => s.club === club).slice(0, 10).map(s => s.yards); return { n: mine.length, middle: mid(mine) }; };
 export const learned = () => { const by = new Map(); for (const s of read(SHOTS, [])) { const l = by.get(s.club) || []; if (l.length < 10) l.push(s.yards); by.set(s.club, l); } return [...by].filter(([, l]) => l.length >= 3).map(([name, l]) => ({ name, n: l.length, yards: mid(l) })).sort((a, b) => b.yards - a.yards); };
 
 // ---------- Distances ----------
@@ -46,9 +47,10 @@ export function hazards(map, hole, from) {
   return merged.filter(h => h.reach > 15).slice(0, 8).map(h => ({ ...h, what: h.k === 'water' ? 'Water' : h.n > 1 ? 'Bunkers' : 'Bunker', where: h.green ? (h.side === 'across' ? 'by the green' : `${h.side} of the green`) : h.side }));
 }
 // A sensible first place to aim: the middle of the hole, as far as their longest club goes, unless the green is in reach.
-export function aim(hole, from, clubs = bag()) {
+export function aim(hole, from, clubs = bag(), like = null) {
   const total = lengthOf(hole.path), long = Math.max(150, ...clubs.filter(c => c.on).map(c => c.yards)) / YD, left = dist(from, cupOf(hole)), at = locate(hole.path, from).frac * total; if (left < long * 1.05 || hole.par === 3) return null;
-  return beside(hole.path, Math.min(at + long, total - 75));
+  let out = long; if (like) for (let i = 0; i < 6; i++) { const p = beside(hole.path, Math.min(at + out, total - 75)); out = Math.max(long * 0.7, Math.min(long * 1.35, out + (long - like(from, p).metres) * 0.8)); } // downhill it goes further, so aim further
+  return beside(hole.path, Math.min(at + out, total - 75));
 }
 
 // ---------- The card ----------
@@ -80,6 +82,36 @@ export const points = (map, r, who = 0) => seqOf(r).reduce((n, h) => { const s =
 export function match(map, r) { let up = 0, played = 0; const won = {}; for (const h of seqOf(r)) { const s = r.scores[h]?.strokes; if (!s?.[0] || !s?.[1]) continue; played++; const d = Math.sign(s[1] - s[0]); up += d; won[h] = d; } return { up, left: r.plan - played, won, played }; }
 // Where each shot was hit from and where it finished, in order.
 export const trailOf = (r, h) => { const l = r?.shots?.[h]; if (!l?.length) return r?.scores?.[h]?.shots || null; return l.map((q, i) => ({ from: q.at, to: q.to || l[i + 1]?.at || null, club: q.club || null })); };
+
+// ---------- Where the shots go, against the score they want ----------
+// A round is four piles that always add up to the score: getting to the green, chips and sand, putts, and penalties.
+// What is usual at each level comes from averages Shot Scope has published: putts a round and greens hit for handicaps of 0 to 25.
+const USUAL = [[0, 29.9, 0.59], [5, 30.3, 0.41], [10, 31.2, 0.32], [15, 32.1, 0.21], [20, 33.4, 0.14], [25, 34.6, 0.09]];
+export function usual(goal, par = 72) {
+  const over = Math.max(0, goal - par), h = Math.max(0, Math.min(25, over - 3)), i = Math.min(USUAL.length - 2, Math.floor(h / 5)), [a, b] = [USUAL[i], USUAL[i + 1]], k = (h - a[0]) / 5, mix = n => a[n] + (b[n] - a[n]) * k;
+  const putts = mix(1) + Math.max(0, over - 28) * 0.15, chips = 18 * (1 - mix(2)) * 1.1, pen = Math.min(6, over * 0.125); return { putts, chips, pen, long: goal - putts - chips - pen, greens: mix(2) };
+}
+const piles = r => { if (!(r.puttHoles >= r.holes * 0.9) || !r.greens || r.greens[1] < r.holes * 0.9) return null; const k = 18 / r.holes, missed = r.greens[1] - r.greens[0], chips = Math.max(missed, (r.chips || 0) + (r.sand || 0)), pen = r.pen || 0; return { putts: r.putts * k, chips: chips * k, pen: pen * k, long: (r.strokes - r.putts - chips - pen) * k, score: r.strokes * k, par: r.par * k }; };
+export function lost(list, goal) {
+  const all = list.filter(r => r.holes >= 9).map(piles).filter(Boolean).slice(0, 10); if (!all.length) return null; const av = k => all.reduce((n, x) => n + x[k], 0) / all.length, par = av('par'), want = usual(goal, par), row = (k, name, tip) => ({ k, name, tip, you: av(k), want: want[k], gap: av(k) - want[k] });
+  const rows = [row('long', 'Getting to the green', 'Work on tee shots and irons. Take one more club than you think.'), row('chips', 'Chips and sand', 'Practice one simple chip until it always gets on the green.'), row('putts', 'Putting', 'Spend ten minutes on 30 footers, so you stop three putting.'), row('pen', 'Penalties', 'Take a club that cannot reach the trouble.')].sort((a, b) => b.gap - a.gap);
+  return { rows, rounds: all.length, score: av('score'), goal, gap: av('score') - goal };
+}
+export const goalOf = list => read('ff-goal', null) || (() => { const s = season(list).average; return s ? Math.max(72, s - 5) : 90; })();
+
+// ---------- Your book: what you wrote about a hole, and how you usually play it ----------
+export const noteOf = (course, h) => read(`ff-note-${course}`, {})[h] || '';
+export const setNote = (course, h, text) => { const all = read(`ff-note-${course}`, {}); if (text.trim()) all[h] = text.trim().slice(0, 140); else delete all[h]; write(`ff-note-${course}`, Object.keys(all).length ? all : null); };
+export function history(course, h) { const l = pastRounds().filter(r => r.course === course).map(r => r.line?.find(x => x[0] === h)?.[2]).filter(Boolean); return l.length ? { times: l.length, best: Math.min(...l), average: l.reduce((a, b) => a + b, 0) / l.length, last: l.slice(0, 5) } : null; }
+
+// ---------- Plus ----------
+// Everything is built. Plus is the part a golfer would pay for later. Until there is a way to pay, anyone can switch it on.
+export const PLUS = { caddie: 'Smart caddie', strokes: 'Where your strokes go' };
+export const hasPlus = () => saved.get('ff-plus') === 'yes';
+export const setPlus = on => saved.set('ff-plus', on ? 'yes' : null);
+
+// A made-up season, so a pretend day has something to show on the You page. It is labelled there, and never saved.
+export const sampleRounds = map => [[86, 8, 7, 33, 13.1], [91, 6, 5, 36, 17.4], [88, 7, 6, 34, 15.2], [94, 5, 4, 37, 20.3], [90, 7, 5, 35, 16.8], [96, 4, 3, 38, 22.1]].map(([strokes, f, g, putts, gap], i) => { const par = map.holes.map(h => h.par), sc = par.slice(); let left = strokes - par.reduce((a, b) => a + b), k = i * 5; while (left-- > 0) { sc[k % 18]++; k += 7; } sc[(i * 4) % 18]--; sc[(i * 4 + 2) % 18]++; return { id: i + 1, course: map.id, name: map.name, region: '', when: Date.now() - (i + 1) * 9 * 864e5, holes: 18, strokes, par: par.reduce((a, b) => a + b), minutes: 255 + i * 4, putts, puttHoles: 18, fairways: [f, 14], greens: [g, 18], fairMiss: { left: 3, right: 11 - f, short: 0 }, greenMiss: { left: 2, right: 3, short: 12 - g, long: 1 }, chips: 18 - g + (i % 2), sand: 1, pen: 1 + (i % 3), gap, line: par.map((p, j) => [j + 1, p, sc[j]]) }; });
 
 const OPEN = 'ff-round', PAST = 'ff-rounds';
 export const openRound = () => read(OPEN, null);

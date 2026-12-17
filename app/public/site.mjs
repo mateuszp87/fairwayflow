@@ -71,10 +71,10 @@ if (spots.length || tourBox) {
     map.name = 'Your course'; map.region = ''; // the demo map is only an example
     if (tourBox) startTour(tourBox, map);
     const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 23, speed: lab ? 6 : 5 };
-    let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
+    let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (o?.tee) { const near = day.view('staff').groups.filter(g => g.started && !g.finished && g.lastHole && g.lastHole < o.tee && g.size > 2).sort((a, b) => b.lastHole - a.lastHole)[0]; if (near) day.follow(near.id); day.toTee([o.tee]); } else if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
       const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day) start();
-      render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory start=${el.dataset.tab || 'hole'}/>`
+      render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet=${!!lab && lab.dataset.mode === 'play'} start=${el.dataset.tab || 'hole'}/>`
         : html`<${Manage} key=${kind === 'role' ? `${round}-${el.dataset.only}` : round} api=${day.api('staff')} map=${map} name="You" role="manager" canPrint=${false} qr=${makeQr} link=${() => new URL('play', new URL('.', import.meta.url)).href} only=${kind === 'role' ? screenOf(el.dataset.only) : undefined} start=${screenOf(kind === 'staff-full' ? asked.get('view') : 'live')}/>`, box);
       el.classList.add('ready');
     };
@@ -93,21 +93,29 @@ if (spots.length || tourBox) {
 }
 
 // ---------- The demo: pick a day, pick a side, and things to try ----------
+// Three ways in: play a hole on the phone with a little help, run the course, or watch both at once.
 function runLab(lab, live) {
-  const $ = q => lab.querySelector(q), scenes = $$('[data-scene]', lab), speeds = $$('[data-speed]', lab), tries = $$('[data-try]', lab), about = $('[data-about]'), walk = $('[data-walk]'), clock = $('[data-clock]');
-  const ticks = new Set(), mark = k => { const li = tries.find(t => t.dataset.try === k); if (!li || ticks.has(k)) return; ticks.add(k); li.classList.add('did'); $('[data-count]').textContent = `${ticks.size} of ${tries.length}`; };
-  const pick = (name, o = {}) => { const b = scenes.find(x => x.dataset.scene === name) || scenes[0]; lab.dataset.scene = b.dataset.scene; scenes.forEach(x => x.setAttribute('aria-pressed', String(x === b))); about.textContent = b.dataset.say; live.start({ scene: b.dataset.scene, speed: +speeds.find(x => x.getAttribute('aria-pressed') === 'true').dataset.speed, ...o }); setWalk(true); };
+  const $ = q => lab.querySelector(q), scenes = $$('[data-scene]', lab), speeds = $$('[data-speed]', lab), tries = $$('[data-try]', lab), about = $('[data-about]'), walk = $('[data-walk]'), clock = $('[data-clock]'), modes = $$('.modes button', lab), phone = $('[data-live=golfer]'), ring = phone.parentElement.appendChild(Object.assign(document.createElement('div'), { className: 'cue' }));
+  let mode = 'play'; const ticks = new Set(), shown = () => tries.filter(t => (mode === 'play' ? t.closest('.guide') : !t.closest('.guide') && (mode === 'both' || !('both' in t.dataset)))), count = () => { const l = shown(); $('[data-count]').textContent = `${l.filter(t => ticks.has(t.dataset.try)).length} of ${l.length}`; const next = l.find(t => !ticks.has(t.dataset.try)); tries.forEach(t => t.classList.toggle('next', mode === 'play' && t === next)); };
+  const mark = k => { if (ticks.has(k) || !tries.some(t => t.dataset.try === k)) return; ticks.add(k); tries.filter(t => t.dataset.try === k).forEach(t => t.classList.add('did')); count(); };
   const setWalk = on => { walk.checked = on; live.day?.self(!on); };
+  const pick = (name, o = {}) => { const b = scenes.find(x => x.dataset.scene === name) || scenes[0]; lab.dataset.scene = b.dataset.scene; scenes.forEach(x => x.setAttribute('aria-pressed', String(x === b))); about.textContent = b.dataset.say; live.start({ scene: b.dataset.scene, speed: +speeds.find(x => x.getAttribute('aria-pressed') === 'true').dataset.speed, ...o }); setWalk(true); };
+  // On your own: a quiet day, standing on a tee, and nothing moves on until you say so.
+  const alone = () => { live.start({ scene: 'normal', seed: 23, speed: 2, tee: 6 }); setWalk(false); };
+  const go = m => { mode = m; lab.dataset.mode = m; modes.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m))); if (m === 'play') alone(); else pick(lab.dataset.scene); count(); };
+  modes.forEach(b => b.addEventListener('click', () => go(b.dataset.mode))); $('[data-restart]').addEventListener('click', () => { ticks.clear(); tries.forEach(t => t.classList.remove('did')); go('play'); phone.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
   scenes.forEach(b => b.addEventListener('click', () => pick(b.dataset.scene))); $('[data-new]').addEventListener('click', () => pick(lab.dataset.scene));
   speeds.forEach(b => b.addEventListener('click', () => { speeds.forEach(x => x.setAttribute('aria-pressed', String(x === b))); live.day.speed = +b.dataset.speed; }));
-  walk.addEventListener('change', () => { setWalk(walk.checked); if (!walk.checked) mark('walk'); });
+  walk.addEventListener('change', () => setWalk(walk.checked));
   lab.addEventListener('did', e => { const { action, body } = e.detail; if (action === 'check') mark('score'); if (action === 'order') mark('food'); if (action === 'report') mark('hand'); if (action === 'staff/message' && body.to !== 'all') mark('message'); if (action === 'staff/course') mark('hold'); if (action === 'staff/pin') mark('pin'); if (action === 'staff/orderstate') mark('kitchen'); });
+  // Some things only change the phone itself, so watch what gets touched there.
+  const TOUCH = [['.y-four [data-k=aim]', 'aim'], ['.g-rail button:first-child', 'book'], ['.g-tabs [data-k=pace]', 'pace'], ['.g-tabs [data-k=you]', 'game']]; phone.addEventListener('click', e => { for (const [q, k] of TOUCH) if (e.target.closest(q)) mark(k); }, true); phone.addEventListener('pointerup', e => { if (e.target.closest('.hside')) mark('slide'); }, true);
+  // The yellow ring sits on whatever comes next. If that is on another tab, it points at the way there.
+  const follow = () => { requestAnimationFrame(follow); if (mode !== 'play') return ring.classList.remove('on'); const next = shown().find(t => !ticks.has(t.dataset.try)), q = next?.dataset.cue, busy = phone.querySelector('.sheet,.v-green,.glance'), seen = x => { const e = phone.querySelector(x); return e?.getBoundingClientRect().width ? e : null; }, el = !busy && q && (seen(q) || seen({ slide: '.y-four [data-k=aim]', green: '.y-four [data-k=pin]', book: '.y-four [aria-expanded=true]', score: '.y-four [aria-expanded=true]' }[next.dataset.try] || '.none') || seen('.g-tabs [data-k=hole]')); if (phone.querySelector('.v-green')) mark('green'); if (!el) return ring.classList.remove('on'); const r = el.getBoundingClientRect(), b = ring.parentElement.getBoundingClientRect(); Object.assign(ring.style, { left: `${r.left - b.left - 4}px`, top: `${r.top - b.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` }); ring.classList.add('on'); }; follow();
   setInterval(() => { if (live.day) clock.textContent = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(live.day.now); }, 500);
-  const want = asked.get('scene'); if (want && scenes.some(s => s.dataset.scene === want)) pick(want); else about.textContent = scenes[0].dataset.say;
+  const want = asked.get('scene'); if (want && scenes.some(s => s.dataset.scene === want)) lab.dataset.scene = want; about.textContent = scenes[0].dataset.say;
+  go(asked.get('side') === 'course' || want ? (asked.get('side') === 'course' ? 'course' : 'both') : asked.get('side') === 'both' ? 'both' : 'play');
 }
-
-$$('[data-side]').forEach(b => b.addEventListener('click', () => { const both = document.querySelector('.both'); both.className = `both ${b.dataset.side}`; $$('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
-if (spots.length) document.querySelector(`[data-side="${asked.get('side') === 'course' ? 'course' : 'golfer'}"]`)?.click();
 
 // ---------- Filters on the tools page ----------
 const filters = $$('.filters [data-who]');

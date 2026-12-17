@@ -8,6 +8,8 @@ import { quick, tileAt, inReach } from '../shared/aerial.mjs';
 import { findCard, withCard } from '../shared/scorecard.mjs';
 import { Draw } from './draw.mjs';
 import { Game, MyGame } from './game.mjs';
+import { GolfMap, HoleView } from './map.mjs';
+import { groundOf } from '../shared/ground.mjs';
 import * as R from './round.mjs';
 
 const still = globalThis.FF_STATIC, server = still && !still.live ? null : globalThis.FF_SERVER || ''; // a copy of the site with no server still works, but rounds there are just for the golfer
@@ -40,14 +42,22 @@ const LIVE = id => `ff-live-${id}`, today = () => new Date().toDateString(), ask
 async function openLive(map) { const bounds = { n: map.origin.lat, w: map.origin.lon, s: map.origin.lat - map.h / map.origin.my, e: map.origin.lon + map.w / map.origin.mx }; return (await ask('open', { c: map.id, name: map.name, region: map.region, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, bounds, map })).c; }
 const reason = e => ({ gone: 'That link has run out. Ask your friend for a new one.', none: 'Nobody has drawn the holes for this course on the open map yet, so there is nothing to measure. Try another one for now.', big: 'That covers too much ground to open. Search for the course by its own name.', offline: 'No signal. Courses you have already opened still work.' }[e.message] || 'That course did not open. Try again in a moment.');
 
+// The first page shows a hole drawn the way the app draws every one of them, with its real contours.
+function Page({ flat }) {
+  const [m, set] = useState(null), [, redraw] = useState(0), g = useRef(null);
+  useEffect(() => { let on = true; fetch(mapUrl('pine-ridge')).then(r => r.json()).then(map => { if (!on) return; g.current = groundOf(map, { base: import.meta.url }); g.current.watch.add(() => on && redraw(n => n + 1)); g.current.course(); set(map); }).catch(() => {}); return () => { on = false; }; }, []);
+  const grid = g.current?.course().value || null; return html`<div class="h-page" aria-hidden="true">${m && (flat ? html`<${HoleView} map=${m} hole=${8} photo=${false} grid=${grid} flat/>` : html`<${GolfMap} map=${m} hole=${6} photo=${false} grid=${grid} you=${m.holes[5].path[0]} target=${R.aim(m.holes[5], m.holes[5].path[0])} show=${y => R.show(y / 1.09361)} touch=${false} credit=${false} pad=${{ top: 60, bottom: 60, left: 90, right: 90 }}/>`)}</div>`;
+}
+const wideNow = () => matchMedia('(min-width:900px)').matches;
 function Home({ open, busy, error }) {
+  const [wide, setWide] = useState(wideNow); useEffect(() => { const q = matchMedia('(min-width:900px)'), f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
   const [text, setText] = useState(''), [found, setFound] = useState(null), [note, setNote] = useState(''), [looking, setLooking] = useState(false), [game, setGame] = useState(false), at = useRef(null), turn = useRef(0);
   const round = R.openRound(), past = R.pastRounds(), recent = kept();
   useEffect(() => { const q = text.trim(); if (q.length < 2) { setFound(null); return; } const mine = ++turn.current, timer = setTimeout(async () => { const slow = setTimeout(() => mine === turn.current && setLooking(true), 250); setNote(''); try { const r = await searchCourses(q, { at: at.current, early: r => { clearTimeout(slow); if (mine === turn.current) setFound(r); } }); if (mine === turn.current) setFound(r); } catch { if (mine === turn.current) setNote('Search needs a signal. Courses you have already opened are below.'); } clearTimeout(slow); if (mine === turn.current) setLooking(false); }, 160); return () => clearTimeout(timer); }, [text]);
   useEffect(() => { const t = setTimeout(() => allCourses().catch(() => {}), 600); return () => clearTimeout(t); }, []); // ready before anyone types
   const near = () => { if (!navigator.geolocation) return setNote('This browser will not share location. Search by name instead.'); setLooking(true); setNote(''); navigator.geolocation.getCurrentPosition(async p => { at.current = { lat: p.coords.latitude, lon: p.coords.longitude }; try { const r = await coursesNear(at.current.lat, at.current.lon); setText(''); setFound(r); if (!r.length) setNote('No courses within 40 miles. Try searching by name.'); } catch { setNote('That search did not go through. Try again in a moment.'); } setLooking(false); }, () => { setLooking(false); setNote('Location is off. Search by name instead.'); }, { timeout: 12_000, maximumAge: 300_000 }); };
   const item = c => html`<li key=${c.id}><button disabled=${!!busy} onClick=${() => open(c)}>${look(c) ? html`<span class="pinn look" style=${look(c)}></span>` : html`<span class="pinn"><${Icon} name="map-pin"/></span>`}<span><b>${c.name}</b><small>${c.miles !== undefined ? `${c.miles < 10 ? c.miles.toFixed(1) : Math.round(c.miles)} miles, ` : ''}${c.region}${c.holes ? `, ${c.holes} holes, par ${c.par}` : ''}</small>${c.drawn !== undefined && c.drawn < 9 ? html`<small class="soon">Holes not mapped yet</small>` : ''}</span>${busy === c.id ? html`<em>Opening…</em>` : html`<${Icon} name="chevron-right"/>`}</button></li>`;
-  return html`<main class="a-home"><header style=${`background-image:linear-gradient(180deg,#0b150e94,#0b150e1f 42%,#0b150ec7),url(${new URL('photos/real/tee-small.webp', import.meta.url).href})`}>${!onSite && html`<img src=${new URL('logo.png', import.meta.url).href} alt="Fairway Flow" width="118" height="70"/>`}<h1>Where are you playing?</h1></header>
+  return html`<main class="a-home"><${Page} flat=${!wide}/><div class="h-in"><h1>Where are you playing?</h1>
     <form class="a-find" role="search" onSubmit=${e => e.preventDefault()}><label class="sr" for="q">Course name</label><${Icon} name="search"/><input id="q" type="search" value=${text} autocomplete="off" placeholder="Course name or town" onInput=${e => setText(e.target.value)}/></form>
     <button class="quiet near" onClick=${near}><${Icon} name="locate-fixed"/>Courses near me</button>
     ${error && html`<p class="error" role="alert">${error}</p>`}${note && html`<p class="why" role="status">${note}</p>`}${looking && html`<p class="why" role="status">Looking…</p>`}
@@ -55,13 +65,13 @@ function Home({ open, busy, error }) {
     ${!found && round && !round.done && html`<button class="resume" onClick=${() => open({ id: round.course, name: round.name })}><span><b>Carry on at ${round.name}</b><small>Hole ${round.hole}${Object.keys(round.scores).length ? `, ${Object.keys(round.scores).length} holes scored` : ''}</small></span><${Icon} name="chevron-right"/></button>`}
     ${!found && recent.length > 0 && html`<section><h2>Your courses</h2><ul class="a-courses">${recent.map(item)}</ul></section>`}
     ${!found && past.length > 0 && html`<section><h2>My game</h2><${Game} short list=${past} onAll=${() => setGame(true)}/></section>`}
-    ${!found && !recent.length && html`<ul class="what"><li><${Icon} name="crosshair"/><span><b>Yardages to every green</b>Front, middle and back, from where you stand</span></li><li><${Icon} name="clipboard-list"/><span><b>The whole card</b>Real tees, putts, fairways, greens and stats</span></li><li><${Icon} name="clock"/><span><b>Waits and your finish time</b>At courses that use Fairway Flow</span></li></ul>`}
-    <p class="foot">Free, with no account. Your scores stay on this phone. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p>${game && html`<div class="golfer over"><${MyGame} onClose=${() => setGame(false)}/></div>`}</main>`;
+    ${!found && !recent.length && html`<ul class="what"><li><b>Yards that play true</b>Front, pin and back, with hills, wind and cold worked in</li><li><b>Greens in 3D</b>Real slopes, so you know which way a putt runs</li><li><b>Your card and your game</b>Scores, shots on the hole, and what to work on</li><li><b>The group ahead and your wait</b>At courses that use Fairway Flow</li></ul>`}
+    <p class="foot">Free, with no account. Your scores stay on this phone. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p>${game && html`<div class="golfer over"><${MyGame} onClose=${() => setGame(false)}/></div>`}</div></main>`;
 }
 
 // On the website the app has a way back to the site, and to the list of courses. The installed app does not need one.
 const onSite = !globalThis.FF_NATIVE && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone, SITE = still?.base || '/';
-const Strip = ({ name, onHome }) => html`<nav class="strip" aria-label="Fairway Flow website"><a class="st-logo" href=${SITE}><img src=${new URL('logo.png', import.meta.url).href} alt="Fairway Flow home page" width="75" height="44"/></a>${name ? html`<p>${name}</p>` : ''}<div>${onHome && html`<button onClick=${onHome}>All courses</button>`}<a class="st-get" href=${`${SITE}get-app`}>Get the app</a></div></nav>`;
+const Strip = ({ name, onHome }) => html`<nav class="strip" aria-label="Fairway Flow website"><a class="st-logo" href=${SITE}><img src=${new URL('logo.png', import.meta.url).href} alt="Fairway Flow home page" width="75" height="44"/></a><a class="st-home" href=${SITE}><${Icon} name="arrow-left"/><span>Back to the website</span><span class="tiny">Website</span></a>${name ? html`<p>${name}</p>` : ''}<div>${onHome && html`<button onClick=${onHome}>All courses</button>`}<a class="st-get" href=${`${SITE}get-app`}>Get the app</a></div></nav>`;
 // Rounds live on this phone, so ask the browser not to clear them.
 navigator.storage?.persist?.().catch(() => {});
 

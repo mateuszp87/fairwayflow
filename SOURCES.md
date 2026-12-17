@@ -177,6 +177,8 @@ Fonts: Archivo (OFL), cut to two widths for the golfer app (`archivo-tight`, `ar
 
 Ground heights: USGS 3D Elevation Program, public domain, read from https://elevation.nationalmap.gov when a golfer opens a hole (`app/shared/ground.mjs`). `app/public/ground/pine-ridge.bin` is a saved copy for the demo course, made by `app/scripts/pack-ground.mjs`. Green slopes and plays-like yards are worked out from it.
 
+Usual putts a round and greens hit by handicap, used in "Where your strokes go": averages from Shot Scope, published by Golf Monthly (https://www.golfmonthly.com/features/scratch-vs-10-vs-20-handicap-how-the-stats-compare and https://www.golfmonthly.com/features/how-many-greens-in-regulation-5-10-and-15-handicap-golfers). The 25 handicap putts figure, penalties and chips are our own estimates.
+
 Wind and temperature: US National Weather Service, public domain, https://api.weather.gov, asked for by the course's place.
 
 Numbers in the golfer app: Barlow Semi Condensed (OFL).

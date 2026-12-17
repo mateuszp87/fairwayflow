@@ -16,7 +16,7 @@ test('two friends and a stranger play a course nobody set up, and the course scr
   const mine = await a.live('w77'); assert.equal(mine.role, 'player'); assert.equal(mine.tz, 'America/New_York'); assert.match(mine.invite, /^[A-Z2-9]{6}$/);
   assert.equal((await b.post('mate', { c: 'w77', code: 'WRONG1' })).status, 403); assert.equal((await b.post('mate', { c: 'w77', code: mine.invite.toLowerCase() })).status, 200);
   await a.post('card', { c: 'w77', name: 'Mateusz', scores: { 1: 4 } }); await b.post('card', { c: 'w77', name: 'Kai <b>', scores: { 1: 5, 99: 3, 2: 'x' } });
-  const both = await b.live('w77'); assert.deepEqual(both.cards.map(x => [x.name, x.scores, x.mine]), [['Mateusz', { 1: 4 }, false], ['Kai b', { 1: 5 }, true]]); assert.equal(both.me.id, mine.me.id);
+  const both = await b.live('w77'); assert.deepEqual(both.cards.map(x => [x.name, x.scores, x.mine]).sort((x, y) => y[0].localeCompare(x[0])), [['Mateusz', { 1: 4 }, false], ['Kai b', { 1: 5 }, true]]); // they can join in the same instant, so the order is not promised assert.equal(both.me.id, mine.me.id);
   await c.post('start', { c: 'w77', size: 1 }); await c.post('check', { c: 'w77', hole: 1 }); const other = await c.live('w77'); assert.equal(other.others.length, 1); assert.ok(!JSON.stringify(other).includes('Mateusz'), 'names stay in the group');
   await staff.post('staff/login', { code: 'owner-code' }); const desk = await staff.live('w77', 'staff'); assert.equal(desk.groups.length, 2); assert.ok(!JSON.stringify(desk).includes('Mateusz') && !JSON.stringify(desk).includes(mine.invite), 'staff see groups, not names or invite codes');
   await back.close();
