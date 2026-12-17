@@ -16,5 +16,3 @@ export function Glance({ hole, par, middle, front, back, ahead, rough, onClose, 
     <footer>${ahead && html`<p class="g-warn"><${Icon} name="eye"/>Group ahead, about ${ahead} ${word()}. Always look first.</p>`}${rough && html`<p>Your phone is only sure to within ${rough} ${word()}.</p>`}<button class="main a-big" onClick=${onClose}>Back to the map</button></footer></div>`;
 }
 
-// Shown under the clubs: what the tracked shots say.
-export const Learned = ({ clubs, use }) => { const real = R.learned().filter(l => { const c = clubs.find(x => x.name === l.name); return c && Math.abs(c.yards - l.yards) >= 5; }); return real.length ? html`<div class="note"><p><b>Your shots say something else</b>${real.slice(0, 3).map(l => `${l.name} ${l.yards}`).join(', ')}</p><button onClick=${() => use(real)}>Use these</button></div>` : ''; };

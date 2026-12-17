@@ -1,5 +1,5 @@
 // A golfer's own round: scores, clubs, distances and history. It all stays on the phone and works without signal.
-import { useState, useRef } from './vendor/preact.js';
+import { useState, useRef, useEffect } from './vendor/preact.js';
 import { saved } from './ui.mjs';
 import { beside, locate } from '../shared/walk.mjs';
 import { centre, cupOf, lengthOf } from './map.mjs';
@@ -150,6 +150,9 @@ export function gap(map, r) { const rate = rateOf(map.tees.find(t => t.name === 
 // The World Handicap System's table for a short record: how many of the best to use, and how much to take off.
 const BEST = { 3: [1, 2], 4: [1, 1], 5: [1, 0], 6: [2, 1], 7: [2, 0], 8: [2, 0], 9: [3, 0], 10: [3, 0], 11: [3, 0], 12: [4, 0], 13: [4, 0], 14: [4, 0], 15: [5, 0], 16: [5, 0], 17: [6, 0], 18: [6, 0], 19: [7, 0], 20: [8, 0] };
 export function index(list) { const g = list.map(r => r.gap).filter(x => typeof x === 'number').slice(0, 20); if (g.length < 3) return null; const [n, off] = BEST[g.length], v = Math.round([...g].sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + Math.round(b * 10), 0) / n) / 10 - off; return { value: v < 0 ? `+${(-v).toFixed(1)}` : Math.min(54, v).toFixed(1), from: g.length }; }
+// "+2" on a handicap means better than par: that golfer gives strokes, so it counts as minus two.
+export const hcpNum = v => { const s = String(v ?? '').trim().replace('−', '-'), n = parseFloat(s.replace(/^\+/, '')); return Number.isFinite(n) ? (s.startsWith('+') ? -n : n) : 0; };
+export const hcpText = n => (n < 0 ? `+${-n}` : String(n ?? 0));
 // A golfer with an official handicap can type it in. Otherwise it is the estimate.
 export const myIndex = list => { const own = saved.get('ff-hcp'); if (own !== null && own !== undefined && own !== '') return { value: own, own: true }; return index(list); };
 // Which rounds count toward the estimate right now.
@@ -160,11 +163,21 @@ export function season(list) {
   const worst = (o, what) => { const of = Object.values(o).reduce((a, b) => a + b, 0), [side, n] = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return of >= 5 && n / of >= 0.4 ? { what, side, n, of } : null; };
   return { average: full.length ? Math.round(full.reduce((n, r) => n + r.strokes, 0) / full.length) : null, best: full.length ? Math.min(...full.map(r => r.strokes)) : null, putts: putt.length ? Math.round((putt.reduce((n, r) => n + r.putts, 0) / putt.reduce((n, r) => n + r.puttHoles, 0)) * 18) : null, fairways: rate('fairways'), greens: rate('greens'), miss: worst(ways, 'greens') || worst(off, 'fairways') };
 }
+// A round as it is kept in Rounds: the totals and every hole, without the shots.
+export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0]) }; };
+const archive = (map, v) => { const rest = pastRounds().filter(x => x.id !== v.id); return write(PAST, totals(map, v).holes ? [entry(map, v), ...rest].sort((a, b) => b.when - a.when).slice(0, 200) : rest); };
+// Starting somewhere new must never wipe a round that is still open. It goes to Rounds with the holes it has.
+export const shelve = (map, v) => archive(map, { ...v, done: v.done || Date.now() });
+export const unfinished = course => { const o = openRound(); return o && !o.done && o.course !== course && Object.values(o.scores || {}).some(x => x?.strokes?.[0]) ? o : null; };
+// When the phone is full, old course maps go first. They can be fetched again. Scores cannot.
+const keepOpen = v => { if (write(OPEN, v)) return true; for (const k of Object.keys(globalThis.localStorage || {})) if (/^ff-map-[wr]/.test(k) && k !== `ff-map-${v?.course}`) saved.set(k, null); return write(OPEN, v); };
 // `memory` keeps a pretend round out of the golfer's real history.
-export function useRound(first, memory) {
-  const [r, set] = useState(() => first ?? null), now = useRef(r); now.current = r;
-  const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) { write(OPEN, v); globalThis.dispatchEvent?.(new Event('ff-round')); } return v; };
-  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { const t = totals(map, v); if (t.holes) write(PAST, [{ id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0]) }, ...pastRounds().filter(x => x.id !== v.id)].slice(0, 200)); } put(v); };
+export function useRound(first, memory, map) {
+  const [r, set] = useState(() => first ?? null), now = useRef(r), at = useRef(map); now.current = r; at.current = map;
+  // The same round open in two windows: each one picks up what the other saved.
+  useEffect(() => { if (memory || !globalThis.addEventListener) return; const f = e => { if (e.key !== OPEN || !now.current) return; const v = openRound(); if (v && v.course === at.current.id) { now.current = v; set(v); } }; addEventListener('storage', f); return () => removeEventListener('storage', f); }, [memory]);
+  const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) { if (!keepOpen(v)) globalThis.dispatchEvent?.(new Event('ff-full')); if (v?.done && v.course === at.current.id && pastRounds().some(x => x.id === v.id)) archive(at.current, v); /* a score put right after the round */ globalThis.dispatchEvent?.(new Event('ff-round')); } return v; };
+  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) archive(map, v); put(v); };
   return [r, put, finish];
 }
 

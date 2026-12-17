@@ -76,14 +76,15 @@ export function unpack(buffer, info) { const v = new Int16Array(buffer), n = inf
 
 const grounds = new WeakMap();
 export function groundOf(map, { get = fetch, base = null } = {}) {
-  if (grounds.has(map)) return grounds.get(map); const held = new Map(), watch = new Set(), packed = map.ground && base ? get(new URL(`ground/${map.ground.file}`, base).href).then(r => r.arrayBuffer()).then(b => unpack(b, map.ground)) : null;
+  if (grounds.has(map)) return grounds.get(map); const held = new Map(), watch = new Set(), has = !!(map.ground && base); let box = null, air = null; const packed = () => (box ||= get(new URL(`ground/${map.ground.file}`, base).href).then(r => r.arrayBuffer()).then(b => unpack(b, map.ground)).catch(e => { box = null; throw e; }));
   const once = (key, make) => { if (!held.has(key)) { const job = { value: undefined }; held.set(key, job); job.ready = make().then(v => { job.value = v; return v; }, () => { job.value = null; setTimeout(() => held.delete(key), 30_000); return null; }).finally(() => { for (const f of watch) f(); }); } return held.get(key); };
   const on = !!(map.origin && map.origin.lat > 18 && map.origin.lat < 72 && map.origin.lon < -66), no = { value: null, ready: Promise.resolve(null) };
   const self = {
-    on, watch, course: () => (!on ? no : once('course', async () => (packed ? (await packed).course : fetchGrid(map, courseGrid(map), get)))),
-    green: (hole, centre) => (!on ? no : once(`g${hole}`, async () => { const g = packed ? (await packed).greens[hole - 1] : await fetchGrid(map, greenBox(centre), get); return g && isClose(g) ? { raw: g, smooth: soften(g, 1.1) } : null; })),
+    on, watch, course: () => (!on ? no : once('course', async () => (has ? (await packed()).course : fetchGrid(map, courseGrid(map), get)))),
+    green: (hole, centre) => (!on ? no : once(`g${hole}`, async () => { const g = has ? (await packed()).greens[hole - 1] : await fetchGrid(map, greenBox(centre), get); return g && isClose(g) ? { raw: g, smooth: soften(g, 1.1) } : null; })),
     climb: (a, b) => { const g = self.course().value; return g ? heightAt(g, b) - heightAt(g, a) : null; },
-    air: () => (!on ? no : once(`air${Math.floor(Date.now() / 1_800_000)}`, () => weather(map, get))),
+    // Asked for again each half hour. If that fails, the last answer is better than none for a couple of hours, and it says when it is from.
+    air: () => { if (!on) return no; const job = once(`air${Math.floor(Date.now() / 1_800_000)}`, () => weather(map, get)); if (job.value && job.value !== air?.from) air = { from: job.value, value: { ...job.value, at: Date.now() } }; return { value: air && Date.now() - air.value.at < 3 * 3600e3 ? air.value : job.value, ready: job.ready }; },
   };
   grounds.set(map, self); return self;
 }

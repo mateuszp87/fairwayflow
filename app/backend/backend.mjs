@@ -175,7 +175,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
     async badge(c, b, who) { E.badge(c.today(), needGroup(who).group, b.t, b.hue); return {}; },
     async order(c, b, who) { E.order(c.today(), c.settings, needGroup(who).group, b.items, c.now(), b.after === 9 ? 9 : 18); return {}; },
-    async finishby(c, b, who) { const g = needGroup(who).group, day = c.today(); E.finishBy(day, g, b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, c.course.tz) : NaN); return {}; },
+    async finishby(c, b, who) { const g = needGroup(who).group, day = c.today(); let at = b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, c.course.tz) : NaN; if (at && at < c.now() - 6 * 3600e3) at += 24 * 3600e3; /* past midnight is tomorrow */ E.finishBy(day, g, at); return {}; },
     async feedback(c, b, who) { E.feedback(c.today(), needGroup(who).group, b.enjoy, b.rushed, b.note); return {}; },
     async seen(c, b, who) { E.seenMessage(c.today(), needGroup(who).group, b.id); return {}; },
   };

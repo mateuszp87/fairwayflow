@@ -18,7 +18,7 @@ export function Draw({ c, elements, onDone, onBack }) {
     holes.push({ hole: n, path: [tee, at], par: parFor(lengthOf([tee, at]) * YARDS) }); setTee(null); keep();
   };
   const undo = () => { if (bend) return setBend(false); if (tee) return setTee(null); const h = holes.pop(); setTee(h ? h.path[0] : null); keep(); };
-  const done = () => { const m = finish(c, map.current, holes.slice(0, full ? 18 : 9), elements); if (m) { try { localStorage.removeItem(key); } catch { /* fine */ } onDone(m); } };
+  const done = () => { const m = finish(c, map.current, holes.slice(0, full ? 18 : 9), elements); if (m) { if (full || holes.length === 9) try { localStorage.removeItem(key); } catch { /* fine */ } onDone(m); } }; // with 10 to 17 marked, the rest stays in the draft
   return html`<main class="draw"><${GolfMap} map=${map.current} you=${tee} onTarget=${tap} touch="wheel" label="Photo of the course. Tap to mark tees and greens." pad=${{ top: 130, bottom: 190, left: 20, right: 20 }}/>
     <header><button class="round-b" aria-label="Back to the list" onClick=${onBack}><${Icon} name="chevron-left"/></button>
       <p role="status">${!started ? html`<b>${c.name}</b><span>Not mapped yet</span>` : bend ? html`<b>Tap where hole ${last.hole} bends</b><span>The corner of the fairway</span>` : full ? html`<b>All 18 are marked</b><span>Ready to play</span>` : html`<b>${tee ? `Tap the green of hole ${n}` : `Tap the tee of hole ${n}`}</b><span>${holes.length ? 'Drag to move, pinch to zoom' : 'Zoom in first for a better mark'}</span>`}</p></header>

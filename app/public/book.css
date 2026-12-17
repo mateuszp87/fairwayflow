@@ -174,3 +174,8 @@
 /* The green belongs to the same dark set */
 :is(.golfer,#_) .v-green{--page:#0a130f;--page-2:#18241e;--ink:#fff;--soft:#b5c2ba;--rule:#2a3830;--edge:#46564d;--green:#b9f27c;color:#fff;background:radial-gradient(110% 62% at 50% 36%,#3d5446,#18251e 62%,#0a130f)}:is(.golfer,#_) .v-top b{font:800 19px/1.2 var(--num)}:is(.golfer,#_) .v-top .glass{background:#0a130f;color:#fff;box-shadow:none}:is(.golfer,#_) .v-green .main{background:#fff;color:#0a130f}:is(.golfer,#_) .v-read li{font:750 16.5px/1.2 var(--num)}
 
+
+/* ---------- What the number is worth, and a round left open ---------- */
+:is(.golfer,#_) .y-strip.place{margin:0;background:#ffcf52;color:#1d1600;border:0;font-weight:600}:is(.golfer,#_) .u-warn{margin:0;padding:13px 16px;border-radius:12px;background:#fff1cc;color:#3a2a00;font-size:15.5px;line-height:1.4}:is(.golfer,#_) .u-warn b{display:block}
+:is(.golfer,#_) .cheer.pass{position:absolute;z-index:40;pointer-events:none;animation:fade .16s,fade .22s 1.05s reverse forwards}
+:is(.golfer,#_) .cheer.pass b{color:#fff;border-color:var(--flag,#ffcf52);background:none}

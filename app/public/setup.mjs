@@ -17,9 +17,10 @@ export function Setup({ Code, onWhich, onType, map, api, dayKey, posted, live, b
   const edit = (i, k, v) => setFolk(l => l.map((p, j) => (j === i ? { ...p, [k]: v } : p))), mins = Math.round((map.holes.slice(0).reduce((t, h) => t + { 3: 11.2, 4: 13.6, 5: 16.2 }[h.par], 0) * (plan / n) * R.RIDE[ride][1]) / 5) * 5;
   const go = () => {
     const me = folk[0].name.trim(), list = [{ ...folk[0], name: 'You' }, ...mates.filter(p => p.name.trim())]; if (me && me !== 'You') saved.set('ff-name', me.slice(0, 14)); if (folk[0].hcp !== own && folk[0].hcp !== '') saved.set('ff-hcp', String(folk[0].hcp)); R.write('ff-last-setup', { game: pickGame, net, ride });
-    onStart({ plan, start: from, tee: map.tees.some(x => x.name === tee) ? tee : mid, players: list.map(p => p.name.trim().slice(0, 12)).slice(0, 4), hcps: list.map(p => Number(p.hcp) || 0), game: pickGame, net, ride, type }, can && share ? people : 0);
+    onStart({ plan, start: from, tee: map.tees.some(x => x.name === tee) ? tee : mid, players: list.map(p => p.name.trim().slice(0, 12)).slice(0, 4), hcps: list.map(p => R.hcpNum(p.hcp)), game: pickGame, net, ride, type }, can && share ? people : 0);
   };
-  return html`<${Sheet} title="Start a round" onClose=${onClose}>
+  const other = R.unfinished(map.id), done = other ? Object.values(other.scores).filter(x => x?.strokes?.[0]).length : 0;
+  return html`<${Sheet} title="Start a round" onClose=${onClose}>${other && html`<p class="u-warn" role="status"><b>You have a round open at ${other.name}</b>${`${done} ${done === 1 ? 'hole' : 'holes'} scored. Starting here saves it to your Rounds as it is.`}</p>`}
     ${api && posted && html`<${Code} start=${dayKey} onCode=${onCode}/>`}
     ${onWhich && map.rounds?.length > 1 && html`<fieldset><legend>Which course?</legend><div class="a-pick">${map.rounds.slice(0, 9).map((name, k) => html`<button key=${k} type="button" aria-pressed=${k === map.which} onClick=${() => k !== map.which && onWhich(k)}>${name}</button>`)}</div></fieldset>`}
     <${Pick} label="Holes" value=${part} set=${setPart} options=${long ? [['all', `All ${n}`], ['front', 'Front 9'], ['back', 'Back 9'], ['pick', 'Pick']] : [['all', `All ${n}`], ['pick', 'Pick']]}/>

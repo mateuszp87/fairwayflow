@@ -6,6 +6,8 @@ import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from './v
 export const Root = () => (globalThis.FF_PREVIEW ? 'div' : 'main');
 
 export const clockText = (ms, tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(ms).replace(/\s?[AP]M/i, '');
+// Minutes since midnight at the course, the way the server wants a time of day.
+export const minuteOfDay = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).formatToParts(ms).map(x => [x.type, +x.value])); return (p.hour % 24) * 60 + p.minute; };
 export const ordinal = n => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 export const duration = m => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
 export const minutes = n => `${n} minute${n === 1 ? '' : 's'}`;
@@ -13,7 +15,7 @@ export const minutes = n => `${n} minute${n === 1 ? '' : 's'}`;
 // The live server. `base` and `app` are set by the iPhone and Android apps, which use a saved token instead of a cookie.
 export const saved = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } },
+  set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch { return false; /* private mode, or the phone is full */ } },
 };
 export function httpApi(course, as, { base = globalThis.FF_SERVER || '', app = !!globalThis.FF_SERVER } = {}) {
   const key = `ff-token-${course}`;
@@ -85,6 +87,16 @@ export function Sheet({ title, onClose, children }) {
 export function HolePicker({ from = 1, onPick, done = true, current, size = 18 }) {
   return html`<div class="picker">${Array.from({ length: size }, (_, i) => i + 1).map(h => html`<button key=${h} disabled=${h < from} aria-current=${h === current ? 'true' : null} onClick=${() => onPick(h)}>${h}</button>`)}
     ${done && html`<button class="a-wide" onClick=${() => onPick(19)}>Finished the round</button>`}</div>`;
+}
+
+// The phone's back button closes what is open on top before it leaves the page.
+export function useBack(on, close) {
+  const shut = useRef(close); shut.current = close;
+  useEffect(() => {
+    if (!on || globalThis.FF_PREVIEW) return; history.pushState({ ...history.state, over: true }, ''); let gone = false;
+    const back = () => { gone = true; shut.current(); }; addEventListener('popstate', back);
+    return () => { removeEventListener('popstate', back); if (!gone && history.state?.over) history.back(); };
+  }, [on]);
 }
 
 export const toMap = (map, lat, lon) => [(lon - map.origin.lon) * map.origin.mx + map.origin.pad, (map.origin.lat - lat) * map.origin.my + map.origin.pad];
