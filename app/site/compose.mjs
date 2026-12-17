@@ -2,7 +2,7 @@
 // Pages can use a few short codes, all handled in this file:
 //   {{i:clock}}            a line icon from public/icons.mjs
 //   {{pic:links:30:60}}    a real photo from public/photos/real, and which part to show (percent across, percent down)
-//   {{tour:front}}        a step by step walkthrough: front, golfers or courses, from tours.mjs
+//   {{tour:golfers}}      a step by step walkthrough: golfers or courses, from tours.mjs
 //   {{film:course}}        a short silent loop from public/film, with a still behind it
 //   {{tools}}              every tool in tools.mjs, grouped by who uses it
 //   {{guides}} {{news:3}}  cards from guides.mjs and news.mjs
@@ -53,7 +53,7 @@ export function compose(route, { contact = true, mail = '' } = {}) {
     .replace('{{tools}}', toolGroups)
     .replace(/{{guides(?::(\d+))?}}/g, (_, n) => GUIDES.slice(0, n ? +n : 99).map(guideCard).join(''))
     .replace(/{{news(?::(\d+))?}}/g, (_, n) => NEWS.slice(0, n ? +n : 99).map(newsCard).join(''))
-    .replace('{{newslist}}', () => NEWS.map(n => `<li id="${n.id}"><time datetime="${n.date}">${n.when}</time><div><h2 class="t3">${n.title}</h2><p>${n.text}</p>${n.href ? `<p><a class="link" href="${n.href}">${n.link}</a></p>` : ''}</div></li>`).join(''))
+    .replace('{{newslist}}', () => NEWS.map(n => `<li id="${n.id}"><time datetime="${n.date}">${n.when}</time><div><h2 class="t3">${n.title}</h2><p>${n.text}</p>${(n.list || []).map(([head, items]) => `<h3 class="t2">${head}</h3><ul class="newslist">${items.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ul>`).join('')}${n.href ? `<p><a class="link" href="${n.href}">${n.link}</a></p>` : ''}</div></li>`).join(''))
     .replace(/{{i:([\w-]+)}}/g, (_, n) => icon(n))
     .replace(new RegExp(`(<a class="top" href="${route}")`), '$1 aria-current="page"');
 }

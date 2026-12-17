@@ -10,7 +10,7 @@ export function Plus({ onClose, onChange }) {
   return html`<${Sheet} title="Fairway Flow Plus" onClose=${onClose}><p class="x-lead">Yardages, the card, greens, pace and the group ahead are free. Plus is for getting better.</p>
     <ul class="x-list"><li><${Icon} name="target"/><div><b>Smart caddie</b><p>It plays your shot 240 times with your own distances and misses, then picks the club and the line that should cost the least.</p><q>3 wood, at the left side. About 1 in 6 driver shots would find the water.</q></div></li>
       <li><${Icon} name="chart-column"/><div><b>Where your strokes go</b><p>Set the score you want. It splits your rounds into four parts and shows which one is holding you back.</p><q>Shooting 85 means finding 5 strokes. 3 of them are putts.</q></div></li></ul>
-    <p class="x-price"><b>Free while we are testing.</b> You will not be charged, and nothing starts by itself later.</p>
+    <p class="x-price"><b>Free while we are testing.</b> Later we plan to charge $30 a year. There is no way to pay yet, so nothing can start by itself.</p>
     <button class=${on ? 'quiet a-big' : 'main a-big'} onClick=${flip}>${on ? 'Turn Plus off' : 'Turn on Plus'}</button></${Sheet}>`;
 }
 

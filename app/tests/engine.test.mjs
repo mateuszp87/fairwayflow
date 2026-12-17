@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import * as E from '../shared/engine.mjs';
 import { Sim } from '../shared/sim.mjs';
 import { demoDay, demoReact, demoSettings, demoSpots } from '../shared/demo.mjs';
@@ -225,7 +227,13 @@ function morning(help) {
 test('one message to a slow group helps the group behind it, as the home page says', async () => {
   const { endings } = await import('./endings.mjs'), r = endings(7, 23); // the page shows the middle of 87 days: node tests/endings.mjs 100
   assert.ok(r.days >= 4 && r.told.waited + 15 < r.not.waited && r.told.round < r.not.round && r.worse === 0, JSON.stringify(r));
-  const home = fs.readFileSync(new URL('../site/pages/home.html', import.meta.url), 'utf8'); assert.ok(home.includes('87 pretend days') && home.includes('<td>2 min</td><td>43 min</td>') && home.includes('<td>4h 27m</td><td>5h 3m</td>'));
+const home = fs.readFileSync(new URL('../site/pages/home.html', import.meta.url), 'utf8'); assert.ok(home.includes('they lost 2 minutes to waiting instead of 43'));
+});
+
+test('the morning on the front page is what the app really worked out', () => {
+  const day = JSON.parse(fs.readFileSync(new URL('../public/morning.json', import.meta.url))), said = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/make-morning.mjs', import.meta.url)), '23', '130', '--try'], { encoding: 'utf8' });
+  assert.equal(day.a.f.length, day.b.f.length); assert.deepEqual(day.a.f[0], day.b.f[0], 'both mornings start the same');
+  assert.match(said, new RegExp(`lost ${day.a.w.at(-1)[0]} against ${day.b.w.at(-1)[0]} golfer minutes`));
 });
 
 test('a group that was stuck stops being held up once the way is clear', () => {

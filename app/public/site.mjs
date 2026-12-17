@@ -4,6 +4,7 @@ import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Day } from './day.mjs';
 import { startTour } from './tour.mjs';
+import { startSplit, startWorth } from './split.mjs';
 import { qr as makeQr } from './qr.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
@@ -62,6 +63,10 @@ for (const box of $$('[data-reel]')) {
   parts.forEach((b, i) => b.addEventListener('click', () => { const jump = () => { v.currentTime = from[i] + 0.03; }; wants = near = true; v.readyState ? jump() : v.addEventListener('loadedmetadata', jump, { once: true }); go(); }));
   new IntersectionObserver(([e]) => { near = e.isIntersecting; go(); }, { threshold: 0.25 }).observe(box); show();
 }
+
+const splitBox = document.querySelector('[data-split]'), worthBox = document.querySelector('[data-worth]');
+if (splitBox) new IntersectionObserver((l, o) => { if (l[0].isIntersecting) { o.disconnect(); startSplit(splitBox).catch(console.error); } }, { rootMargin: '900px' }).observe(splitBox);
+if (worthBox) startWorth(worthBox);
 
 // ---------- Live screens, all sharing one pretend day ----------
 const spots = $$('[data-live]'), tourBox = document.querySelector('[data-tour-root]'), asked = new URLSearchParams(location.search); // links can ask for one side or screen, like /demo?side=course&view=food
