@@ -1,13 +1,17 @@
-<div class="tour" data-tour-root>
-  <ol class="rail" aria-label="Steps"><li><button data-step="0" aria-current="step"><i>1</i>Join your tee time</button></li><li><button data-step="1" aria-current="false"><i>2</i>Keep score</button></li><li><button data-step="2" aria-current="false"><i>3</i>See who is stuck</button></li><li><button data-step="3" aria-current="false"><i>4</i>Send one message</button></li><li><button data-step="4" aria-current="false"><i>5</i>The course clears</button></li></ol>
+<div class="tour" data-tour-root data-on="0">
+  <ol class="rail" aria-label="Steps"><li><button data-step="0" aria-current="step"><i>1</i>Join your tee time</button></li><li><button data-step="1" aria-current="false"><i>2</i>See your yardages</button></li><li><button data-step="2" aria-current="false"><i>3</i>Keep score</button></li><li><button data-step="3" aria-current="false"><i>4</i>See why you wait</button></li><li><button data-step="4" aria-current="false"><i>5</i>Send one message</button></li><li><button data-step="5" aria-current="false"><i>6</i>The course clears</button></li><li><button data-step="6" aria-current="false"><i>7</i>Order lunch</button></li><li><button data-step="7" aria-current="false"><i>8</i>Learn from the day</button></li></ol>
   <div class="tourwords"><div>
-    <p data-words="0"><b>One golfer in each group scans a sign and picks their tee time.</b> The course only has to upload today's times and print it.</p>
-    <p data-words="1" hidden><b>Golfers save a score after each hole, like on any card.</b> That same tap tells the course the group has moved on.</p>
-    <p data-words="2" hidden><b>This group is stuck, and their phone tells them why.</b> The course sees the group in front of them is the cause.</p>
-    <p data-words="3" hidden><b>Staff press one button.</b> The note goes to the slow group only. Nobody else gets told to hurry.</p>
-    <p data-words="4" hidden><b>Half an hour later, sped up.</b> The slow group closes the gap, and nobody is waiting on a tee.</p></div>
+    <p data-words="0"><b>One golfer in each group scans a sign. That is all it takes to start.</b></p>
+    <p data-words="1" hidden><b>The phone helps you play. The same round shows up on the course’s map.</b></p>
+    <p data-words="2" hidden><b>Saving a score is the check-in. Nobody has to do anything extra.</b></p>
+    <p data-words="3" hidden><b>When golfers get stuck, both sides see the same reason.</b></p>
+    <p data-words="4" hidden><b>One quiet note goes to one group. Nobody else gets told to hurry.</b></p>
+    <p data-words="5" hidden><b>Half an hour later, nobody is waiting on a tee.</b></p>
+    <p data-words="6" hidden><b>Food is ready when they get there, not before.</b></p>
+    <p data-words="7" hidden><b>At the end of the day, the course knows what to fix.</b></p></div>
     <div class="tourkeys"><button class="btn ghost small" data-tour="back" disabled>Back</button><button class="btn small" data-tour="next">Next</button><button class="btn ghost small" data-tour="play" aria-pressed="false">Play it all</button></div></div>
+  <div class="tourside" role="group" aria-label="Which screen"><button type="button" data-side-of="0" aria-pressed="true">Golfer's phone</button><button type="button" data-side-of="1" aria-pressed="false">Course's screen</button></div>
   <div class="tourstage" inert>{{pic:above:50:50}}
-    <figure class="tourphone"><figcaption>A golfer's phone</figcaption><div class="phone"><div class="app"></div></div></figure>
-    <figure class="tourstaff"><figcaption>The course's screen</figcaption><div class="win"><div class="app"></div></div></figure></div>
+    <figure class="tourphone"><figcaption><b>A golfer's phone</b><span data-note>Scan the sign with your camera, then tap your tee time. No account needed.</span></figcaption><div class="phone"><div class="app"></div></div></figure>
+    <figure class="tourstaff"><figcaption><b>The course's screen</b><span data-note>Upload today's tee times from your booking system, or paste them in.</span></figcaption><div class="win"><div class="app"></div></div></figure></div>
 </div>
