@@ -193,3 +193,5 @@ export async function cardPicture(map, r, minutesText) {
   x.fillStyle = '#fff'; x.font = `700 40px ${head}`; x.fillText('Fairway Flow', 80, H - 70); x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.textAlign = 'right'; x.fillText('playfairwayflow.com', W - 80, H - 70);
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
+// Where a tee shot started: the spot closest to the markers they play from, if they were ever within about 16 yards of them.
+export const teedFrom = (was, at, markers) => { const far = p => Math.hypot(p[0] - markers[0], p[1] - markers[1]); return far(at) < 15 && (!was || far(at) < far(was)) ? at : was; };

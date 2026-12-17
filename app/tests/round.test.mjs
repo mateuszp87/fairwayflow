@@ -92,3 +92,8 @@ test('a hole can take as many strokes as it took', async () => {
   const r = R.newRound(map, {}); r.scores = { 1: { strokes: [23] } }; assert.equal(R.totals(map, r).strokes, 23); assert.equal(R.nameOf(23, 4), '19 over');
   const src = (await import('node:fs')).readFileSync(new URL('../public/card.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(src, /Math\.min\((9|15),/);
 });
+
+test('walking past the forward tees does not move where the drive started', () => {
+  let at; for (const y of [-12, -2, 1, 14, 40, 60, 210]) at = R.teedFrom(at, [0, y], [0, 0]); assert.deepEqual(at, [0, 1]);
+  assert.equal(R.teedFrom(undefined, [0, 40], [0, 0]), undefined);
+});

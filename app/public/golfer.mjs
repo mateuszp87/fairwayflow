@@ -119,7 +119,8 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
   const balls = R.shotsOf(r, hole), setBalls = f => put(x => ({ ...(x || R.newRound(map)), shots: { ...(x?.shots || {}), [hole]: f(R.shotsOf(x, hole)) } })), canTrack = !!r || !!me, near = useMemo(() => (shooting ? around(map, H) : null), [shooting, map, hole]);
   const trail = balls.length ? balls.map(q => ({ from: q.at, to: q.to })) : null, tallied = shooting || balls.length ? R.tally(map, hole, balls, putts) : null;
   // The first shot starts where they really stood on the tee, if the phone saw it. After that, each one starts at the ball before.
-  if (live && !balls.length && spots.some(x => dist(x.at, live) < 25)) stood.current[hole] = live;
+  // The closest they came to their own markers is where they hit from. Walking past the forward tees later must not move it.
+  if (live && !balls.length) stood.current[hole] = R.teedFrom(stood.current[hole], live, teeSpot);
   const teedAt = stood.current[hole] || teeSpot, lastBall = balls.at(-1)?.to || teedAt, gone = live ? dist(lastBall, live) : 0, guess = club || (gone * 1.09361 > 20 ? R.addBall(balls, teedAt, live, flag).at(-1).club : null);
   const markBall = p => { const l = R.addBall(R.shotsOf(r, hole), teedAt, p, balls.length ? flag : R.aim(H, teedAt) || flag), q = l.at(-1); if (club) q.club = club; setBalls(() => l); setClub(null); say(`Shot ${l.length}${q.club ? `, ${q.club}` : ''}, ${R.show(dist(q.at, q.to))} ${unit()}.`); };
   const track = shooting && { from: teedAt, balls, now: live && gone > 8 && !holed ? live : null, onAdd: p => { if (!holed) markBall(p); }, onMove: (i, p) => setBalls(l => R.moveBall(l, i, p)), onUndo: () => setBalls(l => l.slice(0, -1)) };
