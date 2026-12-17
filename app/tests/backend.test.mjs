@@ -48,13 +48,15 @@ test('a course marked by hand can be shared, and a bad map is turned away', asyn
   for (const bad of [{ ...marked, holes: marked.holes.slice(0, 5) }, { ...marked, origin: { lat: 'x' } }, { ...marked, holes: marked.holes.map(h => ({ ...h, path: [[0, 1e99], [1, 1]] })) }]) assert.equal((await a.post('open', { c: 'w9', map: bad })).status, 400);
   assert.equal((await a.post('open', { c: 'w404' })).status, 404); assert.equal((await a.post('open', { c: 'w500' })).status, 503); assert.equal((await a.post('open', { c: 'w500', map: pine })).status, 200, 'the phone’s copy is used when the map service is down'); assert.equal((await a.post('open', { c: '../etc' })).status, 404); await back.close();
 });
+// A day later, at an hour when the course has already rolled over. That happens at 3 in the morning, so these passed or failed by the time of day.
+const nextDay = (() => { const h = t => +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(t), now = Date.now(); return [30, 36, 42].find(k => h(now + k * 3600e3) > 6 && h(now + k * 3600e3) < 21) * 3600e3; })();
 test('yesterday is kept for reports without names, codes or places', async () => {
   const store = memory(), back = make(store), a = phone(back); await a.post('start', { c: 'pine-ridge', size: 1 }); await a.post('check', { c: 'pine-ridge', hole: 1 }); await a.post('card', { c: 'pine-ridge', name: 'Mateusz', scores: { 1: 4 } }); await a.post('spot', { c: 'pine-ridge', hole: 1, frac: 0.5 });
-  const club = await back.club('pine-ridge'), real = Date.now; try { Date.now = () => real() + 30 * 3600e3; club.today(); } finally { Date.now = real; } const old = [...store.m].find(([k]) => /^pine-ridge-2/.test(k))[1]; assert.ok(!/Mateusz|"spot|"code|"cards/.test(old)); await back.close();
+  const club = await back.club('pine-ridge'), real = Date.now; try { Date.now = () => real() + nextDay; club.today(); } finally { Date.now = real; } const old = [...store.m].find(([k]) => /^pine-ridge-2/.test(k))[1]; assert.ok(!/Mateusz|"spot|"code|"cards/.test(old)); await back.close();
 });
 test('names are cleared the next day even if nobody opens the course again', async () => {
   const store = memory(), back = make(store), a = phone(back); await a.post('open', { c: 'w3' }); await a.post('start', { c: 'w3', size: 1 }); await a.post('check', { c: 'w3', hole: 1 }); await a.post('card', { c: 'w3', name: 'Mateusz', scores: { 1: 4 } }); await back.close(); assert.ok(store.m.get('w3').includes('Mateusz'));
-  const later = make(store), real = Date.now; try { Date.now = () => real() + 30 * 3600e3; assert.equal(await later.tidy(), false); } finally { Date.now = real; } assert.ok(![...store.m.values()].some(v => v.includes('Mateusz'))); await later.close();
+  const later = make(store), real = Date.now; try { Date.now = () => real() + nextDay; assert.equal(await later.tidy(), false); } finally { Date.now = real; } assert.ok(![...store.m.values()].some(v => v.includes('Mateusz'))); await later.close();
 });
 test('a damaged save file is set aside instead of stopping the server', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-')); fs.writeFileSync(path.join(dir, 'pine-ridge.json'), '{"day":'); const was = console.error; console.error = () => {}; try { assert.equal(await folderStore(dir).get('pine-ridge'), null); } finally { console.error = was; } assert.ok(fs.existsSync(path.join(dir, 'pine-ridge.json.bad'))); fs.rmSync(dir, { recursive: true });

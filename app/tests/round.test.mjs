@@ -76,3 +76,11 @@ test('at a resort where holes are written "7 - #2", the seventh hole goes to cou
   const els = club(36, i => ({ ref: `${(i % 18) + 1} - #${i < 18 ? 4 : 2}` })), m = courseFromOsm(els, { id: 'w7', name: 'Pinetown No. 2' });
   assert.deepEqual(m.rounds, ['No. 4', 'No. 2']); assert.equal(m.which, 1); assert.equal(m.holes.length, 18);
 });
+
+test('games: points, match play and the tees that suit a drive', async () => {
+  const { plan } = await import('../public/pages.mjs'), r = R.newRound(map, { players: ['You', 'Sam'] }); r.scores = { 1: { strokes: [4, 5] }, 2: { strokes: [5, 5] }, 3: { strokes: [6, 4] } };
+  const want = h => Math.max(0, 2 + map.holes[h - 1].par - r.scores[h].strokes[0]); assert.equal(R.points(map, r), want(1) + want(2) + want(3)); assert.deepEqual({ up: R.match(map, r).up, left: R.match(map, r).left }, { up: 0, left: 15 });
+  // The slider's plan runs from now to the finish without gaps, and keeps the waits the course reported.
+  const now = 1e12, M = 60000, steps = plan({ order: [...Array(18)].map((_, i) => i + 1), place: 5, frac: 0.5, here: 0, upcoming: [{ hole: 7, at: now + 7 * M, wait: 5 }, { hole: 8, at: now + 26 * M, wait: 0 }], finish: [now + 150 * M, now + 170 * M], now, par: () => 4 });
+  assert.equal(steps.length, 13); steps.slice(1).forEach((s, i) => assert.equal(s.from, steps[i].to)); assert.equal(Math.round((steps[1].play - steps[1].from) / M), 5); assert.ok(Math.abs(steps.at(-1).to - (now + 160 * M)) < 2 * M, String((steps.at(-1).to - now) / M));
+});

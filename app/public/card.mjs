@@ -27,13 +27,13 @@ function Where({ map, hole, kind, title, value, set, note }) {
 }
 const Count = ({ label, pic, value, set }) => html`<div class="s-count ${value ? 'on' : ''}"><p><${Icon} name=${pic}/>${label}</p><output aria-live="polite">${value || 0}</output><div><button type="button" aria-label=${`One less: ${label}`} disabled=${!value} onClick=${() => { tick(); set(value - 1 || null); }}><${Icon} name="minus"/></button><button type="button" aria-label=${`One more: ${label}`} onClick=${() => { tick(); set(Math.min(9, (value || 0) + 1)); }}><${Icon} name="plus"/></button></div></div>`;
 
-export function Score({ map, hole, r, yards, last, next, go, onClose, onSave, onSkip, onClear }) {
+export function Score({ map, hole, r, yards, marked = 0, last, next, go, onClose, onSave, onSkip, onClear }) {
   const H = map.holes[hole - 1], par = H.par, was = r.scores[hole], [s, put] = useState(() => was || { strokes: r.players.map(() => null) }), set = x => put(o => ({ ...o, ...x })), [more, setMore] = useState(saved.get('ff-more') !== 'no'), [cheer, setCheer] = useState(null), box = useRef();
   const n = s.strokes[0], one = n === 1, gir = R.girOf(s, par), used = (s.putts || 0) + (s.chips || 0) + (s.sand || 0) + (s.pen || 0), off = n && used > (one ? 0 : n - 1);
   const pick = (i, v) => { const first = i === 0 && !n; set({ strokes: r.players.map((_, j) => (j === i ? v : s.strokes[j] ?? null)) }); if (first && more) setTimeout(() => { const el = box.current, page = el?.closest('.sheet-in'); if (page) page.scrollTo({ top: Math.max(0, el.offsetTop - page.clientHeight * 0.3), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60); };
   const save = () => { const out = { ...s, ...(one ? { putts: 0, green: 'hit' } : {}) }; if (n < par && !cheer && !matchMedia('(prefers-reduced-motion: reduce)').matches && go) { setCheer(R.nameOf(n, par)); tick(); setTimeout(() => onSave(out), 1150); } else onSave(out); };
   return html`<${Sheet} title=${`Hole ${hole}`} onClose=${onClose}><div class="a-score">
-    <p class="s-hole"><span>Par <b>${par}</b></span>${yards ? html`<span><b>${yards}</b> yards</span>` : ''}${H.hcp ? html`<span>Handicap <b>${H.hcp}</b></span>` : ''}</p>
+    <p class="s-hole"><span>Par <b>${par}</b></span>${yards ? html`<span><b>${yards}</b> yards</span>` : ''}${H.hcp ? html`<span>Handicap <b>${H.hcp}</b></span>` : ''}</p>${marked > 1 && !s.strokes[0] && html`<p class="s-hint">You marked ${marked} shots on this hole.</p>`}
     ${r.players.length > 1 && html`<p class="s-name">${r.players[0]}</p>`}<${Pick} name=${r.players[0]} par=${par} value=${n} onPick=${v => pick(0, v)}/>
     ${r.players.slice(1).map((name, i) => html`<div class="s-mate" key=${i}><p class="s-name">${name}</p><${Pick} small name=${name} par=${par} value=${s.strokes[i + 1]} onPick=${v => pick(i + 1, v)}/></div>`)}
     ${n && !one ? html`<div class="s-more" ref=${box}><header><h3>How did you play it?</h3><button type="button" class="plain" aria-expanded=${more} onClick=${() => { setMore(!more); saved.set('ff-more', more ? 'no' : null); }}>${more ? 'Just the score' : 'Add details'}</button></header>
@@ -53,9 +53,9 @@ const Routing = ({ map }) => html`<svg class="c-lines" viewBox=${`0 0 ${map.w} $
 const WAY = { left: ['←', 'left'], right: ['→', 'right'], short: ['↓', 'short'], long: ['↑', 'long'] };
 const Hit = ({ v }) => (v === 'hit' ? html`<i class="c-hit" role="img" aria-label="Hit"></i>` : WAY[v] ? html`<i class="c-miss" role="img" aria-label=${`Missed ${WAY[v][1]}`}>${WAY[v][0]}</i>` : v === 'miss' ? html`<i class="c-miss" role="img" aria-label="Missed">✕</i>` : '');
 
-export function CardTable({ map, r, holes, tee, label, onHole }) {
-  const any = k => holes.some(h => r.scores[h]?.[k] !== undefined && r.scores[h]?.[k] !== null), cell = (h, inside, cls = '') => html`<td key=${h} class=${cls} onClick=${() => onHole?.(h)}>${inside}</td>`, you = h => r.scores[h], greens = holes.some(h => R.girOf(you(h), R.parOf(map, h)) !== null);
-  return html`<div class="cardwrap"><table class="a-card"><thead><tr><th scope="row">Hole</th>${holes.map(h => html`<th key=${h} scope="col"><button aria-label=${`Score for hole ${h}`} onClick=${() => onHole?.(h)}>${h}</button></th>`)}<th>${label}</th></tr></thead><tbody>
+export function CardTable({ map, r, holes, tee, label, onHole, at = null }) {
+  const any = k => holes.some(h => r.scores[h]?.[k] !== undefined && r.scores[h]?.[k] !== null), cell = (h, inside, cls = '') => html`<td key=${h} class=${`${cls} ${h === at ? 'at' : ''}`} onClick=${() => onHole?.(h)}>${inside}</td>`, you = h => r.scores[h], greens = holes.some(h => R.girOf(you(h), R.parOf(map, h)) !== null);
+  return html`<div class="cardwrap"><table class="a-card"><thead><tr><th scope="row">Hole</th>${holes.map(h => html`<th key=${h} scope="col" class=${h === at ? 'at' : ''}><button aria-label=${`Score for hole ${h}`} onClick=${() => onHole?.(h)}>${h}</button></th>`)}<th>${label}</th></tr></thead><tbody>
     ${tee && html`<tr class="yds"><th scope="row"><${Marker} tee=${tee}/><span>${tee.name}</span></th>${holes.map(h => cell(h, R.show(tee.yards[h - 1] / 1.09361)))}<td>${R.show(sum(holes.map(h => tee.yards[h - 1])) / 1.09361).toLocaleString('en-US')}</td></tr>`}
     ${map.holes.every(h => h.hcp) && html`<tr class="soft"><th scope="row">Hcp</th>${holes.map(h => cell(h, map.holes[h - 1].hcp))}<td></td></tr>`}
     <tr class="par"><th scope="row">Par</th>${holes.map(h => cell(h, R.parOf(map, h)))}<td>${sum(holes.map(h => R.parOf(map, h)))}</td></tr>
@@ -89,8 +89,8 @@ export function Summary({ map, r, tee, over, mins }) {
 // ---------- Tees ----------
 export function Tees({ map, value, onPick, onEdit }) {
   const [, again] = useState(0), both = map.tees.some(t => t.men && t.women), women = saved.get('ff-rate') === 'women';
-  const about = map.tees.some(t => t.about);
-  return html`<fieldset class="t-list"><legend>Your tees</legend><div>${map.tees.map(x => { const rate = R.rateOf(x); return html`<button key=${x.name} type="button" aria-pressed=${value === x.name} onClick=${() => onPick(x.name)}><${Marker} tee=${x}/><span><b>${x.name}</b>${rate ? html`<small>Rating ${rate[0].toFixed(1)}, slope ${rate[1]}</small>` : ''}</span><strong>${sum(x.yards).toLocaleString('en-US')}<small>yards</small></strong></button>`; })}</div>
+  const about = map.tees.some(t => t.about), fit = R.fitTee(map), most = Math.max(...map.tees.map(t => sum(t.yards)));
+  return html`<fieldset class="t-list"><legend>Your tees</legend><div>${map.tees.map(x => { const rate = R.rateOf(x); return html`<button key=${x.name} type="button" aria-pressed=${value === x.name} onClick=${() => onPick(x.name)}><${Marker} tee=${x}/><span><b>${x.name}${x.name === fit ? html`<em>Suits your driver</em>` : ''}</b>${rate ? html`<small>Rating ${rate[0].toFixed(1)}, slope ${rate[1]}</small>` : ''}</span><strong>${sum(x.yards).toLocaleString('en-US')}<small>yards</small></strong><i class="t-len" style=${`width:${(sum(x.yards) / most) * 100}%`}></i></button>`; })}</div>
     ${both && html`<button type="button" class="plain t-rate" onClick=${() => { saved.set('ff-rate', women ? null : 'women'); again(n => n + 1); }}>${women ? 'Showing women’s ratings. Use men’s' : 'Showing men’s ratings. Use women’s'}</button>`}
     <p class="t-from">${map.card ? (map.card.by === 'you' ? 'From the scorecard you typed in.' : `From the course scorecard, checked against the holes on the map.${about ? ' Some hole yards are worked out from the total.' : ''}`) : 'Measured from the map.'}${onEdit && html`<button type="button" class="plain" onClick=${onEdit}>${map.card ? 'Something wrong? Fix it' : 'Have the scorecard? Type it in'}</button>`}</p></fieldset>`;
 }

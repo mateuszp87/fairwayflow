@@ -43,7 +43,7 @@ The public site can run on any free static host, with the demo working inside th
 npm run site
 ```
 
-That writes it to `app/out`. `BASE=/folder/` sets the folder it will live in. `CONTACT_EMAIL=you@example.com` turns on the request forms, which open an email to that address, so it will be public. `.github/workflows/site.yml` does all of this for GitHub Pages once Pages is switched on.
+That writes it to `app/out`. `BASE=/folder/` sets the folder it will live in. `CONTACT_EMAIL=you@example.com` turns on the request forms, which open an email to that address, so it will be public. `.github/workflows/site.yml` does all of this for GitHub Pages, with hello@playfairwayflow.com unless a repository variable called CONTACT_EMAIL says otherwise. Cloudflare Email Routing forwards that address to an inbox.
 
 ### Put everything online
 

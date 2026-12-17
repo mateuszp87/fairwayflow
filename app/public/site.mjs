@@ -114,11 +114,14 @@ const filters = $$('.filters [data-who]');
 filters.forEach(b => b.addEventListener('click', () => { filters.forEach(x => x.setAttribute('aria-pressed', String(x === b))); $$('#tools > section').forEach(li => { li.hidden = b.dataset.who !== 'all' && li.dataset.who !== b.dataset.who; }); }));
 
 // ---------- Forms ----------
+// One form for both kinds of people. Picking who you are changes what it asks.
+$$('.whois button').forEach((b, _, all) => b.addEventListener('click', () => { const form = b.closest('form'); form.dataset.contact = b.dataset.kind; for (const x of all) x.setAttribute('aria-pressed', String(x === b)); for (const el of form.querySelectorAll('[data-for]')) { el.hidden = el.dataset.for !== b.dataset.kind; const input = el.querySelector('input'); if (input) input.disabled = input.required = false, input.required = !el.hidden, input.disabled = el.hidden; } }));
+const SUBJECT = { course: 'A course is interested', golfer: 'A note from a golfer', app: 'Tell me when the app is out' }, LABEL = { name: 'Name', email: 'Email', course: 'Course', note: 'Message' };
 $$('form[data-contact]').forEach(form => form.addEventListener('submit', async e => {
   e.preventDefault();
   // The public copy has no server. With an address set, the request opens as an email instead.
   const mail = globalThis.FF_STATIC?.contact;
-  if (mail) { const { website, ...f } = Object.fromEntries(new FormData(form)); location.href = `mailto:${mail}?subject=${encodeURIComponent('Fairway Flow')}&body=${encodeURIComponent(Object.entries(f).filter(x => x[1]).map(([k, v]) => `${k}: ${v}`).join('\n'))}`; return; }
+  if (mail) { const { website, ...f } = Object.fromEntries(new FormData(form)); location.href = `mailto:${mail}?subject=${encodeURIComponent(SUBJECT[form.dataset.contact] || 'Fairway Flow')}&body=${encodeURIComponent(Object.entries(f).filter(x => x[1]).map(([k, v]) => `${LABEL[k] || k}: ${v}`).join('\n'))}`; const said = form.querySelector('[role=status]'); if (said) said.textContent = `Your email app should open with this ready to send. If it does not, write to ${mail}.`; return; }
   const note = form.querySelector('[role=status]'), button = form.querySelector('button'), say = (text, bad) => { note.textContent = text; note.className = bad ? 'bad' : ''; };
   button.disabled = true;
   try {

@@ -1,7 +1,7 @@
 // Keeps the app opening on a weak signal. Always tries the network first, so updates show up right away. Live data is never saved.
-const CACHE = 'fairway-flow-3', PHOTOS = 'fairway-flow-photos';
+const CACHE = 'fairway-flow-3', PHOTOS = 'fairway-flow-photos', GROUND = 'ff-ground-1';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => ![CACHE, PHOTOS, GROUND].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // Photos of the course never change, so the saved copy is used first. The oldest go once there are about 25 courses' worth.
 const photo = async (request, key) => {
   const box = await caches.open(PHOTOS), hit = await box.match(key); if (hit) return hit;

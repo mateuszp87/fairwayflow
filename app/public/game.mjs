@@ -17,12 +17,10 @@ export function Glance({ hole, par, middle, front, back, ahead, rough, onClose, 
 }
 
 // ---------- One shot at a time ----------
-// Stand where you hit from, walk to the ball, say which club. After three shots with a club the app knows how far it really goes.
-export function ShotBar({ shot, far, rough, onStart, onStop, onSave, onClose }) {
-  if (!shot) return html`<div class="shotbar"><p><b>Measure this shot</b><span>Press start where you hit from, then walk to your ball.</span></p><div><button class="quiet" onClick=${onClose}>Not now</button><button class="main" onClick=${onStart}>Start here</button></div></div>`;
-  if (!shot.done) return html`<div class="shotbar going"><p><strong>${far}</strong><span>${word()} so far${rough ? `, give or take ${rough}` : ''}</span></p><div><button class="quiet" onClick=${onClose}>Cancel</button><button class="main" disabled=${far < 10} onClick=${onStop}>I am at my ball</button></div></div>`;
-  const clubs = R.bag().filter(c => c.on).sort((a, b) => Math.abs(a.yards - shot.yards) - Math.abs(b.yards - shot.yards)).slice(0, 6).sort((a, b) => b.yards - a.yards);
-  return html`<div class="shotbar done"><p><strong>${far}</strong><span>${word()}. Which club was it?</span></p><ul>${clubs.map(c => html`<li key=${c.name}><button onClick=${() => onSave(c.name)}>${c.name}</button></li>`)}<li><button class="plain" onClick=${() => onSave(null)}>Skip</button></li></ul></div>`;
+// They tapped at their ball. Say how far the last one went and ask what they hit. After three shots with a club the app knows how far it really goes.
+export function ShotBar({ n, yards, rough, onSave, onClose }) {
+  const clubs = R.bag().filter(c => c.on).sort((a, b) => Math.abs(a.yards - yards) - Math.abs(b.yards - yards)).slice(0, 5).sort((a, b) => b.yards - a.yards);
+  return html`<div class="shotbar done"><p><strong>${R.show(yards / 1.09361)}</strong><span>${word()} for shot ${n}${rough ? `, give or take ${rough}` : ''}. What did you hit?</span><button class="plain" aria-label="Not now" onClick=${onClose}><${Icon} name="x"/></button></p><ul>${clubs.map(c => html`<li key=${c.name}><button onClick=${() => onSave(c.name)}>${c.name}</button></li>`)}<li><button class="plain" onClick=${() => onSave(null)}>Skip</button></li></ul></div>`;
 }
 
 // ---------- My game ----------

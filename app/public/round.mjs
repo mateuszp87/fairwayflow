@@ -13,6 +13,9 @@ export const CLUBS = [['Driver', 230], ['3 wood', 210], ['5 wood', 195], ['4 hyb
 export const bag = () => read('ff-bag', null) || CLUBS.map(([name, yards]) => ({ name, yards, on: true }));
 // One number is enough to start: how far they hit a 7 iron. The rest follows, and any of them can be changed.
 export const bagFrom = seven => CLUBS.map(([name, y]) => ({ name, yards: Math.round((y * seven) / 150), on: true }));
+// Which tees suit how far they drive it, from the length the USGA and PGA suggest. Only said once we know their driver.
+const FIT = [[125, 2900], [150, 3600], [175, 4500], [200, 5300], [225, 5900], [250, 6300], [275, 6800], [300, 7200]];
+export function fitTee(map) { const drive = learned().find(c => c.name === 'Driver')?.yards || read('ff-bag', null)?.find(c => c.name === 'Driver' && c.on)?.yards; if (!drive || map.tees.length < 2) return null; const i = Math.max(0, Math.min(FIT.length - 2, FIT.findIndex(f => f[0] > drive) - 1)), [a, b] = [FIT[i], FIT[i + 1]], want = (a[1] + ((drive - a[0]) / (b[0] - a[0])) * (b[1] - a[1])) * (map.holes.length / 18), all = t => t.yards.reduce((n, y) => n + y, 0); return [...map.tees].sort((x, y) => Math.abs(all(x) - want) - Math.abs(all(y) - want))[0].name; }
 export function clubFor(yards, clubs = bag()) { const on = clubs.filter(c => c.on && c.yards > 0); if (!on.length || yards < 25) return null; const best = [...on].sort((a, b) => Math.abs(a.yards - yards) - Math.abs(b.yards - yards))[0]; return yards > Math.max(...on.map(c => c.yards)) + 15 || yards < Math.min(...on.map(c => c.yards)) * 0.75 ? null : best.name; }
 
 // Shots they measured on the course. The middle of the last few is how far a club really goes.
@@ -71,6 +74,13 @@ export function stats(map, r) {
 // Skins: the lowest score on a hole wins it. Ties carry over to the next one.
 export function skins(map, r) { const won = r.players.map(() => 0); let pot = 1; for (const h of seqOf(r)) { const s = r.scores[h]?.strokes; if (!s || s.filter(Boolean).length < r.players.length) break; const low = Math.min(...s), who = s.map((x, i) => (x === low ? i : -1)).filter(i => i >= 0); if (who.length === 1) { won[who[0]] += pot; pot = 1; } else pot++; } return { won, carry: pot - 1 }; }
 
+// Stableford: two points for a par, one more or less for each shot. Nobody's bad hole ruins the day.
+export const points = (map, r, who = 0) => seqOf(r).reduce((n, h) => { const s = r.scores[h]?.strokes?.[who]; return s ? n + Math.max(0, 2 + parOf(map, h) - s) : n; }, 0);
+// Match play between the first two: who is up, and with how many holes left.
+export function match(map, r) { let up = 0, played = 0; const won = {}; for (const h of seqOf(r)) { const s = r.scores[h]?.strokes; if (!s?.[0] || !s?.[1]) continue; played++; const d = Math.sign(s[1] - s[0]); up += d; won[h] = d; } return { up, left: r.plan - played, won, played }; }
+// Where each shot was hit from and where it finished, in order.
+export const trailOf = (r, h) => { const l = r?.shots?.[h]; if (!l?.length) return r?.scores?.[h]?.shots || null; return l.map((q, i) => ({ from: q.at, to: q.to || l[i + 1]?.at || null, club: q.club || null })); };
+
 const OPEN = 'ff-round', PAST = 'ff-rounds';
 export const openRound = () => read(OPEN, null);
 export const pastRounds = () => read(PAST, []);
@@ -92,7 +102,7 @@ export function season(list) {
 export function useRound(first, memory) {
   const [r, set] = useState(() => first ?? null), now = useRef(r); now.current = r;
   const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) { write(OPEN, v); globalThis.dispatchEvent?.(new Event('ff-round')); } return v; };
-  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { const t = totals(map, v); if (t.holes) write(PAST, [{ id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, holes: t.holes, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: gap(map, v) }, ...pastRounds().filter(x => x.id !== v.id)].slice(0, 200)); } put(v); };
+  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { const t = totals(map, v); if (t.holes) write(PAST, [{ id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, holes: t.holes, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: gap(map, v), line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0]) }, ...pastRounds().filter(x => x.id !== v.id)].slice(0, 200)); } put(v); };
   return [r, put, finish];
 }
 

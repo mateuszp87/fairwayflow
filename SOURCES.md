@@ -174,3 +174,9 @@ Scorecards: OpenGolfAPI (https://opengolfapi.org), Open Database License, looked
 `app/public/photos/real/tee.webp` and `tee-small.webp`: photo by Dean, Unsplash License (https://unsplash.com/photos/green-trees-during-daytime-SuGEzQkeJno), made slightly brighter. It is a different course from the drone photo, and the page says so.
 
 Fonts: Archivo (OFL), cut to two widths for the golfer app (`archivo-tight`, `archivo-wide`).
+
+Ground heights: USGS 3D Elevation Program, public domain, read from https://elevation.nationalmap.gov when a golfer opens a hole (`app/shared/ground.mjs`). `app/public/ground/pine-ridge.bin` is a saved copy for the demo course, made by `app/scripts/pack-ground.mjs`. Green slopes and plays-like yards are worked out from it.
+
+Wind and temperature: US National Weather Service, public domain, https://api.weather.gov, asked for by the course's place.
+
+Numbers in the golfer app: Barlow Semi Condensed (OFL).

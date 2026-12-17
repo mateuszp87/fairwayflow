@@ -41,9 +41,10 @@ const toolGroups = () => Object.entries(WHO).map(([who, name]) => `<section data
 const guideCard = g => `<li><a class="story" href="/guides/${g.slug}"><div class="cover">${pic(...g.cover)}</div><b>${g.title}</b><span>${g.read} min read</span></a></li>`;
 const newsCard = n => `<li><a class="item" href="/whats-new#${n.id}"><time datetime="${n.date}">${n.when}</time><b>${n.title}</b>${icon('arrow-right')}</a></li>`;
 
-export function compose(route, { contact = true } = {}) {
+export function compose(route, { contact = true, mail = '' } = {}) {
   const [file, title, about] = PAGES[route];
   return read('layout.html').replace('{{main}}', () => read(`pages/${file}.html`)).replace('{{tour}}', () => read('parts/tour.html')).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
+    .replace(/{{mail}}([\s\S]*?){{\/mail}}/g, (_, text) => (mail ? text.replaceAll('{{address}}', mail) : ''))
     .replace(/{{contact}}([\s\S]*?)(?:{{else}}([\s\S]*?))?{{\/contact}}/g, (_, yes, no = '') => (contact ? yes : no))
     .replace(/{{pic:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => pic(id, x, y))
     .replace(/{{film:(\w+)}}/g, (_, id) => film(id))

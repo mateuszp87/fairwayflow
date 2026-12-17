@@ -14,8 +14,8 @@ export { atLocal, localTime, localDate } from './backend/backend.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), MAPS = path.join(here, 'public', 'maps');
 const INSIDE = fs.readdirSync(MAPS).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)); // one file each in public/maps
-const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-export const CSP = "default-src 'self'; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://api.opengolfapi.org https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const TYPES = { '.bin': 'application/octet-stream', '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+export const CSP = "default-src 'self'; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://elevation.nationalmap.gov https://api.weather.gov https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://api.opengolfapi.org https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 // Saves each course as a file. A file is written next to the old one and then swapped in, so a power cut cannot leave half a file.
 export function folderStore(dir) {
@@ -61,7 +61,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, st
     const rel = statics[p] || (p.startsWith('/shared/') ? p.slice(1) : `public${p}`), full = path.normalize(path.join(here, decodeURIComponent(rel)));
     const allowed = ['public', 'shared'].some(d => full.startsWith(path.join(here, d) + path.sep));
     if (!allowed || !TYPES[path.extname(full)] || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Page not found'); }
-    const type = { 'Content-Type': TYPES[path.extname(full)], 'Cache-Control': /\.(woff2|png|webp|mp4)$/.test(full) ? 'public, max-age=604800' : 'no-cache' };
+    const type = { 'Content-Type': TYPES[path.extname(full)], 'Cache-Control': /\.(woff2|png|webp|mp4|bin)$/.test(full) ? 'public, max-age=604800' : 'no-cache' };
     // Safari only plays film from a server that can send it in parts.
     const part = path.extname(full) === '.mp4' && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), size = part && fs.statSync(full).size;
     if (part && +part[1] < size) { const from = +part[1], to = Math.min(part[2] ? +part[2] : size - 1, size - 1); if (to >= from) { res.writeHead(206, { ...type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': to - from + 1 }); return fs.createReadStream(full, { start: from, end: to }).pipe(res); } }

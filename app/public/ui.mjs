@@ -92,3 +92,5 @@ export const toMap = (map, lat, lon) => [(lon - map.origin.lon) * map.origin.mx 
 // ---------- What staff see about a group ----------
 export const STATUS = { slow: 'Falling behind', waiting: 'Waiting', heldup: 'Held up', again: 'Moving again', behind: 'Running late', unseen: 'No check-in', late: 'Not started', scheduled: 'Not started', moving: 'Moving well', finished: 'Finished' };
 export const tone = s => (s === 'slow' ? 'bad' : ['waiting', 'heldup'].includes(s) ? 'wait' : ['unseen', 'late'].includes(s) ? 'unsure' : s === 'behind' ? 'late' : 'ok');
+// Keep following a finger that slides off what it is moving. Not every browser allows it, and nothing breaks without it.
+export const grip = (el, id) => { try { el.setPointerCapture(id); } catch { /* fine */ } };
