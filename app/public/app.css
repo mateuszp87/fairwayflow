@@ -485,3 +485,5 @@ tr.a-past{color:var(--soft)}
 @media(max-height:480px){.golfer .hside{max-height:84px}.n-hero{height:calc(230px + var(--sat,0px))}.n-map{height:250px}.v-box{inset:0 0 0 38%}.v-foot{width:46%}.v-read ul{padding-left:12px}.v-tip{text-align:left}}
 .b-hero dt{white-space:nowrap}
 .golfer table.a-card .yds td{font:600 14px/1 var(--num);letter-spacing:0}.golfer table.a-card .yds td:last-child{font-size:15.5px}.golfer table.a-card .yds th{font-size:13.5px}
+
+.bell{background:var(--mist);border-radius:14px;padding:12px 16px}.tickets .seen header{background:#dcebe1}.app .tickets footer{flex-wrap:wrap;gap:10px}.tickets footer>span{flex:1 0 100%}.app .tickets footer button{flex:1}.inbox{margin-top:18px;text-align:left}.inbox summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center}.inbox li{padding:10px 0;border-top:1px solid var(--edge)}.inbox p{white-space:pre-wrap;overflow-wrap:anywhere}.inbox small{color:var(--soft)}

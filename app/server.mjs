@@ -24,6 +24,7 @@ export function folderStore(dir) {
     async get(key) { try { return JSON.parse(fs.readFileSync(file(key), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') { console.error(`Could not read ${file(key)}. It is kept as .bad and the course starts fresh.`, e.message); try { fs.renameSync(file(key), `${file(key)}.bad`); } catch { /* leave it */ } } return null; } },
     async put(key, value) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${file(key)}.tmp`, JSON.stringify(value)); fs.renameSync(`${file(key)}.tmp`, file(key)); },
     async list(prefix) { return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => f.slice(0, -5)) : []; },
+    async all(key) { try { return fs.readFileSync(path.join(dir, `${key}.jsonl`), 'utf8').split('\n').filter(Boolean).slice(-200).map(l => JSON.parse(l)); } catch { return []; } },
     async append(key, value) { fs.mkdirSync(dir, { recursive: true }); fs.appendFileSync(path.join(dir, `${key}.jsonl`), `${JSON.stringify(value)}\n`); },
   };
 }

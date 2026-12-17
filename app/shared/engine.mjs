@@ -4,6 +4,7 @@
 // The only input from golfers is "our group reached the tee of hole N at time T".
 // Everything else (where a group is now, waits, finish times, the staff to-do list) is worked out here.
 
+import { tidyPhone } from './phone.mjs';
 export const MIN = 60_000;
 const PAR_WEIGHT = { 3: 0.8, 4: 1, 5: 1.25 };
 // Share of a hole the group ahead must finish before the next group can tee off.
@@ -39,6 +40,7 @@ export const DONE = 19; // the "hole" a group checks in on when they walk off th
 // Choices a course makes once and keeps from day to day. Everything optional starts switched off.
 export const newSettings = () => ({
   pins: {}, // hole number -> { depth: 'front' | 'middle' | 'back', side: 'left' | 'center' | 'right' }
+  phones: { shop: null, kitchen: null }, // numbers golfers can ring from the app
   food: { on: false, menu: ['Hot dog', 'Turkey sandwich', 'Breakfast burrito', 'Water', 'Sports drink'] },
   perk: { on: false, text: 'a free bucket of range balls', minutes: null },
   flagAfter: FLAG, // minutes of a group's own delay before staff are told
@@ -153,13 +155,17 @@ export function order(day, settings, id, items, at, hole) {
 }
 export function orderState(day, id, state) {
   const o = day.orders.find(o => o.id === id) || fail('That order is gone.');
-  if (!['new', 'ready', 'done'].includes(state)) fail('That did not work.');
+  if (!['new', 'seen', 'ready', 'done'].includes(state)) fail('That did not work.');
   o.state = state;
 }
 
 export function setPin(settings, hole, depth, side) {
   if (!Number.isInteger(hole) || hole < 1 || hole > 18 || !['front', 'middle', 'back'].includes(depth) || !['left', 'center', 'right'].includes(side)) fail('Pick a spot on the green.');
   settings.pins[hole] = { depth, side };
+}
+export function setPhones(settings, shop, kitchen) {
+  const read = (v, what) => { if (!String(v || '').trim()) return null; return tidyPhone(v) || fail(`That ${what} number does not look right. Write it like 541 555 0100.`); };
+  settings.phones = { shop: read(shop, 'pro shop'), kitchen: read(kitchen, 'kitchen') };
 }
 export function setFood(settings, on, menu) {
   const clean = [...new Set((Array.isArray(menu) ? menu : []).map(x => String(x).trim().slice(0, 40)).filter(Boolean))].slice(0, 30);
@@ -244,7 +250,7 @@ export function handle(course, day, key, did, at, by, time) {
 // Staff get a running feed. Both come from comparing the day now with the day a moment ago.
 function ping(g, at, kind, title, text, urgent) {
   g.pings ||= []; const last = g.pings.find(p => !p.urgent);
-  if (g.pings.some(p => p.kind === kind && at - p.at < 25 * MIN) || (!urgent && last && at - last.at < 10 * MIN)) return false;
+  if (g.pings.some(p => p.kind === kind && at - p.at < 25 * MIN) || (!urgent && kind !== 'food' && last && at - last.at < 10 * MIN)) return false;
   g.pings.unshift({ id: `${g.id}-${kind}-${at}`, at, kind, title, text, urgent: !!urgent }); if (g.pings.length > 30) g.pings.pop();
   return true;
 }
@@ -264,6 +270,9 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
       if (perkEarned(course, settings, g)) note('perk', 'Nice pace today', `You earned ${settings.perk.text}. Your code is in the app.`, true); else note('done', 'That is the round', 'See your card and tell the course how it went.', true);
       return;
     }
+    // Food comes first, because it is only useful at this moment.
+    const turn = g.n > 9 && g.at === 7, home = g.at === g.n - 2, here = real.joined && active(g); if (here && settings.food.on && (turn || home) && old.at < g.at && !day.orders.some(o => o.group === g.id && o.after === (turn ? 9 : 18))) note('food', turn ? 'Hungry at the turn?' : 'Food when you finish?', `Order now and it will be ready around ${time(roundTo(g.real(turn ? g.arrive[9] : g.finish), 5))}.`);
+    else if (here && !settings.food.on && settings.phones?.kitchen && turn && old.at < g.at) note('food', 'Hungry at the turn?', `Call the kitchen now and it can be ready around ${time(roundTo(g.real(g.arrive[9]), 5))}.`);
     if (real.joined && !g.started && g.tee - now <= 15 * MIN && g.tee - now > 5 * MIN) { const late = Math.round((g.arrive[0] - g.tee) / MIN + (g.waits[0] || 0)); note('tee', `Your ${time(g.tee)} tee time is in ${Math.round((g.tee - now) / MIN)} minutes`, late >= 4 ? `The first tee is running about ${late} minutes late.` : 'The first tee is running on time.'); }
     if (!active(g)) return;
     if (g.status === 'slow' && old.status !== 'slow') tell('slow', `${name} has an open hole ahead`, g.hole, g.id);
@@ -282,7 +291,6 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
       if (after && after.waitingNow >= 4 && after.hole === g.hole && g.gapOpen >= 5 && free.length) note('behind', 'A group is waiting behind you', 'There is room ahead of you. The next tee is a good place to let them through.');
       else if (free.length >= 2 && old.at < g.at && g.behind < 8 && !g.waits.slice(g.at + 1, g.at + 5).some(w => w >= 5)) note('clear', `Holes ${free.slice(0, -1).join(', ')} and ${free.at(-1)} are open`, 'Nobody is on them right now, so play at your own speed.');
     }
-    const turn = g.n > 9 && g.at === 7, home = g.at === g.n - 2; if (settings.food.on && (turn || home) && old.at < g.at && !day.orders.some(o => o.group === g.id && o.after === (turn ? 9 : 18))) note('food', turn ? 'Hungry at the turn?' : 'Food when you finish?', `Order now and it will be ready around ${time(roundTo(g.real(turn ? g.arrive[9] : g.finish), 5))}.`);
     if (g.n > 9 && g.at === 9 && old.at < 9) { const took = Math.round((g.arr[9] - g.arr[0]) / MIN); note('turn', `Front nine in ${Math.floor(took / 60)}h ${took % 60}m`, `You should finish around ${time(roundTo(g.real(g.finish), 5))}.`); }
   });
   for (const h of load) {
@@ -573,7 +581,8 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
     // Who is on the hole you are about to play. `measured` means a phone reported it in the last few minutes.
     look: lookAhead(course, me, groups, clock),
     others: groups.filter(g => active(g) && g.id !== id).map((g, n) => ({ key: g.id * 7 % 997, hole: g.hole, size: g.size, frac: g.spotAt ? (g.hole === me.hole ? Math.round(g.frac * 50) / 50 : Math.round(g.frac * 10) / 10) : ZONES[phase(g)], side: g.spotAt ? g.side : 0, sure: !!g.spotAt, ahead: g === ahead, ...mark(day, g, clock), gap: me.n === g.n && me.start === g.start ? Math.round((g.at + g.frac - me.at - me.frac) * 2) / 2 : null })),
-    food: settings.food.on && !me.finished ? { menu: settings.food.menu, after: me.n > 9 ? sideOf(me) : 18, ask: me.started && ((me.n > 9 && me.at >= 6 && me.at <= 8) || me.at >= me.n - 3), order: day.orders.filter(o => o.group === id).map(o => ({ after: o.after, items: o.items, state: o.state })).at(-1) || null } : null,
+    food: settings.food.on && !me.finished ? { menu: settings.food.menu, after: me.n > 9 ? sideOf(me) : 18, ask: me.started && ((me.n > 9 && me.at >= 6 && me.at <= 8) || me.at >= me.n - 3), order: day.orders.filter(o => o.group === id).map(o => ({ after: o.after, items: o.items, state: o.state, at: o.at })).at(-1) || null } : null,
+    phones: settings.phones || null,
     perk: settings.perk.on ? { text: settings.perk.text, minutes: perkLimit(course, settings), earned: me.finished ? perkEarned(course, settings, me) : null, code: me.finished && perkEarned(course, settings, me) ? perkCode(me) : null, used: me.perkUsed, checkins: me.checkins, spare: me.started ? Math.round(perkLimit(course, settings) - course.target - (me.behind - me.waited)) : null } : null,
     pings: (mine.pings || []).slice(0, 20),
     upcoming, rest: me.finished ? [] : me.order.slice(me.at + 1, me.n).map((h, n) => ({ hole: h + 1, at: me.real(me.arrive[me.at + 1 + n]), wait: Math.round(me.waits[me.at + 1 + n]) })),

@@ -27,7 +27,7 @@ export function atLocal(date, minutes, tz) {
 }
 const goodZone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return typeof tz === 'string' && tz.length < 60 ? tz : null; } catch { return null; } };
 
-// `store` keeps things: get(key), put(key, value), list(prefix), append(key, value). All may be async.
+// `store` keeps things: get(key), put(key, value), list(prefix), append(key, value), all(key) for what was appended. All may be async.
 // `inside` lists the courses that come with the app, and `findMap(id, hint)` fetches any other one.
 export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], log = console.log }) {
   // One code opens everything. `staffCodes` can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
@@ -42,7 +42,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const cookies = req => Object.fromEntries((req.headers.get('cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x[0] && x[1]));
   const staffOf = async req => { const f = await read(cookies(req).ff_staff, 's'); return f && +f[2] > Date.now() ? { course: f[0] || null, role: f[1] || null } : null; };
   // What each job may change. Managers and the pro shop can do everything.
-  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'move', 'undo'], kitchen: ['orderstate', 'food'] };
+  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
   const allowed = (who, course, action) => !!who && (!who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history');
   // Browsers use a cookie. The iPhone and Android apps send the same pass in a header.
   const golferPass = (req, id) => (req.headers.get('authorization') || '').match(/^Bearer ([\w.~-]{20,200})$/)?.[1] || cookies(req)[`ff_${id}`];
@@ -73,7 +73,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     flush() { if (!this.saving) return; clearTimeout(this.saving); this.saving = null; return Promise.resolve(store.put(this.id, { day: this.day, settings: this.settings, tz: this.course.tz })).catch(log); }
     view(role, group = null, phone = null) {
       if (!this.seen) { this.today(); this.waitingToStart(); this.seen = new Map(); this.moment = this.now(); this.known = null; }
-      const { course } = this, day = this.today(), now = this.moment, name = `${role}-${group}`, base = { tz: course.tz, demo, speed: demo ? speed : 1 };
+      const { course } = this, day = this.today(), now = this.moment, name = `${role}-${group}`, base = { tz: course.tz, demo, speed: demo ? speed : 1, phones: this.settings.phones || null };
       let v = this.seen.get(name);
       if (!v) {
         v = role === 'staff' ? E.staffView(course, day, now, this.time, this.settings, this.settings.closes === null ? null : atLocal(day.date, this.settings.closes, course.tz)) : role === 'player' && day.groups.some(g => g.id === group) ? E.playerView(course, day, group, now, this.settings, (this.known ||= E.analyse({ ...course, flagAfter: this.settings.flagAfter }, day, now))) : E.publicView(course, day, now);
@@ -192,6 +192,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async teesheet(c, b) { const day = c.today(); if (!Array.isArray(b.rows)) stop(400, 'Add at least one tee time.'); E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, c.course.tz) : NaN, size: r?.size, start: r?.start, holes: r?.holes }))); return {}; },
     async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side); return {}; },
     async food(c, b) { E.setFood(c.settings, b.on, b.menu); return {}; },
+    async phones(c, b) { E.setPhones(c.settings, b.shop, b.kitchen); return {}; },
     async perk(c, b) { E.setPerk(c.course, c.settings, b.on, b.text, b.minutes ?? null); return {}; },
     async rules(c, b) { E.setRules(c.settings, b.flagAfter, b.closes ?? null); return {}; },
     async redeem(c, b) { E.usePerk(c.today(), b.group); return {}; },
@@ -237,11 +238,13 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     if (p === '/api/staff/logout' && req.method === 'POST') { out.cookies.push(cookie('ff_staff', '', 0)); return json(200, {}); }
     if (p === '/api/contact' && req.method === 'POST') {
       limit(ip, 'contact', 5, 10 * 60_000);
-      const b = await body(req), cut = (v, n) => String(v || '').trim().slice(0, n), lead = { at: new Date().toISOString(), kind: b.kind === 'app' ? 'app' : 'course', email: cut(b.email, 120), name: cut(b.name, 80), course: cut(b.course, 120), note: cut(b.note, 1000) };
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) stop(400, 'Check the email address.');
+      const b = await body(req), cut = (v, n) => String(v || '').trim().slice(0, n), map = b.kind === 'map', lead = { at: new Date().toISOString(), kind: map || b.kind === 'app' ? b.kind : 'course', email: cut(b.email, 120), name: cut(b.name, 80), course: cut(b.course, 120), note: cut(b.note, 1000) };
+      if (map ? !lead.course || !lead.note : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) stop(400, map ? 'Say what is wrong.' : 'Check the email address.');
       if (!b.website && !demo) await store.append('contacts', lead); // the website field is hidden, so only bots fill it in
       return json(200, {});
     }
+    // What people sent through the site and the app. Only for whoever holds the code that opens everything.
+    if (p === '/api/staff/inbox') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('contacts')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 200) }); }
     if (p === '/api/open' && req.method === 'POST') { limit(ip, 'open', 30, 60_000); const b = await body(req, 1_500_000), c = await openCourse(String(b.c || ''), b); if (!c) stop(404, 'We do not have that course yet.'); return json(200, { c: c.id, name: c.map.name }); }
     const m = p.match(/^\/api\/(staff\/)?([a-z]+)$/), table = m && (m[1] ? staffActions : actions);
     if (!m || !Object.hasOwn(table, m[2])) stop(404, 'Not found.');

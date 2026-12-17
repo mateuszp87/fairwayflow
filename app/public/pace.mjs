@@ -26,13 +26,13 @@ export function timing({ map, r, me, view, seq, now }) {
 }
 const list = l => (l.length === 1 ? `Hole ${l[0]} is` : `Holes ${l.slice(0, -1).join(', ')} and ${l.at(-1)} are`);
 
-// Which alerts they want. Everything is on until they say otherwise, except food.
-export const ALERTS = [['wait', 'Waits ahead', 'When a tee coming up is busy', /^(wait|open)$/], ['clear', 'Open holes', 'When there is room in front of you', /^clear$/], ['hidden', 'Group you cannot see', 'When somebody is still out on your hole', /^hidden/], ['behind', 'Group behind you', 'When someone is waiting on you', /^behind$/], ['slow', 'Falling behind', 'One quiet nudge, just to you', /^(ahead|over)$/], ['tee', 'Tee time', '15 minutes before, or if it is late', /^tee$/], ['food', 'Food and clubhouse', 'When it is time to order at the turn', /^food$/]];
-const off = () => R.read('ff-alerts-off', ['food']);
+// Which alerts they want. Everything is on until they say otherwise.
+export const ALERTS = [['wait', 'Waits ahead', 'When a tee coming up is busy', /^(wait|open)$/], ['clear', 'Open holes', 'When there is room in front of you', /^clear$/], ['hidden', 'Group you cannot see', 'When somebody is still out on your hole', /^hidden/], ['behind', 'Group behind you', 'When someone is waiting on you', /^behind$/], ['slow', 'Falling behind', 'One quiet nudge, just to you', /^(ahead|over)$/], ['tee', 'Tee time', '15 minutes before, or if it is late', /^tee$/], ['food', 'Food at the turn', 'Around hole 8, so it is ready after 9', /^food$/]];
+const off = () => R.read('ff-alerts-off', []);
 export const wants = kind => { const a = ALERTS.find(x => x[3].test(kind)); return !a || !off().includes(a[0]); };
 function Alerts({ onClose, live }) {
   const [, again] = useState(0), no = off(), flip = k => { R.write('ff-alerts-off', no.includes(k) ? no.filter(x => x !== k) : [...no, k]); again(n => n + 1); if (globalThis.Notification?.permission === 'default' && !globalThis.FF_NATIVE && !globalThis.FF_PREVIEW) Notification.requestPermission().catch(() => {}); };
-  return html`<${Sheet} title="Alerts" onClose=${onClose}><p>Only during your round, and no more than one every ten minutes unless it needs you right away.</p><ul class="fx-alerts">${ALERTS.map(([k, t, d]) => html`<li key=${k}><span><b>${t}</b>${d}</span><button role="switch" aria-checked=${!no.includes(k)} aria-label=${t} onClick=${() => flip(k)}><i></i></button></li>`)}</ul>${!live && html`<p class="hint">Waits, open holes and other groups need a course that uses Fairway Flow. Falling behind works anywhere.</p>`}</${Sheet}>`;
+  return html`<${Sheet} title="Alerts" onClose=${onClose}><p>Only during your round, and at least ten minutes apart, apart from food and anything that needs you right away.</p><ul class="fx-alerts">${ALERTS.map(([k, t, d]) => html`<li key=${k}><span><b>${t}</b>${d}</span><button role="switch" aria-checked=${!no.includes(k)} aria-label=${t} onClick=${() => flip(k)}><i></i></button></li>`)}</ul>${!live && html`<p class="hint">Waits, open holes and other groups need a course that uses Fairway Flow. Falling behind and food at the turn work anywhere.</p>`}</${Sheet}>`;
 }
 
 function Every({ T, t, onClose, onHole, me }) {

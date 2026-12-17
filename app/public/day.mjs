@@ -31,7 +31,7 @@ export class Day {
     const rows = []; let at = first; for (let i = 0; i < s.groups; i++) { rows.push({ tee: s.shotgun ? first + 30 * MIN : at, start: s.shotgun ? (i % N) + 1 : 1, size: s.size || [4, 4, 4, 3, 4, 2, 4][pick(0, 6)], holes: !s.shotgun && !s.size && r() < 0.08 ? 9 : 18 }); at += (s.every + (s.size ? 0 : r() < 0.12 ? s.every : 0)) * MIN; }
     E.setTeeSheet(day, rows);
     const skip = pick(...s.skip), slowAt = s.slow || (this.scene === 'normal' && r() < 0.5) ? pick(4, 7) : null, from = slowAt === null ? 0 : Math.max(3, Math.round((skip - slowAt * s.every) / 14) - pick(2, 4));
-    this.walk = new Walkers(this.map, seed % 9973); this.settings = E.newSettings(); this.settings.food.on = true;
+    this.walk = new Walkers(this.map, seed % 9973); this.settings = E.newSettings(); this.settings.food.on = true; this.settings.phones = { shop: '(503) 555-0142', kitchen: '(503) 555-0143' };
     for (const h of this.map.holes) this.settings.pins[h.hole] = { depth: ['front', 'middle', 'back'][pick(0, 2)], side: ['left', 'center', 'right'][pick(0, 2)] };
     const sim = this.sim = new Sim(this.course, day, { seed: pick(1, 9999), checkRate: 0.96, walkers: this.walk, slow: slowAt === null ? null : { index: slowAt, from, to: from + (s.slow ? 11 : pick(5, 8)), times: (s.slow ? 1.6 : 1.35) + r() * 0.25 } });
     this.phones = new Map(); day.groups.forEach((g, i) => { const p = sim.players[i], mine = r(); p.quiet = mine < s.quiet; const n = !p.quiet && r() < s.share ? pick(Math.min(2, g.size), g.size) : 0; this.phones.set(g.id, n); });
@@ -108,6 +108,7 @@ export class Day {
       case 'staff/remove': return E.removeGroup(day, b.group);
       case 'staff/pin': return E.setPin(settings, b.hole, b.depth, b.side);
       case 'staff/food': return E.setFood(settings, b.on, b.menu);
+      case 'staff/phones': return E.setPhones(settings, b.shop, b.kitchen);
       case 'staff/perk': return E.setPerk(course, settings, b.on, b.text, b.minutes);
       case 'staff/rules': return E.setRules(settings, b.flagAfter, b.closes);
       case 'staff/redeem': return E.usePerk(day, b.group);

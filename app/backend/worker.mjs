@@ -7,6 +7,7 @@ import inside from './inside.json' with { type: 'json' };
 
 const roomStore = db => ({
   get: key => db.get(key).then(v => v ?? null), put: (key, value) => db.put(key, value), list: prefix => db.list({ prefix }).then(m => [...m.keys()]),
+  all: key => db.list({ prefix: `${key}/`, reverse: true, limit: 200 }).then(m => [...m.values()]),
   append: (key, value) => db.put(`${key}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}`, value),
 });
 const file = async (env, name) => { const r = await env.ASSETS.fetch(new Request(`https://files/${name}`)); if (!r.ok) throw new Error(`Missing ${name}`); return r.json(); };
