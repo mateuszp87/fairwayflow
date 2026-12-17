@@ -8,8 +8,9 @@ import { searchCourses, coursesNear, allCourses, listAt } from '../shared/course
 import { quick, tileAt, inReach } from '../shared/aerial.mjs';
 import { findCard, withCard } from '../shared/scorecard.mjs';
 import { Draw } from './draw.mjs';
-import { GolfMap, HoleView } from './map.mjs';
+import { GolfMap } from './map.mjs';
 import { groundOf } from '../shared/ground.mjs';
+import { Logo, Loading } from './walkers.mjs';
 import * as R from './round.mjs';
 
 const still = globalThis.FF_STATIC, server = still && !still.live ? null : globalThis.FF_SERVER || ''; // a copy of the site with no server still works, but rounds there are just for the golfer
@@ -45,9 +46,13 @@ const reason = e => ({ link: 'That link does not work. Search for the course by 
 
 // The first page shows a hole drawn the way the app draws every one of them, with its real contours.
 function Page({ flat }) {
+  if (flat) return html`<header class="h-top"><${Logo} w=${150} name=${!onSite} walk/><p>Know every yard.<br/>Know who is ahead.</p></header>`;
+  return html`<${Wide}/>`;
+}
+function Wide() {
   const [m, set] = useState(null), [, redraw] = useState(0), g = useRef(null);
   useEffect(() => { let on = true; fetch(mapUrl('pine-ridge')).then(r => r.json()).then(map => { if (!on) return; g.current = groundOf(map, { base: import.meta.url }); g.current.watch.add(() => on && redraw(n => n + 1)); g.current.course(); set(map); }).catch(() => {}); return () => { on = false; }; }, []);
-  const grid = g.current?.course().value || null; return html`<div class="h-page" aria-hidden="true">${m && (flat ? html`<${HoleView} map=${m} hole=${8} photo=${false} grid=${grid} flat/>` : html`<${GolfMap} map=${m} hole=${6} photo=${false} grid=${grid} you=${m.holes[5].path[0]} target=${R.aim(m.holes[5], m.holes[5].path[0])} show=${y => R.show(y / 1.09361)} lamp=${false} touch=${false} credit=${false} pad=${{ top: 60, bottom: 60, left: 90, right: 90 }}/>`)}</div>`;
+  const grid = g.current?.course().value || null; return html`<div class="h-page" aria-hidden="true">${m && html`<${GolfMap} map=${m} hole=${6} photo=${false} grid=${grid} you=${m.holes[5].path[0]} target=${R.aim(m.holes[5], m.holes[5].path[0])} show=${y => R.show(y / 1.09361)} lamp=${false} touch=${false} credit=${false} pad=${{ top: 60, bottom: 60, left: 90, right: 90 }}/>`}</div>`;
 }
 const wideNow = () => matchMedia('(min-width:900px)').matches;
 function Home({ open, busy, error, ask = '' }) {
@@ -77,8 +82,8 @@ navigator.storage?.persist?.().catch(() => {});
 
 // The same tabs before a course is open. Play carries on with a round, or asks for a course first.
 function Shell({ open, busy, error }) {
-  const [tab, setTab] = useState(location.hash === '#you' ? 'you' : 'course'), [, redraw] = useState(0), [ask, setAsk] = useState(''), go = k => { const round = R.openRound(); if (k === 'hole' || k === 'card') { if (round && !round.done) return open({ id: round.course, name: round.name }, k); setTab('course'); setAsk(k === 'hole' ? 'Pick a course and you are ready to play.' : 'Your card starts when you start a round. Pick a course first.'); return; } setAsk(''); setTab(k); };
-  return html`<div class="golfer g-shell"><section class="g-page">${tab === 'you' ? html`<${You} redraw=${redraw}/>` : html`<${Home} open=${open} busy=${busy} error=${error} ask=${ask}/>`}</section><nav class="g-tabs" aria-label="App">${TABS.filter(t => t[0] !== 'pace').map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} name=${pic}/><span>${label}</span></button>`)}</nav></div>`;
+  const [tab, setTab] = useState(location.hash === '#you' ? 'you' : 'course'), [, redraw] = useState(0), [ask, setAsk] = useState(''), go = k => { const round = R.openRound(); if (k !== 'course' && k !== 'you') { if (round && !round.done) return open({ id: round.course, name: round.name }, k); setTab('course'); setAsk({ hole: 'Pick a course and you are ready to play.', pace: 'Your pace shows once you start a round. Pick a course first.', card: 'Your card starts when you start a round. Pick a course first.' }[k]); return; } setAsk(''); setTab(k); };
+  return html`<div class="golfer g-shell"><section class="g-page">${tab === 'you' ? html`<${You} redraw=${redraw}/>` : html`<${Home} open=${open} busy=${busy} error=${error} ask=${ask}/>`}</section><nav class="g-tabs" aria-label="App">${TABS.map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} name=${pic}/><span>${label}</span></button>`)}</nav></div>`;
 }
 function App() {
   const [map, setMap] = useState(null), [, redraw] = useState(0), [any, setAny] = useState(false), [live, setLive] = useState(false), [busy, setBusy] = useState(null), [error, setError] = useState(''), [draw, setDraw] = useState(null), key = useRef(query.get('k')), mate = useRef(query.get('g')), [note, setNote] = useState('');
@@ -103,7 +108,7 @@ function App() {
   const goLive = async o => { const id = await openLive(map); if (id !== map.id) { const named = { ...map, id }; R.write(`ff-map-${id}`, named); remember(named); } const { badge, ...how } = o; await httpApi(id).post('start', how); if (badge) await httpApi(id).post('badge', badge).catch(() => {}); R.write(LIVE(id), today()); if (id === map.id) { setLive(true); return map; } const named = { ...map, id }; return { moved: named }; };
   const move = (named, round) => { R.write('ff-round', round); setMap(named); setLive(true); history.replaceState(null, '', `${location.pathname}?c=${id(named)}`); }, id = m => encodeURIComponent(m.id);
   if (draw && !map) return html`<${Draw} ...${draw} onBack=${() => setDraw(null)} onDone=${m => { remember(m); R.write(`ff-map-${m.id}`, m); setDraw(null); open({ id: m.id }); }}/>`;
-  if (!map) return query.get('c') && busy && !error ? html`<p class="loading">Opening the course…</p>` : html`${onSite && html`<${Strip}/>`}<${Shell} open=${open} busy=${busy} error=${error}/>`;
+  if (!map) return query.get('c') && busy && !error ? html`<${Loading}>Opening the course…</${Loading}>` : html`${onSite && html`<${Strip}/>`}<${Shell} open=${open} busy=${busy} error=${error}/>`;
   const round = R.openRound(), leave = () => { setMap(null); key.current = null; history.replaceState(null, '', location.pathname); document.title = 'Fairway Flow'; }, out = round?.course === map.id && round.began && !round.done;
   return html`${onSite && html`<${Strip} name=${map.name} onHome=${out ? null : leave}/>`}<${Golfer} key=${map.id} start=${first || ((round?.course === map.id && !round.done) || query.get('k') || query.get('g') ? 'hole' : 'course')} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} outNow=${any ? id => fetch(`${server}/api/now?c=${encodeURIComponent(id)}`).then(r => r.json()) : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} shelve=${shelve} first=${round?.course === map.id ? round : null} onHome=${leave} onWhich=${k => open({ id: `${map.id.split('_')[0]}_${k}` })}/>`;
 }

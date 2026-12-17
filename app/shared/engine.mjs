@@ -240,11 +240,11 @@ export function handle(course, day, key, did, at, by, time) {
 }
 
 // ---------- Telling people things ----------
-// Golfers get a short note when something changes that they would want to know. Never more than one every 8 minutes, unless it is about them directly.
+// Golfers get a short note when something changes that they would want to know. Never more than one every 10 minutes, unless it is about them directly.
 // Staff get a running feed. Both come from comparing the day now with the day a moment ago.
 function ping(g, at, kind, title, text, urgent) {
   g.pings ||= []; const last = g.pings.find(p => !p.urgent);
-  if (g.pings.some(p => p.kind === kind && at - p.at < 25 * MIN) || (!urgent && last && at - last.at < 8 * MIN)) return false;
+  if (g.pings.some(p => p.kind === kind && at - p.at < 25 * MIN) || (!urgent && last && at - last.at < 10 * MIN)) return false;
   g.pings.unshift({ id: `${g.id}-${kind}-${at}`, at, kind, title, text, urgent: !!urgent }); if (g.pings.length > 30) g.pings.pop();
   return true;
 }
@@ -264,6 +264,7 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
       if (perkEarned(course, settings, g)) note('perk', 'Nice pace today', `You earned ${settings.perk.text}. Your code is in the app.`, true); else note('done', 'That is the round', 'See your card and tell the course how it went.', true);
       return;
     }
+    if (real.joined && !g.started && g.tee - now <= 15 * MIN && g.tee - now > 5 * MIN) { const late = Math.round((g.arrive[0] - g.tee) / MIN + (g.waits[0] || 0)); note('tee', `Your ${time(g.tee)} tee time is in ${Math.round((g.tee - now) / MIN)} minutes`, late >= 4 ? `The first tee is running about ${late} minutes late.` : 'The first tee is running on time.'); }
     if (!active(g)) return;
     if (g.status === 'slow' && old.status !== 'slow') tell('slow', `${name} has an open hole ahead`, g.hole, g.id);
     if (old.status === 'slow' && g.status !== 'slow') tell('good', `${name} closed the gap`, g.hole, g.id);
@@ -275,6 +276,12 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
     else if (old.waiting && g.waitingNow < 1) note('open', 'You are up', `The ${ord(g.hole)} tee looks open. Have a look before you hit.`, true);
     else if (g.status === 'slow' && old.status !== 'slow') note('ahead', 'Please move up', 'There is a gap in front of you. Pick up the pace when you can.');
     else if (g.at < g.n - 1 && g.frac >= 0.5 && g.waits[g.at + 1] >= 5 && !g.finished) note('wait', `About ${Math.round(g.waits[g.at + 1])} minutes to wait on ${upTo}`, 'No need to hurry this one.');
+    else if (g.frac < 0.5) {
+      // Somebody is standing around behind them, and it is not because they are waiting themselves.
+      const after = groups.find(x => x.aheadId === g.id && active(x)), soon = [1, 2, 3].map(k => g.order[g.at + k]).filter((h, k) => h !== undefined && g.at + k + 1 < g.n), clear = soon.findIndex(h => load[h].groups || load[h].waiting), free = (clear < 0 ? soon : soon.slice(0, clear)).map(h => h + 1);
+      if (after && after.waitingNow >= 4 && after.hole === g.hole && g.gapOpen >= 5 && free.length) note('behind', 'A group is waiting behind you', 'There is room ahead of you. The next tee is a good place to let them through.');
+      else if (free.length >= 2 && old.at < g.at && g.behind < 8 && !g.waits.slice(g.at + 1, g.at + 5).some(w => w >= 5)) note('clear', `Holes ${free.slice(0, -1).join(', ')} and ${free.at(-1)} are open`, 'Nobody is on them right now, so play at your own speed.');
+    }
     const turn = g.n > 9 && g.at === 7, home = g.at === g.n - 2; if (settings.food.on && (turn || home) && old.at < g.at && !day.orders.some(o => o.group === g.id && o.after === (turn ? 9 : 18))) note('food', turn ? 'Hungry at the turn?' : 'Food when you finish?', `Order now and it will be ready around ${time(roundTo(g.real(turn ? g.arrive[9] : g.finish), 5))}.`);
     if (g.n > 9 && g.at === 9 && old.at < 9) { const took = Math.round((g.arr[9] - g.arr[0]) / MIN); note('turn', `Front nine in ${Math.floor(took / 60)}h ${took % 60}m`, `You should finish around ${time(roundTo(g.real(g.finish), 5))}.`); }
   });
@@ -554,10 +561,10 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
   const upcoming = [], mine = day.groups.find(g => g.id === id);
   if (!me.finished) for (let k = me.at + 1; k < me.n && upcoming.length < 4; k++) { const h = me.order[k]; upcoming.push({ hole: h + 1, par: course.holes[h].par, at: me.real(me.arrive[k]), wait: Math.round(me.waits[k]) }); }
   return {
-    role: 'player', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0 })),
+    role: 'player', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0, target: Math.round(course.holes[h.hole - 1].target) })),
     pins: settings.pins,
     me: {
-      id: me.id, tee: me.tee, size: me.size, start: me.start, plan: me.n, next: me.finished ? null : nextTee(me), order: me.order.map(h => h + 1), place: me.at + 1, stopped: me.stopped, undo: !me.finished && mine.checks.length > 1 && clock - mine.checks.at(-1).at < 6 * MIN, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
+      id: me.id, tee: me.tee, size: me.size, start: me.start, plan: me.n, next: me.finished ? null : nextTee(me), order: me.order.map(h => h + 1), place: me.at + 1, took: me.order.slice(0, Math.min(me.at + (me.finished ? 1 : 0), me.n)).map((h, k) => ({ hole: h + 1, min: Math.max(1, Math.round(((k + 1 < me.n && me.arr[k + 1] ? me.arr[k + 1] : me.finish) - me.arr[k]) / MIN)) })), stopped: me.stopped, undo: !me.finished && mine.checks.length > 1 && clock - mine.checks.at(-1).at < 6 * MIN, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
       here: Math.round(me.here), holeTarget: Math.round(course.holes[me.hole - 1].target), waiting: Math.ceil(me.waitingNow), waited: Math.round(me.waited), behind: Math.round(me.behind), gapOpen: Math.round(me.gapOpen), finish: range(me), elapsed: me.started ? Math.round(((me.finished ? me.finish : now) - me.arr[0]) / MIN) : 0,
       by: mine.by ? { at: mine.by, chance: me.real(me.finishHigh) <= mine.by ? 'likely' : me.real(me.finishLow) > mine.by ? 'unlikely' : 'close' } : null, rated: !!mine.said, badge: mine.badge || null,
       lastHole: me.lastHole, lastAt: me.lastAt, guess: me.status === 'unseen' || (me.lastHole && me.at > me.lastPlace), target: Math.round(me.target),
@@ -569,7 +576,7 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
     food: settings.food.on && !me.finished ? { menu: settings.food.menu, after: me.n > 9 ? sideOf(me) : 18, ask: me.started && ((me.n > 9 && me.at >= 6 && me.at <= 8) || me.at >= me.n - 3), order: day.orders.filter(o => o.group === id).map(o => ({ after: o.after, items: o.items, state: o.state })).at(-1) || null } : null,
     perk: settings.perk.on ? { text: settings.perk.text, minutes: perkLimit(course, settings), earned: me.finished ? perkEarned(course, settings, me) : null, code: me.finished && perkEarned(course, settings, me) ? perkCode(me) : null, used: me.perkUsed, checkins: me.checkins, spare: me.started ? Math.round(perkLimit(course, settings) - course.target - (me.behind - me.waited)) : null } : null,
     pings: (mine.pings || []).slice(0, 20),
-    upcoming,
+    upcoming, rest: me.finished ? [] : me.order.slice(me.at + 1, me.n).map((h, n) => ({ hole: h + 1, at: me.real(me.arrive[me.at + 1 + n]), wait: Math.round(me.waits[me.at + 1 + n]) })),
     messages: day.messages.filter(m => (m.to === 'all' || m.to === id) && !m.seen.includes(id) && now - m.at < 120 * MIN).map(m => ({ id: m.id, text: m.text, at: m.at })),
     reports: day.reports.filter(r => r.group === id && now - r.at < 45 * MIN).map(r => ({ kind: r.kind, done: !!r.done })),
   };

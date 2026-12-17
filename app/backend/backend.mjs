@@ -161,7 +161,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async leave(c, b, who, req, out) { if (who) { const g = c.day.groups.find(g => g.id === who.group); if (g?.cards) delete g.cards[who.phone]; } out.cookies.push(cookie(`ff_${c.id}`, '', 0)); return {}; },
     // Everyone's own card, so friends in the group see each other's scores as they go.
     async card(c, b, who) {
-      const g = E.findGroup(c.day, needGroup(who).group), scores = {}; for (const [h, n] of Object.entries(b.scores && typeof b.scores === 'object' ? b.scores : {}).slice(0, 18)) if (+h >= 1 && +h <= c.course.holes.length && Number.isInteger(n) && n > 0 && n < 20) scores[+h] = n;
+      const g = E.findGroup(c.day, needGroup(who).group), scores = {}; for (const [h, n] of Object.entries(b.scores && typeof b.scores === 'object' ? b.scores : {}).slice(0, 18)) if (+h >= 1 && +h <= c.course.holes.length && Number.isInteger(n) && n > 0 && n < 100) scores[+h] = n;
       g.cards ||= {}; if (!g.cards[who.phone] && Object.keys(g.cards).length >= 6) stop(409, 'This group already has six cards.'); g.cards[who.phone] = { name: name12(b.name) || 'Golfer', scores }; return {};
     },
     async check(c, b, who) {

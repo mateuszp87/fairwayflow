@@ -1,6 +1,6 @@
 // Scoring: the sheet that opens after a hole, the card, the numbers behind it, and the tees from the course's scorecard.
 import { GolfMap } from './map.mjs';
-import { html, useState, useRef } from './vendor/preact.js';
+import { html, useState, useRef, useEffect } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { Sheet, duration, saved } from './ui.mjs';
 import { lengthOf } from './map.mjs';
@@ -16,29 +16,33 @@ export const shapeOf = (n, par) => { const d = n - par; return d <= -2 ? 'sc eag
 
 // ---------- After a hole ----------
 const SHORT = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double', 3: 'Triple' };
-function Pick({ name, par, value, onPick, small }) {
-  const from = Math.max(1, par - 2), tiles = [...Array(6)].map((_, i) => from + i), top = tiles.at(-1), over = value >= top;
-  return html`<div class="s-tiles ${small ? 'small' : ''}" role="group" aria-label=${`Score for ${name}`}>${tiles.map(n => { const more = n === top, on = more ? over : value === n, shown = more && over ? value : n; return html`<button key=${n} type="button" aria-pressed=${on} aria-label=${`${shown}${more && !over ? ' or more' : ''}, ${n === 1 ? 'Hole in one' : R.nameOf(shown, par)}`} onClick=${() => { tick(); onPick(more && over ? Math.min(15, value + 1) : n); }}><b class=${shapeOf(shown, par)}>${shown}${more && !over ? html`<sup>+</sup>` : ''}</b>${!small && html`<span>${n === 1 ? 'Ace' : SHORT[shown - par] || `+${shown - par}`}</span>`}</button>`; })}</div>`;
+// The usual scores in a row you can slide, and a plus that keeps going for as long as the hole did.
+function Strip({ label, first, last, value, onPick, face, under, cls = '' }) {
+  const top = Math.max(last, value ?? 0), tiles = [...Array(top - first + 1)].map((_, i) => first + i), row = useRef();
+  useEffect(() => { const el = row.current?.querySelector('[aria-pressed=true]'); if (!el) return; const box = row.current, x = el.offsetLeft - box.offsetLeft, w = el.offsetWidth; if (x < box.scrollLeft || x + w > box.scrollLeft + box.clientWidth) box.scrollTo({ left: x - box.clientWidth / 2 + w / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [value]);
+  return html`<div class=${`s-tiles ${cls}`} role="group" aria-label=${label}><div class="s-row" ref=${row}>${tiles.map(n => html`<button key=${n} type="button" aria-pressed=${value === n} aria-label=${under ? `${n}, ${n === 1 ? 'Hole in one' : under(n)[0]}` : `${n}`} onClick=${() => { tick(); onPick(n); }}>${face ? face(n) : html`<b>${n}</b>`}${under && cls !== 'small' ? html`<span>${under(n)[1]}</span>` : ''}</button>`)}</div><button class="s-plus" type="button" aria-label=${`${label}, one more`} onClick=${() => { tick(); onPick(value === null || value === undefined ? last + 1 : value + 1); }}><${Icon} name="plus"/></button></div>`;
 }
+const Pick = ({ name, par, value, onPick, small }) => html`<${Strip} cls=${small ? 'small' : ''} label=${`Score for ${name}`} first=${Math.max(1, par - 2)} last=${Math.max(1, par - 2) + 5} value=${value ?? null} onPick=${onPick} face=${n => html`<b class=${shapeOf(n, par)}>${n}</b>`} under=${n => [R.nameOf(n, par), n === 1 ? 'Ace' : SHORT[n - par] || `+${n - par}`]}/>`;
 // Where the ball went, on a little picture of the fairway or the green. The middle is a hit.
 function Where({ map, hole, kind, title, value, set, note }) {
   const spots = kind === 'tee' ? [['left', 'Left'], ['hit', 'Hit'], ['right', 'Right'], ['short', 'Short']] : [['long', 'Long'], ['left', 'Left'], ['hit', 'Hit'], ['right', 'Right'], ['short', 'Short']];
   return html`<fieldset class="s-where w-${kind}"><legend>${title}</legend><div><${GolfMap} map=${map} hole=${hole} touch=${false} close=${kind === 'tee' ? 'fairway' : 'green'} pad=${{ top: 0, bottom: 0, left: 0, right: 0 }}/>${spots.map(([k, label]) => html`<button key=${k} type="button" class=${k} aria-pressed=${value === k} onClick=${() => { tick(); set(value === k ? null : k); }}>${k === 'hit' ? html`<${Icon} name=${kind === 'tee' ? 'check' : 'flag'}/>` : ''}<span>${label}</span></button>`)}</div><p>${note}</p></fieldset>`;
 }
-const Count = ({ label, pic, value, set }) => html`<div class="s-count ${value ? 'on' : ''}"><p><${Icon} name=${pic}/>${label}</p><output aria-live="polite">${value || 0}</output><div><button type="button" aria-label=${`One less: ${label}`} disabled=${!value} onClick=${() => { tick(); set(value - 1 || null); }}><${Icon} name="minus"/></button><button type="button" aria-label=${`One more: ${label}`} onClick=${() => { tick(); set(Math.min(9, (value || 0) + 1)); }}><${Icon} name="plus"/></button></div></div>`;
+const Count = ({ label, pic, value, set }) => html`<div class="s-count ${value ? 'on' : ''}"><p><${Icon} name=${pic}/>${label}</p><output aria-live="polite">${value || 0}</output><div><button type="button" aria-label=${`One less: ${label}`} disabled=${!value} onClick=${() => { tick(); set(value - 1 || null); }}><${Icon} name="minus"/></button><button type="button" aria-label=${`One more: ${label}`} onClick=${() => { tick(); set((value || 0) + 1); }}><${Icon} name="plus"/></button></div></div>`;
 
 export function Score({ map, hole, r, yards, pre = null, last, next, go, here, onJump, onClose, onSave, onSkip, onClear }) {
   const H = map.holes[hole - 1], par = H.par, was = r.scores[hole], [s, put] = useState(() => { const base = was || { strokes: r.players.map(() => null) }; if (!pre) return base; const { lies, strokes, ...rest } = pre; return { ...base, ...rest, strokes: r.players.map((_, i) => (i ? base.strokes[i] ?? null : strokes)) }; }), set = x => put(o => ({ ...o, ...x })), [more, setMore] = useState(saved.get('ff-more') !== 'no'), box = useRef();
   const n = s.strokes[0], one = n === 1, gir = R.girOf(s, par), used = (s.putts || 0) + (s.chips || 0) + (s.sand || 0) + (s.pen || 0), off = n && used > (one ? 0 : n - 1);
+  const extra = i => { const g = R.given(map, r, i, hole); return g ? html`<small>${g > 0 ? `gets ${g}` : `gives ${-g}`}</small>` : ''; };
   // Once everyone has a score, move down to the extras. Never before, or it would jump past your friends.
   const pick = (i, v) => { const now = r.players.map((_, j) => (j === i ? v : s.strokes[j] ?? null)), done = now.every(Boolean) && !s.strokes.every(Boolean); set({ strokes: now }); if (done && more) setTimeout(() => { const el = box.current, page = el?.closest('.sheet-in'); if (page) page.scrollTo({ top: Math.max(0, el.offsetTop - page.clientHeight * 0.3), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60); };
   const full = () => ({ ...s, ...(one ? { putts: 0, green: 'hit' } : {}) }), save = () => { tick(); onSave(full()); };
   return html`<${Sheet} title=${`Hole ${hole}`} onClose=${onClose}><div class="a-score">
-    <p class="s-hole"><span>Par <b>${par}</b></span>${yards ? html`<span><b>${yards}</b> yards</span>` : ''}${H.hcp ? html`<span>Handicap <b>${H.hcp}</b></span>` : ''}</p>${pre && html`<p class="s-hint">Added up from the shots you tracked. Change anything that is off.</p>`}
-    ${r.players.length > 1 && html`<p class="s-name">${r.players[0]}</p>`}<${Pick} name=${r.players[0]} par=${par} value=${n} onPick=${v => pick(0, v)}/>
-    ${r.players.slice(1).map((name, i) => html`<div class="s-mate" key=${i}><p class="s-name">${name}</p><${Pick} small name=${name} par=${par} value=${s.strokes[i + 1]} onPick=${v => pick(i + 1, v)}/></div>`)}
+    <p class="s-hole"><span>Par <b>${par}</b></span>${yards ? html`<span><b>${yards}</b> yards</span>` : ''}</p>${pre && html`<p class="s-hint">Added up from the shots you tracked. Change anything that is off.</p>`}
+    ${(r.players.length > 1 || R.given(map, r, 0, hole) !== 0) && html`<p class="s-name">${r.players[0]}${extra(0)}</p>`}<${Pick} name=${r.players[0]} par=${par} value=${n} onPick=${v => pick(0, v)}/>
+    ${r.players.slice(1).map((name, i) => html`<div class="s-mate" key=${i}><p class="s-name">${name}${extra(i + 1)}</p><${Pick} small name=${name} par=${par} value=${s.strokes[i + 1]} onPick=${v => pick(i + 1, v)}/></div>`)}
     ${n && !one ? html`<div class="s-more" ref=${box}><header><h3>How did you play it?</h3><button type="button" class="plain" aria-expanded=${more} onClick=${() => { setMore(!more); saved.set('ff-more', more ? 'no' : null); }}>${more ? 'Just the score' : 'Add details'}</button></header>
-      ${more && html`<fieldset><legend>Putts</legend><div class="a-pick s-putts">${[0, 1, 2, 3, 4].map(v => html`<button key=${v} type="button" aria-pressed=${v === 4 ? s.putts >= 4 : s.putts === v} onClick=${() => { tick(); set({ putts: s.putts === v ? null : v }); }}>${v === 4 ? '4+' : v}</button>`)}</div></fieldset>
+      ${more && html`<fieldset><legend>Putts</legend><${Strip} cls="putts" label="Putts" first=${0} last=${5} value=${s.putts ?? null} onPick=${v => set({ putts: s.putts === v ? null : v })}/></fieldset>
       <div class="s-pair ${par > 3 ? '' : 'one'}">${par > 3 && html`<${Where} map=${map} hole=${hole} kind="tee" title="Fairway" value=${s.fairway} set=${v => set({ fairway: v })} note=${s.fairway ? (s.fairway === 'hit' ? 'In the short grass' : `Missed ${s.fairway}`) : 'Where did the tee shot go?'}/>`}
         <${Where} map=${map} hole=${hole} kind="green" title="Green" value=${s.green || (gir ? 'hit' : null)} set=${v => set({ green: v })} note=${gir === true ? 'On in regulation' : s.green ? `Missed ${s.green}` : gir === false ? 'Missed. Which way?' : `On in ${par - 2} is a hit`}/></div>
       <fieldset><legend>Around the green</legend><div class="s-counts"><${Count} label="Chips" pic="chip" value=${s.chips} set=${v => set({ chips: v })}/><${Count} label="Sand shots" pic="sand" value=${s.sand} set=${v => set({ sand: v })}/><${Count} label="Penalties" pic="penalty" value=${s.pen} set=${v => set({ pen: v })}/></div></fieldset>

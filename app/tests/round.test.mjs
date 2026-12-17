@@ -78,9 +78,17 @@ test('at a resort where holes are written "7 - #2", the seventh hole goes to cou
 });
 
 test('games: points, match play and the tees that suit a drive', async () => {
-  const { plan } = await import('../public/pages.mjs'), r = R.newRound(map, { players: ['You', 'Sam'] }); r.scores = { 1: { strokes: [4, 5] }, 2: { strokes: [5, 5] }, 3: { strokes: [6, 4] } };
+  const { timing } = await import('../public/pace.mjs'), r = R.newRound(map, { players: ['You', 'Sam'] }); r.scores = { 1: { strokes: [4, 5] }, 2: { strokes: [5, 5] }, 3: { strokes: [6, 4] } };
   const want = h => Math.max(0, 2 + map.holes[h - 1].par - r.scores[h].strokes[0]); assert.equal(R.points(map, r), want(1) + want(2) + want(3)); assert.deepEqual({ up: R.match(map, r).up, left: R.match(map, r).left }, { up: 0, left: 15 });
-  // The slider's plan runs from now to the finish without gaps, and keeps the waits the course reported.
-  const now = 1e12, M = 60000, steps = plan({ order: [...Array(18)].map((_, i) => i + 1), place: 5, frac: 0.5, here: 0, upcoming: [{ hole: 7, at: now + 7 * M, wait: 5 }, { hole: 8, at: now + 26 * M, wait: 0 }], finish: [now + 150 * M, now + 170 * M], now, par: () => 4 });
-  assert.equal(steps.length, 13); steps.slice(1).forEach((s, i) => assert.equal(s.from, steps[i].to)); assert.equal(Math.round((steps[1].play - steps[1].from) / M), 5); assert.ok(Math.abs(steps.at(-1).to - (now + 160 * M)) < 2 * M, String((steps.at(-1).to - now) / M));
+  // Alone, the phone keeps time: what each hole took, when the rest come up, and a finish that matches the last one.
+  const now = 1e12, M = 60000, seq = [...Array(18)].map((_, i) => i + 1), solo = { ...R.newRound(map, {}), began: now - 60 * M, hole: 4, marks: { 1: now - 60 * M, 2: now - 45 * M, 3: now - 25 * M, 4: now - 6 * M } }, T = timing({ map, r: solo, me: null, view: null, seq, now });
+  assert.deepEqual([T.took.get(1), T.took.get(2), T.took.get(3), T.here, T.played], [15, 20, 19, 6, 60]); assert.equal([...T.rest.keys()].length, 14); assert.ok(T.behind > 5); assert.ok(T.finish > T.rest.get(18).at && T.finish - now > 180 * M); assert.equal(T.wait, null); assert.deepEqual(T.clear, []);
+  // Joined to a course, the waits and the open holes come from there.
+  const view = { holes: seq.map(h => ({ hole: h, busy: h === 7 ? 2 : 0, wait: 0, target: 14 })), rest: [{ hole: 5, at: now + 8 * M, wait: 0 }, { hole: 6, at: now + 22 * M, wait: 0 }, { hole: 7, at: now + 36 * M, wait: 8 }] }, me = { order: seq, hole: 4, here: 6, elapsed: 60, behind: 1, finish: [now + 190 * M, now + 210 * M], took: [{ hole: 1, min: 15 }] }, L = timing({ map, r: null, me, view, seq, now });
+  assert.deepEqual([L.wait.hole, L.wait.wait, L.clear, L.want(4), L.finish], [7, 8, [5, 6], 14, now + 200 * M]);
+});
+
+test('a hole can take as many strokes as it took', async () => {
+  const r = R.newRound(map, {}); r.scores = { 1: { strokes: [23] } }; assert.equal(R.totals(map, r).strokes, 23); assert.equal(R.nameOf(23, 4), '19 over');
+  const src = (await import('node:fs')).readFileSync(new URL('../public/card.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(src, /Math\.min\((9|15),/);
 });

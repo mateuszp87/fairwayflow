@@ -89,13 +89,15 @@ export function HolePicker({ from = 1, onPick, done = true, current, size = 18 }
     ${done && html`<button class="a-wide" onClick=${() => onPick(19)}>Finished the round</button>`}</div>`;
 }
 
-// The phone's back button closes what is open on top before it leaves the page.
+// The phone's back button closes what is open on top before it leaves the page. Things can be open over other things, so only the top one closes.
+const layers = []; let ours = 0, listening = false;
+const popped = () => { if (ours) { ours--; return; } layers.pop()?.(); };
 export function useBack(on, close) {
   const shut = useRef(close); shut.current = close;
   useEffect(() => {
-    if (!on || globalThis.FF_PREVIEW) return; history.pushState({ ...history.state, over: true }, ''); let gone = false;
-    const back = () => { gone = true; shut.current(); }; addEventListener('popstate', back);
-    return () => { removeEventListener('popstate', back); if (!gone && history.state?.over) history.back(); };
+    if (!on || globalThis.FF_PREVIEW) return; if (!listening) { addEventListener('popstate', popped); listening = true; }
+    const me = () => shut.current(); layers.push(me); history.pushState({ ...history.state, over: true }, '');
+    return () => { const i = layers.indexOf(me); if (i < 0) return; layers.splice(i, 1); if (history.state?.over) { ours++; history.back(); } };
   }, [on]);
 }
 
