@@ -24,7 +24,7 @@ export function lieAt(near, p, hole) {
   const at = locate(hole.path, p), L = lengthOf(hole.path); if (!near.fairway.length && Math.abs(at.side) < 16 && at.frac * L > 60) return 'fairway';
   return Math.abs(at.side) > 48 ? 'trees' : 'rough';
 }
-const around = (map, hole) => { const out = { green: hole.green ? [hole.green] : [], sand: [], water: [], fairway: [], tee: [], wood: [] }; for (const a of map.areas) if (out[a.k] && a.k !== 'green' && a.p.some(p => Math.abs(locate(hole.path, p).side) < 110)) out[a.k].push(a.p); return out; };
+export const around = (map, hole) => { const out = { green: hole.green ? [hole.green] : [], sand: [], water: [], fairway: [], tee: [], wood: [] }; for (const a of map.areas) if (out[a.k] && a.k !== 'green' && a.p.some(p => Math.abs(locate(hole.path, p).side) < 110)) out[a.k].push(a.p); return out; };
 
 // clubs: [{ name, yards }] they carry, with real distances where known. `plays(a, b)` turns ground distance into played metres, when hills and wind are known.
 export function advise({ map, hole, from, clubs, shots = [], plays = null }) {

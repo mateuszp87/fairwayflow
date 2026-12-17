@@ -39,10 +39,10 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
   const my = 111_320, mx = my * Math.cos((lat0 * Math.PI) / 180), xy = ([lat, lon]) => [Math.round(((lon - lon0) * mx + pad) * 10) / 10, Math.round(((lat0 - lat) * my + pad) * 10) / 10];
   const w = Math.round(Math.max(...pts.map(p => xy(p)[0])) + pad), h = Math.round(Math.max(...pts.map(p => xy(p)[1])) + pad), on = ([x, y]) => x > -40 && y > -40 && x < w + 40 && y < h + 40;
   const areas = [], trees = [], paths = [];
-  const add = (k, p) => { const q = simplify(p.map(xy), k === 'green' ? 0.4 : 1); if (q.length > 2 && q.some(on)) areas.push({ k, p: q }); };
+  const add = (k, p, tee) => { const q = simplify(p.map(xy), k === 'green' ? 0.4 : 1); if (q.length > 2 && q.some(on)) areas.push({ k, p: q, ...(tee ? { tee } : {}) }); };
   for (const way of ways.values()) { const t = way.tags || {}, p = line(way), k = KIND(t); if (p.length < 2) continue;
     if (t.golf === 'cartpath' || (t.highway && /path|service|track|footway/.test(t.highway)) || t.golf === 'path') { const q = simplify(p.map(xy), 1); if (q.some(on)) paths.push(q); }
-    else if (k && p.length > 3 && (way.nodes[0] === way.nodes.at(-1))) add(k, p); }
+    else if (k && p.length > 3 && (way.nodes[0] === way.nodes.at(-1))) add(k, p, k === 'tee' ? t.tee || t.colour || t.name : undefined); }
   // Lakes and woods with holes in them are relations. Their outer lines, joined end to end, are enough for us.
   for (const r of elements) if (r.type === 'relation' && KIND(r.tags || {})) { const left = r.members.filter(m => m.type === 'way' && m.role !== 'inner').map(m => ways.get(m.ref)?.nodes).filter(n => n?.length > 1).map(n => n.slice());
     while (left.length) { let ring = left.shift(); for (let found = true; found && ring[0] !== ring.at(-1);) { found = false; for (let i = 0; i < left.length; i++) { const n = left[i]; if (n[0] === ring.at(-1)) ring = ring.concat(n.slice(1)); else if (n.at(-1) === ring.at(-1)) ring = ring.concat(n.slice(0, -1).reverse()); else continue; left.splice(i, 1); found = true; break; } } const p = ring.map(n => nodes.get(n)).filter(Boolean); if (p.length > 3) add(KIND(r.tags), p); } }
