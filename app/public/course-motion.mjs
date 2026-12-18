@@ -1,0 +1,12 @@
+// Small, bounded photo movement driven by scroll; no autoplay or continuous frame loop.
+export const photoOffset=(top,height,viewport)=>Math.max(-22,Math.min(22,(viewport/2-(top+height/2))*.065));
+export function startCourseMotion({doc=document,win=window}={}){
+ const preference=win.matchMedia('(prefers-reduced-motion: reduce)'),images=[...doc.querySelectorAll('[data-course-page] .side img,.end .ground img')],copies=[...doc.querySelectorAll('.course-atmosphere .say')],atmosphere=doc.querySelector('.course-atmosphere');
+ let frame=null,observer=null,stopped=false;
+ const clear=()=>{images.forEach(el=>{el.classList.remove('course-photo-motion');el.style.removeProperty('--course-photo-y');});copies.forEach(el=>{el.classList.remove('course-copy-enter');el.removeAttribute('data-visible');});atmosphere?.classList.remove('course-scroll-texture');atmosphere?.style.removeProperty('--course-contour-y');};
+ const draw=()=>{frame=null;if(stopped||preference.matches)return;const viewport=win.innerHeight,measure=images.map(el=>({el,rect:el.closest('section').getBoundingClientRect()})),position=atmosphere?.getBoundingClientRect();for(const {el,rect} of measure)el.style.setProperty('--course-photo-y',photoOffset(rect.top,rect.height,viewport)+'px');if(position)atmosphere.style.setProperty('--course-contour-y',photoOffset(position.top,position.height,viewport)*2+'px');};
+ const schedule=()=>{if(!stopped&&!preference.matches&&frame===null)frame=win.requestAnimationFrame(draw);};
+ const configure=()=>{observer?.disconnect();if(frame!==null){win.cancelAnimationFrame(frame);frame=null;}clear();if(preference.matches)return;images.forEach(el=>el.classList.add('course-photo-motion'));atmosphere?.classList.add('course-scroll-texture');if(win.IntersectionObserver){observer=new win.IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){e.target.setAttribute('data-visible','true');observer.unobserve(e.target);}},{threshold:.12});for(const el of copies){el.classList.add('course-copy-enter');observer.observe(el);}}schedule();};
+ win.addEventListener('scroll',schedule,{passive:true});win.addEventListener('resize',schedule,{passive:true});preference.addEventListener?.('change',configure);configure();
+ const stop=()=>{stopped=true;observer?.disconnect();if(frame!==null)win.cancelAnimationFrame(frame);win.removeEventListener('scroll',schedule);win.removeEventListener('resize',schedule);preference.removeEventListener?.('change',configure);clear();};win.addEventListener('pagehide',stop,{once:true});return stop;
+}
