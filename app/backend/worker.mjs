@@ -17,7 +17,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.env = env; this.anywhere = findAnywhere(() => file(env, 'courses-us.json')); }
   // The front desk makes the key that signs logins, once, and every other room asks for it.
   async secret() { let s = await this.ctx.storage.get('secret'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); await this.ctx.storage.put('secret', s); } return s; }
-  make(secret) { const { env } = this; return createBackend({ store: roomStore(this.ctx.storage), inside, staffCode: (env.STAFF_CODE || '').length >= 8 ? env.STAFF_CODE : null, staffCodes: env.STAFF_CODES || '', secret, notify: lead => mail(env, lead), findMap: (id, hint) => (inside.includes(id) ? file(env, `maps/${id}.json`) : this.anywhere(id, hint)) }); }
+  make(secret) { const { env } = this; return createBackend({ store: roomStore(this.ctx.storage), inside, staffCode: (env.STAFF_CODE || '').length >= 8 ? env.STAFF_CODE : null, staffCodes: env.STAFF_CODES || '', secret, notify: lead => { const delivery = mail(env, lead); this.ctx.waitUntil(delivery); return delivery; }, contactOrigins: ['https://playfairwayflow.com', 'https://www.playfairwayflow.com'], findMap: (id, hint) => (inside.includes(id) ? file(env, `maps/${id}.json`) : this.anywhere(id, hint)) }); }
   // The day after a round, wake up once to clear names and positions.
   async alarm() { if (await (this.back || this.make('nobody signs in here')).tidy()) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600e3); }
   async fetch(req) {

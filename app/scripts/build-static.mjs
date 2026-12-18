@@ -3,7 +3,7 @@
 //   BASE=/monad-good/ node app/scripts/build-static.mjs     for a site in a folder
 // SITE_URL=https://your-domain.com adds the real address to each page, plus a list of pages for search engines.
 // LIVE=1 builds the copy that Cloudflare serves next to the live backend (see wrangler.jsonc). Log in, joining and forms then work.
-// CONTACT_EMAIL=you@example.com turns the request forms on. They open an email to that address.
+// CONTACT_EMAIL shows a direct email address. CONTACT_ENDPOINT=https://your-worker/api/contact connects request forms.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -15,7 +15,9 @@ const base = `/${(process.env.BASE || '/').replace(/^\/|\/$/g, '')}/`.replace('/
 const site = (process.env.SITE_URL || '').replace(/\/+$/, '').replace(/^http:/, 'https:');
 if (contact && !/^[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+$/.test(contact)) { console.error('CONTACT_EMAIL does not look like an email address.'); process.exit(1); }
 const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true }); fs.writeFileSync(path.join(out, file), text); };
-const live = process.env.LIVE === '1', flags = `<script>globalThis.FF_STATIC=${JSON.stringify({ base, contact, ...(live ? { live } : {}) })}</script>`;
+const contactEndpoint = process.env.CONTACT_ENDPOINT || '';
+if(contactEndpoint && !/^https:\/\/[^\s"'<>]+\/api\/contact$/.test(contactEndpoint)){ console.error('CONTACT_ENDPOINT must be an HTTPS /api/contact URL.');process.exit(1);}
+const live = process.env.LIVE === '1', flags = `<script>globalThis.FF_STATIC=${JSON.stringify({ base, contact, contactEndpoint, ...(live ? { live } : {}) })}</script>`;
 // Page addresses end in a slash here, because each page is a folder with an index file.
 const pagePaths = new Set([...Object.keys(PAGES), '/play', '/manage']);
 const address = link => { const [, p, rest] = link.match(/^([^?#]*)(.*)$/); return base + p.slice(1) + (pagePaths.has(p) && p !== '/' ? '/' : '') + rest; };
@@ -26,9 +28,9 @@ const fix = html => html.replace(/(href|src|data-qr)="(\/[^"]*)"/g, (_, a, link)
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|\/_[a-z]\./.test(f) });
 fs.cpSync(path.join(app, 'shared'), path.join(out, 'shared'), { recursive: true });
-for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), tagged(fix(compose(p, { contact: !!contact || live, mail: contact })), p));
+for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), tagged(fix(compose(p, { contact: !!contactEndpoint || live, mail: contact })), p));
 for (const p of ['play', 'manage']) put(`${p}/index.html`, fix(fs.readFileSync(path.join(app, 'public', `${p}.html`), 'utf8')).replace('<head>', `<head>\n<base href="${base}">`));
-put('404.html', fix(compose('/', { contact: !!contact || live, mail: contact })).replace(/<main id="main">[\s\S]*<\/main>/, `<main id="main"><section class="end" style="border:0"><div class="wrap"><h1 class="d2">That page is not here</h1><p class="big">It may have moved when we rebuilt the site.</p><p class="acts"><a class="btn" href="${base}">Go to the home page</a></p></div></section></main>`));
+put('404.html', fix(compose('/', { contact: !!contactEndpoint || live, mail: contact })).replace(/<main id="main">[\s\S]*<\/main>/, `<main id="main"><section class="end" style="border:0"><div class="wrap"><h1 class="d2">That page is not here</h1><p class="big">It may have moved when we rebuilt the site.</p><p class="acts"><a class="btn" href="${base}">Go to the home page</a></p></div></section></main>`));
 
 
 // In a folder, the engine sits next to the page scripts instead of above them, and file addresses need the folder name.
@@ -56,4 +58,4 @@ if (site) {
   put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(PAGES).map(p => `<url><loc>${at(p)}</loc></url>`).join('\n')}\n</urlset>\n`);
   put('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
 }
-console.log(`Site is in ${path.relative(process.cwd(), out) || out}, for ${base}. Request forms are ${contact ? `on, to ${contact}` : 'off. Set CONTACT_EMAIL to turn them on'}.`);
+console.log(`Site is in ${path.relative(process.cwd(), out) || out}, for ${base}. Request forms are ${contactEndpoint || live ? 'connected to the configured API' : 'off until CONTACT_ENDPOINT is configured'}.`);

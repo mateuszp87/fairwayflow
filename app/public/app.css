@@ -87,7 +87,7 @@ body{margin:0;background:var(--paper)}
 .stack{display:grid;gap:8px}.app .stack button{min-height:52px;border-radius:16px}.stack .ic{margin-right:9px;vertical-align:-3px;font-size:19px}
 .g-course{height:330px;border-radius:20px;overflow:hidden;isolation:isolate}
 .a-ahead{border:1px solid var(--line);border-radius:18px;overflow:hidden}.a-ahead li+li{border-top:1px solid var(--line)}.app .a-ahead button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border-radius:0;min-height:58px;padding:8px 16px}.a-ahead b{font:700 25px var(--head);min-width:27px}.a-ahead span{flex:1;color:var(--soft);font-size:16.5px}.a-ahead em{font-style:normal;font-size:16.5px;color:var(--soft)}.a-ahead em.wait{background:#fde9da;color:var(--wait-ink);font-weight:600;border-radius:99px;padding:4px 12px}
-.perkbar{background:var(--mist);border-radius:18px;padding:14px 16px;line-height:1.35}.perkbar b,.perkbar span{display:block}.perkbar span{color:var(--soft);font-size:16.5px}
+
 .times-l{display:grid;gap:5px}.times-l li{display:grid;grid-template-columns:30px 1fr 66px;align-items:center;gap:10px;font-size:16.5px}.times-l i{height:20px;background:#bcd3c0;border-radius:6px}.times-l i.long{background:var(--wait)}.times-l span{text-align:right;color:var(--soft)}
 .a-soon{display:flex;gap:14px;background:var(--wash);border-radius:18px;padding:16px;line-height:1.4;color:var(--soft)}.a-soon b{display:block;color:var(--ink)}.a-soon .ic{font-size:23px;color:var(--green);margin-top:2px}
 .a-more{border-top:1px solid var(--line)}.a-more li{border-bottom:1px solid var(--line)}.app .a-more button{width:100%;display:flex;align-items:center;gap:15px;padding:12px 2px;min-height:66px;text-align:left;font-size:16.5px;border-radius:0;line-height:1.3;color:var(--soft)}.a-more button>span:not(.ic){flex:1}.a-more b{display:block;font-size:17.5px;color:var(--ink)}.a-more .ic{color:var(--green);font-size:21px}.a-more .ic:last-child{color:var(--field);font-size:18px}.a-more em{font-style:normal;font-weight:600;color:var(--green)}
@@ -112,8 +112,8 @@ body{margin:0;background:var(--paper)}
 .finish p{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}.finish span{color:var(--soft);font-size:15.5px}
 .app .finish b{font-size:28px;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1.15}
 .app .by{padding:2px 0;min-height:40px;font-size:15px;font-weight:550;color:var(--green);text-align:left}.app .by:hover{text-decoration:underline;text-underline-offset:3px}.app .by.close{color:var(--wait-ink)}.app .by.unlikely{color:var(--bad-ink)}
-.ask,.perk{background:var(--mist);border-radius:14px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15.5px;line-height:1.4}.ask b,.perk b{display:block;font-size:16.5px}
-.app .ask button{background:#fff;font-weight:600;flex:none;box-shadow:inset 0 0 0 1px var(--edge)}.perk{display:block;width:100%}.perk strong{font-size:22px;letter-spacing:.04em}
+.ask{background:var(--mist);border-radius:14px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15.5px;line-height:1.4}.ask b{display:block;font-size:16.5px}
+.app .ask button{background:#fff;font-weight:600;flex:none;box-shadow:inset 0 0 0 1px var(--edge)}
 .switch{display:flex;gap:14px;align-items:flex-start;border-top:1px solid var(--line);padding-top:16px;font-size:15px;line-height:1.4;color:var(--soft);font-weight:450}
 .golfer .switch{font-size:16.5px}
 .switch b{display:block;font-size:17px;color:var(--ink)}
@@ -485,3 +485,7 @@ tr.a-past{color:var(--soft)}
 
 /* Tap targets (design audit, December 2026) */
 .app .st-get,.st-get{min-height:44px}
+
+/* Shared map cards use the course brand rather than white floating panels. */
+:root{--group-card-surface:var(--green-dark);--group-card-text:var(--paper);--group-card-detail:var(--line)}
+.manage .grp{background:var(--mist);border:1px solid var(--edge);border-radius:18px;padding:18px}.manage .grp .quiet{background:var(--paper)}

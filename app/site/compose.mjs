@@ -44,7 +44,9 @@ const newsCard = n => `<li><a class="item" href="/whats-new#${n.id}"><time datet
 
 export function compose(route, { contact = true, mail = '' } = {}) {
   const [file, title, about] = PAGES[route];
-  return read('layout.html').replace('{{main}}', () => read(`pages/${file}.html`)).replace(/{{tour:(\w+)}}/, (_, name) => tour(name)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
+  const availability = ['/','/courses','/golfers','/product','/get-app','/demo'].includes(route) ? `<section class="availability" aria-label="Product availability"><div class="wrap"><h2 class="t2">What you can use today</h2><div class="availability-grid"><article><span class="status-chip">Available in this browser</span><h3>Your own round</h3><p>Course search, supported maps and yardages, local scoring and round tools. Availability depends on course data.</p></article><article><span class="status-chip">Interactive demo</span><h3>Both sides of the course</h3><p>Traffic, staff actions and example forecasts use a simulated day. No real course is being monitored in these demonstrations.</p></article><article><span class="status-chip">Partner pilot</span><h3>Connected course operations</h3><p>Shared group progress and staff communication require an enrolled course and a configured live backend. Field accuracy is not yet validated; native background tracking is still in development.</p></article></div></div></section>` : '';
+  const page = read(`pages/${file}.html`).replace('</section>', '</section>'+availability);
+  return read('layout.html').replace('{{main}}', () => page).replace(/{{tour:(\w+)}}/, (_, name) => tour(name)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
     .replace(/{{mail}}([\s\S]*?){{\/mail}}/g, (_, text) => (mail ? text.replaceAll('{{address}}', mail) : ''))
     .replace(/{{contact}}([\s\S]*?)(?:{{else}}([\s\S]*?))?{{\/contact}}/g, (_, yes, no = '') => (contact ? yes : no))
     .replace(/{{pic:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => pic(id, x, y))

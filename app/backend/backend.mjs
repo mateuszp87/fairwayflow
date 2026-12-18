@@ -29,7 +29,7 @@ const goodZone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); 
 
 // `store` keeps things: get(key), put(key, value), list(prefix), append(key, value), all(key) for what was appended. All may be async.
 // `inside` lists the courses that come with the app, and `findMap(id, hint)` fetches any other one.
-export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], log = console.log }) {
+export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], log = console.log }) {
   // One code opens everything. `staffCodes` can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
   const logins = [...(staffCode ? [{ code: staffCode, course: null, role: null }] : []), ...staffCodes.split(',').map(x => x.trim().split(':')).filter(x => x.length === 3 && x[2].length >= 4).map(([course, role, code]) => ({ course: course === '*' ? null : course, role, code }))];
   const boot = Date.now(), clubs = new Map();
@@ -51,7 +51,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   // ---------- One course and its day ----------
   class Club {
     constructor(id, map, kept) {
-      this.id = id; this.map = map; this.live = new Set(); this.course = E.makeCourse(map, { tz: goodZone(kept?.tz || map.tz) || 'America/Los_Angeles' }); this.settings = { ...E.newSettings(), ...kept?.settings }; this.day = kept?.day ? { orders: [], holds: [], ...kept.day } : null;
+      this.id = id; this.map = map; this.live = new Set(); this.course = E.makeCourse(map, { tz: goodZone(kept?.tz || map.tz) || 'America/Los_Angeles' }); this.settings = { ...E.newSettings(), ...kept?.settings }; delete this.settings.perk; this.day = kept?.day ? { orders: [], holds: [], ...kept.day } : null;
       if (demo) { const date = localDate(Date.now(), this.course.tz), made = demoDay(this.course, atLocal(date, 450, this.course.tz), date, 'DEMO'); this.day = made.day; this.sim = made.sim; this.settings = demoSettings(); this.began = made.sim.now; }
     }
     // In the demo the clock runs fast, starting mid-morning.
@@ -209,9 +209,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async food(c, b) { E.setFood(c.settings, b.on, b.menu); return {}; },
     async phones(c, b) { E.setPhones(c.settings, b.shop, b.kitchen); return {}; },
     async anywhere(c, b) { c.settings.anywhere = !!b.on; return {}; },
-    async perk(c, b) { E.setPerk(c.course, c.settings, b.on, b.text, b.minutes ?? null); return {}; },
     async rules(c, b) { E.setRules(c.settings, b.flagAfter, b.closes ?? null); return {}; },
-    async redeem(c, b) { E.usePerk(c.today(), b.group); return {}; },
     async orderstate(c, b) { E.orderState(c.today(), b.id, b.state); return {}; },
     async history(c) { // the last two weeks
       const days = []; for (const k of (await store.list(`${c.id}-2`)).sort().slice(-14)) try { const day = { orders: [], holds: [], ...(await store.get(k)) }, end = Math.max(...day.groups.flatMap(g => [g.tee, g.finished || 0, ...g.checks.map(x => x.at)])); days.push(E.summary(c.course, day, end + 60 * E.MIN)); } catch (e) { log(e); }
@@ -222,13 +220,14 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
 
   async function route(req, ip, out) {
     const url = new URL(req.url), p = url.pathname, from = req.headers.get('origin');
-    if (!p.startsWith('/api/staff/') && origins.includes(from)) {
+    const contactOrigin = p === '/api/contact' && contactOrigins.includes(from);
+    if ((!p.startsWith('/api/staff/') && origins.includes(from)) || contactOrigin) {
       Object.assign(out.headers, { 'Access-Control-Allow-Origin': from, Vary: 'Origin' });
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...out.headers, 'Access-Control-Allow-Headers': 'authorization, content-type, x-fairway-app', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Max-Age': '86400' } });
     }
     const json = (status, value) => { const h = new Headers({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...out.headers }); for (const c of out.cookies) h.append('Set-Cookie', c); return new Response(JSON.stringify(value), { status, headers: h }); };
     // Another website must not be able to press buttons for somebody who is logged in here.
-    if (req.method === 'POST' && from && !origins.includes(from) && new URL(from).host !== (req.headers.get('x-forwarded-host') || url.host)) stop(403, 'That came from another website.');
+    if (req.method === 'POST' && from && !contactOrigin && !origins.includes(from) && new URL(from).host !== (req.headers.get('x-forwarded-host') || url.host)) stop(403, 'That came from another website.');
 
     if (p === '/api/live') {
       const c = await club(url.searchParams.get('c')); if (!c) stop(404, 'We do not have that course yet.');
@@ -256,8 +255,12 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       limit(ip, 'contact', 5, 10 * 60_000);
       const b = await body(req), cut = (v, n) => String(v || '').trim().slice(0, n), map = b.kind === 'map', lead = { at: new Date().toISOString(), kind: map || b.kind === 'app' || b.kind === 'golfer' ? b.kind : 'course', email: cut(b.email, 120), name: cut(b.name, 80), course: cut(b.course, 120), note: cut(b.note, 1000) };
       if (map ? !lead.course || !lead.note : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) stop(400, map ? 'Say what is wrong.' : 'Check the email address.');
-      if (!b.website && !demo) { await store.append('contacts', lead); Promise.resolve(notify?.(lead)).catch(log); } // the website field is hidden, so only bots fill it in
-      return json(200, {});
+      if (b.website) return json(200, { saved: true, receipt: 'received' }); // honeypot: no lead is stored
+      if (demo) return json(503, { error: 'Contact capture is disabled on the demo server.' });
+      const receipt = crypto.randomUUID();
+      await store.append('contacts', { ...lead, receipt });
+      Promise.resolve().then(() => notify?.(lead)).catch(log);
+      return json(200, { saved: true, receipt });
     }
     // What people sent through the site and the app. Only for whoever holds the code that opens everything.
     if (p === '/api/staff/inbox') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('contacts')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 200) }); }

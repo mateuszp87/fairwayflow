@@ -2,7 +2,8 @@
 # The tests run first. If one fails, nothing is published and the live site stays as it was.
 # The address is set under Settings, Pages, Custom domain. The domain itself is on Cloudflare and points at GitHub.
 # If Pages is ever switched off, this builds the site and stops there.
-# The request forms write to hello@playfairwayflow.com, which Cloudflare forwards. To use another address, add a repository variable called CONTACT_EMAIL. It will be public.
+# CONTACT_EMAIL is a visible fallback address. CONTACT_ENDPOINT must point to the deployed HTTPS contact API.
+# Forms are hidden until that endpoint is configured; the build never pretends mailto saved a lead.
 name: Site
 on:
   push:
@@ -41,6 +42,7 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.address }}
           BASE: ${{ steps.pages.outputs.base || '/' }}
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL || 'hello@playfairwayflow.com' }}
+          CONTACT_ENDPOINT: ${{ vars.CONTACT_ENDPOINT || 'https://monad-good.palusinskimateusz1.workers.dev/api/contact' }}
       - if: steps.pages.outputs.on == 'yes'
         uses: actions/upload-pages-artifact@v4
         with: { path: app/out }

@@ -1,3 +1,5 @@
+import { startCourseMotion } from './course-motion.mjs';
+import { bindInquiryForm } from './contact.mjs';
 // Menus, forms and the live screens on the public site.
 import { html, render } from './vendor/preact.js';
 import { Golfer } from './golfer.mjs';
@@ -128,20 +130,8 @@ filters.forEach(b => b.addEventListener('click', () => { filters.forEach(x => x.
 // ---------- Forms ----------
 // One form for both kinds of people. Picking who you are changes what it asks.
 $$('.whois button').forEach((b, _, all) => b.addEventListener('click', () => { const form = b.closest('form'); form.dataset.contact = b.dataset.kind; for (const x of all) x.setAttribute('aria-pressed', String(x === b)); for (const el of form.querySelectorAll('[data-for]')) { el.hidden = el.dataset.for !== b.dataset.kind; const input = el.querySelector('input'); if (input) input.disabled = input.required = false, input.required = !el.hidden, input.disabled = el.hidden; } }));
-const SUBJECT = { course: 'A course is interested', golfer: 'A note from a golfer', app: 'Tell me when the app is out' }, LABEL = { name: 'Name', email: 'Email', course: 'Course', note: 'Message' };
-$$('form[data-contact]').forEach(form => form.addEventListener('submit', async e => {
-  e.preventDefault();
-  // The copy with no server opens the request as an email. With the server it is sent, kept and emailed to us.
-  const mail = globalThis.FF_STATIC?.contact;
-  if (mail && !globalThis.FF_STATIC?.live) { const { website, ...f } = Object.fromEntries(new FormData(form)); location.href = `mailto:${mail}?subject=${encodeURIComponent(SUBJECT[form.dataset.contact] || 'Fairway Flow')}&body=${encodeURIComponent(Object.entries(f).filter(x => x[1]).map(([k, v]) => `${LABEL[k] || k}: ${v}`).join('\n'))}`; const said = form.querySelector('[role=status]'); if (said) said.textContent = `Your email app should open with this ready to send. If it does not, write to ${mail}.`; return; }
-  const note = form.querySelector('[role=status]'), button = form.querySelector('button'), say = (text, bad) => { note.textContent = text; note.className = bad ? 'bad' : ''; };
-  button.disabled = true;
-  try {
-    const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: form.dataset.contact, ...Object.fromEntries(new FormData(form)) }) }), out = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(out.error || 'That did not send. Try again in a minute.');
-    form.reset(); say(form.dataset.contact === 'app' ? 'Got it. We will email you when it is out.' : 'Got it. We will be in touch.');
-  } catch (err) { say(err instanceof TypeError ? 'No connection. Try again in a moment.' : err.message, true); } finally { button.disabled = false; }
-}));
+const contactEndpoint = globalThis.FF_STATIC?.contactEndpoint || (globalThis.FF_STATIC?.live || !globalThis.FF_STATIC ? '/api/contact' : '');
+$$('form[data-contact]').forEach(form => bindInquiryForm(form, { endpoint: contactEndpoint }));
 
 // ---------- Get the app ----------
 const qr = document.querySelector('[data-qr]');
@@ -149,3 +139,6 @@ if (qr) import('./vendor/qr.js').then(({ default: make }) => { const q = make(0,
 const install = document.querySelector('[data-install]');
 if (install) { let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; install.hidden = false; }); install.addEventListener('click', () => ask?.prompt()); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(globalThis.FF_STATIC ? `${globalThis.FF_STATIC.base}sw.js` : '/sw.js').catch(() => {});
+
+// Motion belongs to the course introduction only; embedded apps keep their geometry.
+if(document.querySelector('[data-course-page]'))startCourseMotion();

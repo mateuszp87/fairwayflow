@@ -129,3 +129,16 @@ Course maps are from OpenStreetMap contributors (ODbL). The photo under the map 
 The course search uses `public/courses-us.json`, a list of 13,445 named US courses from OpenStreetMap made on December 16, 2026 (8,443 have nine or more holes drawn). `scripts/get-courses.mjs` makes it again. Anything not in the list goes to an online search. When a course has no holes drawn, `public/draw.mjs` lets a golfer mark them on the photo. That map stays on their phone.
 
 Pine Ridge's photos are saved in `public/photos/air` so the demo opens at once. They are from the Oregon Statewide Imagery Program, 2022, one-foot detail. `scripts/get-aerials.mjs` downloads them again, and `scripts/get-photos.mjs` makes the small pictures in the course list (both need ImageMagick). Hanken Grotesk and Archivo are under the SIL Open Font License. Icons are from Lucide (ISC). Preact, htm and qrcode-generator are in `public/vendor`.
+
+## Public-site inquiry capture
+
+CONTACT_EMAIL is a visible fallback email, not a form-delivery mechanism. A static build only displays request forms when CONTACT_ENDPOINT is set to a deployed HTTPS URL ending in /api/contact. The Cloudflare live build uses its own /api/contact automatically.
+
+1. Deploy the existing Worker with Durable Object storage and an owner STAFF_CODE. Its public contact endpoint stores inquiries and returns a receipt. Only the owner can read the inbox.
+2. For email notifications, configure MAIL_TO with verified Email Routing recipients and optionally MAIL_FROM. Worker delivery is kept alive with waitUntil; stored inquiries remain the source of truth if email fails.
+3. If retaining GitHub Pages, set repository Actions variable CONTACT_ENDPOINT to the Worker's HTTPS /api/contact URL. Do not place keys or staff codes in this public variable. Allowed cross-origin contact submissions are limited to playfairwayflow.com and www.playfairwayflow.com; they grant no staff API access.
+4. Rebuild Pages, submit a consenting test inquiry, and verify its receipt in the owner inbox and configured mailbox. No production inquiry was sent during this change.
+
+If no backend address is configured, the site shows the fallback email and demo links instead of an apparently working form. The current editing connection cannot read or change repository Actions variables (GitHub returns 403), so activation requires the repository owner or deployment operator.
+
+The public Pages workflow now defaults CONTACT_ENDPOINT to `https://monad-good.palusinskimateusz1.workers.dev/api/contact`, supplied by the owner. A repository variable can override it. This is a public API address, not a secret. Email delivery still uses the Worker’s configured MAIL_TO recipients.
