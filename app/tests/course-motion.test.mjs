@@ -26,3 +26,17 @@ test('courses offer a demo request before the walkthrough and again at the end',
  assert.ok(requests[0].index<html.indexOf('id="shop"'));
  assert.ok(requests[1].index>html.indexOf('id="shop"'));
 });
+
+test('scroll stages clamp both ends and progress through every demo state',async()=>{
+ const {scrollProgress,storyStep}=await import('../public/course-motion.mjs');
+ assert.equal(scrollProgress(100,2600,800),0);
+ assert.equal(scrollProgress(-900,2600,800),.5);
+ assert.equal(scrollProgress(-9000,2600,800),1);
+ assert.deepEqual([0,.2,.4,.55,.7,1].map(p=>storyStep(p,6)),[0,1,2,3,4,5]);
+});
+test('automatic tee sheet preview distinguishes bookings from observed play',()=>{
+ const html=compose('/courses',{contact:true});
+ assert.match(html,/Live provider connections are not available yet/);
+ assert.match(html,/Booked/);assert.match(html,/Cancelled/);assert.match(html,/Open/);assert.match(html,/Updated/);
+ assert.match(html,/who is actually playing/);
+});
