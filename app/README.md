@@ -140,3 +140,5 @@ CONTACT_EMAIL is a visible fallback email, not a form-delivery mechanism. A stat
 4. Rebuild Pages, submit a consenting test inquiry, and verify its receipt in the owner inbox and configured mailbox. No production inquiry was sent during this change.
 
 If no backend address is configured, the site shows the fallback email and demo links instead of an apparently working form. The current editing connection cannot read or change repository Actions variables (GitHub returns 403), so activation requires the repository owner or deployment operator.
+
+The public Pages workflow now defaults CONTACT_ENDPOINT to `https://monad-good.palusinskimateusz1.workers.dev/api/contact`, supplied by the owner. A repository variable can override it. This is a public API address, not a secret. Email delivery still uses the Worker’s configured MAIL_TO recipients.

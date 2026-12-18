@@ -42,7 +42,7 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.address }}
           BASE: ${{ steps.pages.outputs.base || '/' }}
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL || 'hello@playfairwayflow.com' }}
-          CONTACT_ENDPOINT: ${{ vars.CONTACT_ENDPOINT }}
+          CONTACT_ENDPOINT: ${{ vars.CONTACT_ENDPOINT || 'https://monad-good.palusinskimateusz1.workers.dev/api/contact' }}
       - if: steps.pages.outputs.on == 'yes'
         uses: actions/upload-pages-artifact@v4
         with: { path: app/out }
