@@ -485,3 +485,7 @@ tr.a-past{color:var(--soft)}
 
 /* Tap targets (design audit, December 2026) */
 .app .st-get,.st-get{min-height:44px}
+
+/* Shared map cards use the course brand rather than white floating panels. */
+:root{--group-card-surface:var(--green-dark);--group-card-text:var(--paper);--group-card-detail:var(--line)}
+.manage .grp{background:var(--mist);border:1px solid var(--edge);border-radius:18px;padding:18px}.manage .grp .quiet{background:var(--paper)}

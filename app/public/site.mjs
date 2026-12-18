@@ -1,3 +1,4 @@
+import { startCourseMotion } from './course-motion.mjs';
 import { bindInquiryForm } from './contact.mjs';
 // Menus, forms and the live screens on the public site.
 import { html, render } from './vendor/preact.js';
@@ -138,3 +139,6 @@ if (qr) import('./vendor/qr.js').then(({ default: make }) => { const q = make(0,
 const install = document.querySelector('[data-install]');
 if (install) { let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; install.hidden = false; }); install.addEventListener('click', () => ask?.prompt()); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(globalThis.FF_STATIC ? `${globalThis.FF_STATIC.base}sw.js` : '/sw.js').catch(() => {});
+
+// Motion belongs to the course introduction only; embedded apps keep their geometry.
+if(document.querySelector('[data-course-page]'))startCourseMotion();
