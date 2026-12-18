@@ -489,3 +489,4 @@ tr.a-past{color:var(--soft)}
 /* Shared map cards use the course brand rather than white floating panels. */
 :root{--group-card-surface:var(--green-dark);--group-card-text:var(--paper);--group-card-detail:var(--line)}
 .manage .grp{background:var(--mist);border:1px solid var(--edge);border-radius:18px;padding:18px}.manage .grp .quiet{background:var(--paper)}
+.booking-sheet{display:grid;gap:16px}.booking-sheet table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}.booking-sheet th,.booking-sheet td{padding:12px 8px;border-bottom:1px solid var(--line)}.booking-sheet th{color:var(--soft);font-weight:500}.booking-state{display:inline-block;padding:3px 9px;border-radius:20px;background:var(--green-dark);color:var(--paper);font-size:12px}.booking-sheet .notice{padding:14px;border-radius:12px;background:var(--mist);border:1px solid var(--edge)}
