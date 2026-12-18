@@ -4,6 +4,7 @@
 import * as E from '../shared/engine.mjs';
 import { demoDay, demoReact, demoSettings, demoSpots } from '../shared/demo.mjs';
 import { cleanMap } from './clean-map.mjs';
+import { syncConnections, validateSync, mergeSync, projectSync, syncSummary } from './tee-sync.mjs';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', text = new TextEncoder();
 const random = n => crypto.getRandomValues(new Uint8Array(n)), word = n => Array.from(random(n), b => LETTERS[b % LETTERS.length]).join('');
@@ -29,10 +30,13 @@ const goodZone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); 
 
 // `store` keeps things: get(key), put(key, value), list(prefix), append(key, value), all(key) for what was appended. All may be async.
 // `inside` lists the courses that come with the app, and `findMap(id, hint)` fetches any other one.
-export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], log = console.log }) {
+export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], teeSyncConnections = '', log = console.log }) {
   // One code opens everything. `staffCodes` can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
   const logins = [...(staffCode ? [{ code: staffCode, course: null, role: null }] : []), ...staffCodes.split(',').map(x => x.trim().split(':')).filter(x => x.length === 3 && x[2].length >= 4).map(([course, role, code]) => ({ course: course === '*' ? null : course, role, code }))];
-  const boot = Date.now(), clubs = new Map();
+  const boot = Date.now(), clubs = new Map(), syncQueues = new Map();
+  let connections=[], connectionError=null;try{connections=syncConnections(teeSyncConnections);}catch(e){connectionError=e;}
+  const connectionFor=id=>connections.find(x=>x.course===id);
+  const syncSerial=(id,work)=>{const pending=(syncQueues.get(id)||Promise.resolve()).catch(()=>{}).then(work);syncQueues.set(id,pending);pending.finally(()=>{if(syncQueues.get(id)===pending)syncQueues.delete(id);}).catch(()=>{});return pending;};
 
   // ---------- Signed passes. Nothing about who is logged in has to be stored, so a restart signs nobody out. ----------
   let signer; const key = () => (signer ||= Promise.resolve(secret).then(s => crypto.subtle.importKey('raw', text.encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])));
@@ -79,6 +83,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
         v = role === 'staff' ? E.staffView(course, day, now, this.time, this.settings, this.settings.closes === null ? null : atLocal(day.date, this.settings.closes, course.tz)) : role === 'player' && day.groups.some(g => g.id === group) ? E.playerView(course, day, group, now, this.settings, (this.known ||= E.analyse({ ...course, flagAfter: this.settings.flagAfter }, day, now))) : E.publicView(course, day, now);
         v = { ...base, ...v }; this.seen.set(name, v); // everyone looking at the same thing shares the work
       }
+      if (v.role === 'staff' && connectionFor(this.id)) return {...v, teeSync:{configured:true, status:syncSummary(this.syncState?.date===day.date?this.syncState:null), reviews:day.groups.filter(g=>g.bookingReview).map(g=>({group:g.id,tee:g.tee,note:g.bookingReview,version:g.bookingReviewVersion}))}};
       if (v.role === 'public') return { ...v, posted: day.groups.some(g => !g.walk) }; // with tee times posted, golfers join one with the day's code
       if (v.role !== 'player') return v;
       const g = day.groups.find(g => g.id === group); return { ...v, invite: (g.code ||= word(6)), cards: Object.entries(g.cards || {}).map(([k, c]) => ({ name: c.name, scores: c.scores, mine: k === phone })) };
@@ -106,7 +111,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const COURSE = /^([wrn]\d{1,12}(?:_\d)?|x[0-9a-f]{12})$/;
   function club(id) {
     if (typeof id !== 'string' || !(inside.includes(id) || COURSE.test(id))) return null;
-    if (!clubs.has(id)) { const made = (async () => { const map = inside.includes(id) ? await findMap(id) : await store.get(`map-${id}`); if (!map) return null; return new Club(id, map, demo ? null : await store.get(id)); })(); clubs.set(id, made); made.then(c => { if (!c) clubs.delete(id); }, () => clubs.delete(id)); }
+    if (!clubs.has(id)) { const made = (async () => { const map = inside.includes(id) ? await findMap(id) : await store.get(`map-${id}`); if (!map) return null; const c=new Club(id,map,demo?null:await store.get(id));if(!demo){c.syncState=await store.get(`tee-sync-${id}`);if(connectionFor(id))c.day=projectSync(c.today(),c.syncState);}return c; })(); clubs.set(id, made); made.then(c => { if (!c) clubs.delete(id); }, () => clubs.delete(id)); }
     return clubs.get(id);
   }
   // Open a course for the first time. The map comes from OpenStreetMap when it can, so nobody can swap a real course for a made-up one.
@@ -205,7 +210,9 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async plan(c, b) { E.setPlan(c.today(), b.group, b.holes, b.start, 'staff'); return {}; },
     async hold(c, b) { E.holdStart(c.today(), b.group, b.minutes); return {}; },
     async remove(c, b) { E.removeGroup(c.today(), b.group); return {}; },
-    async teesheet(c, b) { const day = c.today(); if (!Array.isArray(b.rows)) stop(400, 'Add at least one tee time.'); E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, c.course.tz) : NaN, size: r?.size, start: r?.start, holes: r?.holes }))); return {}; },
+    async teesheet(c, b) { if(connectionFor(c.id))stop(409,'This tee sheet is managed by its booking connection.');const day = c.today(); if (!Array.isArray(b.rows)) stop(400, 'Add at least one tee time.'); E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, c.course.tz) : NaN, size: r?.size, start: r?.start, holes: r?.holes }))); return {}; },
+    async bookingreview(c,b) {const g=E.findGroup(c.today(),b.group);if(!g.bookingReview||g.bookingReviewVersion!==b.version)stop(409,'The booking changed again. Review the latest update.');g.bookingReviewedVersion=b.version;delete g.bookingReview;return {};},
+    async bookingstatus(c) { return {configured:!!connectionFor(c.id),status:syncSummary(c.syncState?.date===c.today().date?c.syncState:null),reviews:c.today().groups.filter(g=>g.bookingReview).map(g=>({group:g.id,tee:g.tee,note:g.bookingReview,version:g.bookingReviewVersion}))}; },
     async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side, { area: b.area, at: b.at, on: c.today().date }); return {}; },
     async pinareas(c, b) { E.setPinAreas(c.settings, b.hole, b.areas); return {}; },
     async food(c, b) { E.setFood(c.settings, b.on, b.menu); return {}; },
@@ -231,6 +238,23 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     // Another website must not be able to press buttons for somebody who is logged in here.
     if (req.method === 'POST' && from && !contactOrigin && !origins.includes(from) && new URL(from).host !== (req.headers.get('x-forwarded-host') || url.host)) stop(403, 'That came from another website.');
 
+    if (p === '/api/integrations/teesheet') {
+      if(req.method!=='POST')stop(405,'Use POST.');
+      limit(ip,'tee-sync',120,60000);if(demo)stop(503,'Booking connections are disabled in the demo.');if(connectionError)throw connectionError;
+      const b=await body(req,64000),configured=connectionFor(b.c);
+      const token=(req.headers.get('authorization')||'').match(/^Bearer ([\w-]{32,128})$/)?.[1]||'';
+      if(!configured || !same(await sign(token),await sign(configured.token)) || b.provider!==configured.provider)stop(401,'Booking connection not authorized.');
+      const c=await club(b.c);if(!c)stop(404,'We do not have that course yet.');
+      return syncSerial(c.id,async()=>{
+        const event=validateSync(b,c.today().date,t=>localDate(t,c.course.tz),c.course.holes.length),result=mergeSync(c.syncState,event,Date.now());
+        if(!result.duplicate){
+          projectSync(c.today(),result.state); // validate projection before durable acceptance
+          await store.put(`tee-sync-${c.id}`,result.state);
+          c.syncState=result.state;c.day=projectSync(c.today(),result.state);c.changed('staff');
+        }
+        return json(200,{accepted:true,eventId:event.eventId,duplicate:result.duplicate,applied:result.applied,ignored:result.ignored});
+      });
+    }
     if (p === '/api/live') {
       const c = await club(url.searchParams.get('c')); if (!c) stop(404, 'We do not have that course yet.');
       const staff = url.searchParams.get('as') === 'staff'; if (staff && !allowed(await staffOf(req), c.id)) stop(401, 'Sign in first.');
@@ -274,8 +298,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     limit(ip, joining ? 'join' : 'act', joining ? 60 : 900, 60_000); // a whole clubhouse can share one address
     const b = await body(req), c = await club(b.c); if (!c) stop(404, 'We do not have that course yet.');
     if (m[1] && !allowed(staff, c.id, m[2])) stop(403, 'Your log in does not cover that. Ask a manager.');
-    const result = m[1] ? await table[m[2]](c, b) : await table[m[2]](c, b, await golferOf(req, c), req, out);
-    if (m[2] !== 'sheet' && m[2] !== 'history') c.changed(m[1] ? 'staff' : (await golferOf(req, c))?.group, m[2] === 'spot' ? 5000 : 1200);
+    const result = await syncSerial(c.id, async()=>m[1] ? table[m[2]](c,b) : table[m[2]](c,b,await golferOf(req,c),req,out));
+    if (m[2] !== 'sheet' && m[2] !== 'history' && m[2] !== 'bookingstatus') c.changed(m[1] ? 'staff' : (await golferOf(req, c))?.group, m[2] === 'spot' ? 5000 : 1200);
     return json(200, result);
   }
   async function handle(req, ip = 'local') {

@@ -94,6 +94,8 @@ export function startTour(root, map) {
   const setAuto = on => { auto = on; play.textContent = on ? 'Pause' : 'Play it all'; play.setAttribute('aria-pressed', String(on)); if (!on) { clearTimeout(timer); buttons.forEach(b => b.classList.remove('reading')); } };
   views.forEach((b, i) => b.addEventListener('click', () => { setAuto(false); turn(i); })); const pick = n => { setAuto(false); go(n); };
   buttons.forEach((b, i) => b.addEventListener('click', () => pick(i))); next.addEventListener('click', () => pick((at + 1) % count)); back.addEventListener('click', () => pick(Math.max(0, at - 1))); play.addEventListener('click', () => { if (auto) return setAuto(false); setAuto(true); go(at === count - 1 ? 0 : at); });
+  // Course marketing scroll chooses real demo states; manual controls still work.
+  root.addEventListener('course-tour-step', e => { const n = e.detail; if (!Number.isInteger(n) || n < 0 || n >= count || n === at) return; setAuto(false); go(n); });
   // It starts by itself the first time it is properly on screen, and stops when it is not.
-  new IntersectionObserver(([e]) => { const first = !seen && e.isIntersecting; seen = e.isIntersecting; if (first && at < 0) { if (!calm) setAuto(true); go(0); requestAnimationFrame(follow); } else if (!seen && auto) setAuto(false); }, { threshold: 0.5 }).observe(stage);
+  new IntersectionObserver(([e]) => { const first = !seen && e.isIntersecting; seen = e.isIntersecting; if (first && at < 0) { if (!calm && !root.closest('.course-story')) setAuto(true); go(0); requestAnimationFrame(follow); } else if (!seen && auto) setAuto(false); }, { threshold: 0.5 }).observe(stage);
 }

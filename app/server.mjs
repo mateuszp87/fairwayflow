@@ -29,13 +29,13 @@ export function folderStore(dir) {
   };
 }
 
-export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, staffCodes = process.env.STAFF_CODES || '', dataDir = process.env.DATA_DIR || path.join(here, 'data'), speed = Number(process.env.DEMO_SPEED) || 20, secure = process.env.INSECURE_COOKIES !== '1' && !demo, trustProxy = process.env.TRUST_PROXY === '1', findMap, log = console.log } = {}) {
+export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, staffCodes = process.env.STAFF_CODES || '', teeSyncConnections = process.env.TEE_SYNC_CONNECTIONS || '', dataDir = process.env.DATA_DIR || path.join(here, 'data'), speed = Number(process.env.DEMO_SPEED) || 20, secure = process.env.INSECURE_COOKIES !== '1' && !demo, trustProxy = process.env.TRUST_PROXY === '1', findMap, log = console.log } = {}) {
   if (demo) staffCode ||= 'demo';
   if (!staffCode) { staffCode = randomBytes(5).toString('hex'); log(`No STAFF_CODE set. Staff code for this run: ${staffCode}`); }
   // The key that signs logins is made once and kept with the data.
   const keyFile = path.join(dataDir, 'secret.txt'), secret = demo ? randomBytes(24).toString('hex') : fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8').trim() : (() => { const k = randomBytes(32).toString('hex'); fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(keyFile, k, { mode: 0o600 }); return k; })();
   const anywhere = findMap || findAnywhere(async () => JSON.parse(fs.readFileSync(path.join(here, 'public', 'courses-us.json'))));
-  const back = createBackend({ demo, speed, secure, staffCode, staffCodes, secret, log, inside: INSIDE, store: folderStore(dataDir), origins: (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','), findMap: async (id, hint) => (INSIDE.includes(id) ? JSON.parse(fs.readFileSync(path.join(MAPS, `${id}.json`))) : anywhere(id, hint)) });
+  const back = createBackend({ demo, speed, secure, staffCode, staffCodes, teeSyncConnections, secret, log, inside: INSIDE, store: folderStore(dataDir), origins: (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','), findMap: async (id, hint) => (INSIDE.includes(id) ? JSON.parse(fs.readFileSync(path.join(MAPS, `${id}.json`))) : anywhere(id, hint)) });
 
   // Web requests in, web answers out.
   async function api(req, res) {
