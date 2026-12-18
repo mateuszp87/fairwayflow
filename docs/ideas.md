@@ -11,7 +11,7 @@ Pull requests 1 to 4 were built on the old prototype in `dist/`, before the rebu
 | QR check-in with no account | Scan the sign or type today's code, then pick a tee time |
 | GPS yardage | Front, middle and back of the green, plus today's pin |
 | Cover groups without phones | Spotter screen: a ranger taps each group as it passes |
-| Carrots, not sticks | Optional thank-you for good pace, such as range balls. Off by default, waiting never counts, and the limit cannot reward rushing |
+| Pace rewards | Removed from product scope; no perks, earning rules or redemption |
 | Grounds crew view | Which holes are clear and for how long, plus pin positions |
 | Food at the turn | Golfers order on 7 to 9 or 16 to 18. The kitchen sees a live arrival time |
 | Privacy | No names, no coordinates, location off by default |

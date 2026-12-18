@@ -27,6 +27,5 @@ export const TOOLS = [
   { icon: 'check', name: 'Did it help?', who: 'manager', text: 'Checks the gap 20 minutes after staff step in.', href: staff('reports') },
   { icon: 'star', name: 'Round ratings', who: 'manager', text: 'One to five, and whether golfers felt rushed.', href: staff('reports') },
   { icon: 'bell', name: 'Alert rules', who: 'manager', text: 'Pick how late a group has to be before you hear about it.', href: staff('settings') },
-  { icon: 'gift', name: 'Thank good pace', who: 'manager', text: 'Offer something small, like range balls. Off until you turn it on.', href: staff('settings') },
   { icon: 'wifi-off', name: 'Works with bad signal', who: 'golfer', text: 'Check-ins keep their real time and send when signal is back.', href: '/guides/getting-golfers-to-check-in' },
 ];

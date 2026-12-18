@@ -110,9 +110,7 @@ export class Day {
       case 'staff/food': return E.setFood(settings, b.on, b.menu);
       case 'staff/phones': return E.setPhones(settings, b.shop, b.kitchen);
       case 'staff/anywhere': settings.anywhere = !!b.on; return;
-      case 'staff/perk': return E.setPerk(course, settings, b.on, b.text, b.minutes);
       case 'staff/rules': return E.setRules(settings, b.flagAfter, b.closes);
-      case 'staff/redeem': return E.usePerk(day, b.group);
       case 'staff/orderstate': return E.orderState(day, b.id, b.state);
       case 'staff/newkey': day.key = Math.random().toString(36).slice(2, 8).toUpperCase(); return;
       case 'staff/teesheet': return E.setTeeSheet(day, b.rows.map(r => ({ tee: MIDNIGHT + r.minutes * MIN, size: r.size, start: r.start, holes: r.holes })));

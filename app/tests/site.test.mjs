@@ -9,7 +9,7 @@ import { compose, PAGES } from '../site/compose.mjs';
 import { TOOLS, WHO } from '../site/tools.mjs';
 
 const script = fileURLToPath(new URL('../scripts/build-static.mjs', import.meta.url));
-const build = env => { const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-site-')); execFileSync(process.execPath, [script], { env: { ...process.env, CONTACT_EMAIL: '', ...env, OUT: out }, stdio: 'pipe' }); return out; };
+const build = env => { const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-site-')); execFileSync(process.execPath, [script], { env: { ...process.env, CONTACT_EMAIL: '', CONTACT_ENDPOINT: '', ...env, OUT: out }, stdio: 'pipe' }); return out; };
 const links = html => [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]).filter(l => !/^(https?:|mailto:)/.test(l));
 
 test('every page fills in, and every link on it goes somewhere', () => {
@@ -49,7 +49,7 @@ test('the hosted copy works from a folder and only shows forms when they can be 
     assert.ok(fs.existsSync(path.join(out, path.dirname(f), at.split('?')[0])), `${f} imports ${at}, which is missing`);
   }
   fs.rmSync(out, { recursive: true });
-  const open = build({ CONTACT_EMAIL: 'hello@example.com', SITE_URL: 'https://example.com/' });
+  const open = build({ CONTACT_EMAIL: 'hello@example.com', CONTACT_ENDPOINT: 'https://contact.example.com/api/contact', SITE_URL: 'https://example.com/' });
   assert.match(fs.readFileSync(path.join(open, 'about/index.html'), 'utf8'), /rel="canonical" href="https:\/\/example\.com\/about\/"/);
   assert.match(fs.readFileSync(path.join(open, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/example\.com\/<\/loc>/);
   assert.match(fs.readFileSync(path.join(open, 'contact/index.html'), 'utf8'), /<form[\s\S]*Request a demo/);

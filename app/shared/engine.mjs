@@ -43,7 +43,6 @@ export const newSettings = () => ({
   phones: { shop: null, kitchen: null }, // numbers golfers can ring from the app
   anywhere: false, // for testing: groups count even when their phones are not on the course
   food: { on: false, menu: ['Hot dog', 'Turkey sandwich', 'Breakfast burrito', 'Water', 'Sports drink'] },
-  perk: { on: false, text: 'a free bucket of range balls', minutes: null },
   flagAfter: FLAG, // minutes of a group's own delay before staff are told
   closes: null, // minutes after midnight, course time
 });
@@ -174,13 +173,7 @@ export function setFood(settings, on, menu) {
   if (on && !clean.length) fail('Add at least one thing to the menu.');
   settings.food = { on: !!on, menu: clean };
 }
-// A thank-you for good pace. The limit cannot be set so low that it rewards rushing.
-export function setPerk(course, settings, on, text, minutes) {
-  const clean = String(text || '').trim().slice(0, 60), limit = minutes === null ? null : Math.round(minutes);
-  if (on && !clean) fail('Say what golfers get.');
-  if (limit !== null && !(limit >= course.target * 0.9 && limit <= 360)) fail(`Choose a time between ${Math.ceil(course.target * 0.9)} and 360 minutes. Lower than that rewards rushing.`);
-  settings.perk = { on: !!on, text: clean, minutes: limit };
-}
+
 export function setRules(settings, flagAfter, closes) {
   if (!Number.isInteger(flagAfter) || flagAfter < 8 || flagAfter > 30) fail('Choose between 8 and 30 minutes.');
   if (closes !== null && !(Number.isInteger(closes) && closes >= 600 && closes < 1440)) fail('Choose a closing time after 10 in the morning.');
@@ -195,7 +188,6 @@ export function feedback(day, id, enjoy, rushed, note) {
   if (!Number.isInteger(enjoy) || enjoy < 1 || enjoy > 5) fail('Pick a number from 1 to 5.');
   g.said = { enjoy, rushed: !!rushed, note: String(note || '').trim().slice(0, 200) };
 }
-export function usePerk(day, id) { const g = findGroup(day, id); if (!g.finished) fail('They have not finished yet.'); g.perkUsed = true; }
 
 export function undoCheckIn(day, id) {
   const g = findGroup(day, id);
@@ -269,7 +261,7 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
     const note = (...a) => { if (ping(real, now, ...a)) changed = true; }, tell = (...a) => { news(day, now, ...a); changed = true; };
     if (g.finished && !old.finished) {
       const took = Math.round((g.finish - g.arr[0]) / MIN); tell('in', `${name} ${g.stopped ? `stopped after ${g.n}` : 'finished'} in ${Math.floor(took / 60)}h ${took % 60}m`, g.hole, g.id);
-      if (perkEarned(course, settings, g)) note('perk', 'Nice pace today', `You earned ${settings.perk.text}. Your code is in the app.`, true); else note('done', 'That is the round', 'See your card and tell the course how it went.', true);
+      note('done', 'That is the round', 'See your card and tell the course how it went.', true);
       return;
     }
     // Food comes first, because it is only useful at this moment.
@@ -516,7 +508,7 @@ export function analyse(course, day, clockNow, extra = [], keep = null) {
       hole: seq[at] + 1, frac, waitingNow, seenAge, lastHole: lastReal?.hole || null, lastAt: lastReal?.clock || null, lastPlace: lastReal ? lastReal.k : -1,
       behind, waited: waitedHere, gapOpen, pace, finish, n, at, order: seq, start: seq[0] + 1, place: o.at, real, aheadId: ahead ? ahead.id : null, apart,
       finishLow: finish, finishHigh: finish, from: last, cap, holding, realChecks, checkins: realChecks, blame, paceSd: 0.07 * Math.sqrt(prior / (prior + expected)) + 0.015,
-      spotAt: seen ? spotted.clock : null, dots: seen ? Object.values(g.spots || {}).filter(s => s.hole === spotted.hole && clockNow - s.at < 4 * MIN).map(s => [s.frac, s.side]) : [], side: seen ? spotted.side || 0 : 0, here: started && !finished ? (now - arr[at]) / MIN : 0, perkUsed: !!g.perkUsed, target: before[n],
+      spotAt: seen ? spotted.clock : null, dots: seen ? Object.values(g.spots || {}).filter(s => s.hole === spotted.hole && clockNow - s.at < 4 * MIN).map(s => [s.frac, s.side]) : [], side: seen ? spotted.side || 0 : 0, here: started && !finished ? (now - arr[at]) / MIN : 0, target: before[n],
       arr, arrive: arr.slice(), off, done, waits, phantom: !!g.phantom,
     };
   }
@@ -533,9 +525,6 @@ const sideOf = g => (g.at < 9 ? 9 : 18); // for food: at the turn, or at the fin
 const phase = g => g.waitingNow > 0 ? 'tee' : g.frac < 0.2 ? 'tee' : g.frac > 0.75 ? 'green' : 'fairway';
 // Other golfers are only ever shown as being in one of three places on a hole.
 const ZONES = { tee: 0.06, fairway: 0.5, green: 0.92 };
-const perkLimit = (course, settings) => settings.perk.minutes ?? course.target;
-const perkEarned = (course, settings, g) => settings.perk.on && g.finished && g.n >= course.holes.length && g.checkins >= Math.ceil(g.n * 0.66) && (g.finish - g.arr[0]) / MIN - g.waited <= perkLimit(course, settings);
-const perkCode = g => `P${((g.id * 7919 + Math.floor(g.finish / MIN)) % 9000) + 1000}`;
 const active = g => g.started && !g.finished && !g.phantom;
 
 function holeLoad(course, groups, now) {
@@ -592,7 +581,6 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
     others: groups.filter(g => active(g) && g.id !== id).map((g, n) => ({ key: g.id * 7 % 997, hole: g.hole, size: g.size, frac: g.spotAt ? (g.hole === me.hole ? Math.round(g.frac * 50) / 50 : Math.round(g.frac * 10) / 10) : ZONES[phase(g)], side: g.spotAt ? g.side : 0, sure: !!g.spotAt, ahead: g === ahead, ...mark(day, g, clock), gap: me.n === g.n && me.start === g.start ? Math.round((g.at + g.frac - me.at - me.frac) * 2) / 2 : null })),
     food: settings.food.on && !me.finished ? { menu: settings.food.menu, after: me.n > 9 ? sideOf(me) : 18, ask: me.started && ((me.n > 9 && me.at >= 6 && me.at <= 8) || me.at >= me.n - 3), order: day.orders.filter(o => o.group === id).map(o => ({ after: o.after, items: o.items, state: o.state, at: o.at })).at(-1) || null } : null,
     phones: settings.phones || null,
-    perk: settings.perk.on ? { text: settings.perk.text, minutes: perkLimit(course, settings), earned: me.finished ? perkEarned(course, settings, me) : null, code: me.finished && perkEarned(course, settings, me) ? perkCode(me) : null, used: me.perkUsed, checkins: me.checkins, spare: me.started ? Math.round(perkLimit(course, settings) - course.target - (me.behind - me.waited)) : null } : null,
     pings: (mine.pings || []).slice(0, 20),
     upcoming, rest: me.finished ? [] : me.order.slice(me.at + 1, me.n).map((h, n) => ({ hole: h + 1, at: me.real(me.arrive[me.at + 1 + n]), wait: Math.round(me.waits[me.at + 1 + n]) })),
     messages: day.messages.filter(m => (m.to === 'all' || m.to === id) && !m.seen.includes(id) && now - m.at < 120 * MIN).map(m => ({ id: m.id, text: m.text, at: m.at })),
@@ -672,7 +660,6 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
     groups: groups.map(g => ({ id: g.id, tee: g.tee, size: g.size, joined: g.joined, status: g.status, hole: g.hole, frac: g.frac, side: g.side, phase: phase(g), dots: g.dots, apart: g.aheadId ? Math.round(g.gapOpen) : 0, here: Math.round(g.here), seenAt: g.spotAt, start: g.start, plan: g.n, place: g.at + 1, stopped: g.stopped, times: g.started ? g.order.slice(0, g.finished ? g.n : g.at).map((h, k) => ({ hole: h + 1, took: Math.round((g.done[k] - g.arr[k]) / MIN), waited: Math.round(g.waits[k]), target: Math.round(course.holes[h].target) })) : [], behind: Math.round(g.behind), waited: Math.round(g.waited), gapOpen: Math.round(g.gapOpen), waiting: Math.ceil(g.waitingNow), finish: range(g), lastHole: g.lastHole, lastAt: g.lastAt, started: g.started, finished: g.finished })),
     grounds: groundsView(course, groups, now, real), orders, settings,
     checking: groups.filter(g => active(g) && g.status !== 'unseen').length, onCourse: groups.filter(active).length,
-    perks: groups.filter(g => perkEarned(course, settings, g)).map(g => ({ id: g.id, tee: g.tee, code: perkCode(g), used: g.perkUsed })),
     feed: (day.feed || []).slice(0, 60), pace: average(course, groups), log: day.log.slice(0, 40), messages: day.messages.slice(-20).reverse().map(m => ({ ...m, seen: m.seen.length })), learned: { ...learned(course, groups, now, time), said: said(day) },
   };
 }
