@@ -92,3 +92,17 @@ test('missing or invalid configuration fails closed without accepting a connecti
   try{assert.equal((await send(b,'/api/integrations/teesheet',todayEvent())).status,config?503:401);}finally{await b.close();}
  }
 });
+test('a golfer joining an imported group waits for an in-flight source update',async()=>{
+ const store=memory(),put=store.put;let unblock,entered;
+ const blocked=new Promise(r=>entered=r),release=new Promise(r=>unblock=r);
+ store.put=async(k,v)=>{if(k.startsWith('tee-sync-')){entered();await release;}return put(k,v);};
+ const b=backend(store),e=todayEvent();
+ try{
+  const c=await b.club('bandon');E.setTeeSheet(c.today(),e.slots);const group=c.day.groups[0].id,key=c.day.key;
+  const intake=send(b,'/api/integrations/teesheet',e);await blocked;
+  let joined=false;const joining=send(b,'/api/join',{c:'bandon',key,group}).then(r=>{joined=true;return r;});
+  await new Promise(r=>setTimeout(r,20));assert.equal(joined,false);
+  unblock();assert.equal((await intake).status,200);assert.equal((await joining).status,200);
+  assert.equal(c.day.groups.length,1);assert.equal(c.day.groups[0].id,group);assert.equal(c.day.groups[0].joined,true);
+ }finally{unblock();await b.close();}
+});

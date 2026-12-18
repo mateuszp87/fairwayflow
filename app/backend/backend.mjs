@@ -296,7 +296,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     limit(ip, joining ? 'join' : 'act', joining ? 60 : 900, 60_000); // a whole clubhouse can share one address
     const b = await body(req), c = await club(b.c); if (!c) stop(404, 'We do not have that course yet.');
     if (m[1] && !allowed(staff, c.id, m[2])) stop(403, 'Your log in does not cover that. Ask a manager.');
-    const result = m[1] ? await table[m[2]](c, b) : await table[m[2]](c, b, await golferOf(req, c), req, out);
+    const result = await syncSerial(c.id, async()=>m[1] ? table[m[2]](c,b) : table[m[2]](c,b,await golferOf(req,c),req,out));
     if (m[2] !== 'sheet' && m[2] !== 'history' && m[2] !== 'bookingstatus') c.changed(m[1] ? 'staff' : (await golferOf(req, c))?.group, m[2] === 'spot' ? 5000 : 1200);
     return json(200, result);
   }
