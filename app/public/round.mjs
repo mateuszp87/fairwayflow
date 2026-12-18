@@ -1,4 +1,5 @@
 // A golfer's own round: scores, clubs, distances and history. It all stays on the phone and works without signal.
+import * as H from '../shared/handicap.mjs';
 import { useState, useRef, useEffect } from './vendor/preact.js';
 import { saved } from './ui.mjs';
 import { beside, locate } from '../shared/walk.mjs';
@@ -94,7 +95,17 @@ export function stats(map, r) {
 }
 // ---------- Games, with or without handicaps ----------
 // Strokes given on a hole: one for each time the handicap goes past that hole's number on the card. A plus golfer gives some back.
-export function given(map, r, who, h) { if (!r.net) return 0; const hc = Math.round(Number(r.hcps?.[who]) || 0), rank = map.holes.every(x => x.hcp) ? map.holes[h - 1].hcp : ((h * 7) % map.holes.length) + 1, n = map.holes.length; return hc >= 0 ? Math.floor(hc / n) + (hc % n >= rank ? 1 : 0) : -(Math.floor(-hc / n) + (-hc % n > n - rank ? 1 : 0)); }
+// Strokes given on a hole. A handicap is first turned into strokes for these tees (slope and rating), then 95% of it is used
+// for stroke play, Stableford and skins, and all of it for matches, as the USGA suggests. A plus golfer gives some back.
+export function playing(map, r, who) {
+  const hi = Number(r.hcps?.[who]) || 0, rate = rateOf(map.tees?.find(t => t.name === r.tee)), nine = seqOf(r).length <= 9 && map.holes.length > 9, par = map.holes.reduce((n, h) => n + h.par, 0) * (map.holes.length === 9 ? 2 : 1);
+  const ch = rate ? H.courseHandicap(hi, { cr: rate[0] < 50 ? rate[0] * 2 : rate[0], slope: rate[1], par }, nine ? 9 : 18) : Math.round(nine ? hi / 2 : hi);
+  return Math.round(ch * (/match|nassau/.test(r.game) ? 1 : 0.95));
+}
+export function given(map, r, who, h) {
+  if (!r.net) return 0; const hc = playing(map, r, who), holes = seqOf(r), nine = holes.length <= 9 && map.holes.length > 9, si = x => map.holes[x - 1].hcp || ((x * 7) % map.holes.length) + 1;
+  return nine ? H.strokesOn(hc, holes.map(si).filter(v => v < si(h)).length + 1, holes.length) : H.strokesOn(hc, si(h), map.holes.length);
+}
 export const netOf = (map, r, who, h) => { const s = r.scores[h]?.strokes?.[who]; return s ? s - given(map, r, who, h) : null; };
 // Skins: the lowest score on a hole wins it. Ties carry over to the next one.
 export function skins(map, r) { const won = r.players.map(() => 0); let pot = 1; for (const h of seqOf(r)) { const s = r.players.map((_, i) => netOf(map, r, i, h)); if (s.some(x => x === null)) break; const low = Math.min(...s), who = s.map((x, i) => (x === low ? i : -1)).filter(i => i >= 0); if (who.length === 1) { won[who[0]] += pot; pot = 1; } else pot++; } return { won, carry: pot - 1 }; }
@@ -138,7 +149,7 @@ export const hasPlus = () => saved.get('ff-plus') === 'yes';
 export const setPlus = on => saved.set('ff-plus', on ? 'yes' : null);
 
 // A made-up season, so a pretend day has something to show on the You page. It is labelled there, and never saved.
-export const sampleRounds = map => [[86, 8, 7, 33, 13.1], [91, 6, 5, 36, 17.4], [88, 7, 6, 34, 15.2], [94, 5, 4, 37, 20.3], [90, 7, 5, 35, 16.8], [96, 4, 3, 38, 22.1]].map(([strokes, f, g, putts, gap], i) => { const par = map.holes.map(h => h.par), sc = par.slice(); const over = strokes - par.reduce((a, b) => a + b), spot = n => (i * 5 + n * 7) % 18, birds = i % 2 ? 0 : 1, good = birds + Math.max(2, 7 - Math.floor(over / 5)); for (let n = 0; n < birds; n++) sc[spot(n)]--; for (let left = over + birds, n = good; left > 0; n = n === 17 ? good : n + 1, left--) sc[spot(n)]++; return { id: i + 1, course: map.id, name: map.name, region: '', when: Date.now() - (i + 1) * 9 * 864e5, holes: 18, strokes, par: par.reduce((a, b) => a + b), minutes: 255 + i * 4, putts, puttHoles: 18, fairways: [f, 14], greens: [g, 18], fairMiss: { left: 3, right: 11 - f, short: 0 }, greenMiss: { left: 2, right: 3, short: 12 - g, long: 1 }, chips: 18 - g + (i % 2), sand: 1, pen: 1 + (i % 3), gap, line: par.map((p, j) => [j + 1, p, sc[j]]) }; });
+export const sampleRounds = map => [[86, 8, 7, 33, 13.1], [91, 6, 5, 36, 17.4], [88, 7, 6, 34, 15.2], [94, 5, 4, 37, 20.3], [90, 7, 5, 35, 16.8], [96, 4, 3, 38, 22.1]].map(([strokes, f, g, putts, gap], i) => { const par = map.holes.map(h => h.par), sc = par.slice(); const over = strokes - par.reduce((a, b) => a + b), spot = n => (i * 5 + n * 7) % 18, birds = i % 2 ? 0 : 1, good = birds + Math.max(2, 7 - Math.floor(over / 5)); for (let n = 0; n < birds; n++) sc[spot(n)]--; for (let left = over + birds, n = good; left > 0; n = n === 17 ? good : n + 1, left--) sc[spot(n)]++; return { id: i + 1, course: map.id, course: ['sample', 'sample-lake', 'sample-hill'][i % 3], name: [map.name, 'Lakeside', 'Hilltop'][i % 3], region: '', when: Date.now() - (i + 1) * 9 * 864e5, holes: 18, strokes, par: par.reduce((a, b) => a + b), minutes: 255 + i * 4, putts, puttHoles: 18, fairways: [f, 14], greens: [g, 18], fairMiss: { left: 3, right: 11 - f, short: 0 }, greenMiss: { left: 2, right: 3, short: 12 - g, long: 1 }, chips: 18 - g + (i % 2), sand: 1, pen: 1 + (i % 3), gap, line: par.map((p, j) => [j + 1, p, sc[j]]) }; });
 
 const OPEN = 'ff-round', PAST = 'ff-rounds';
 export const openRound = () => read(OPEN, null);
@@ -148,16 +159,18 @@ export const forget = id => write(PAST, pastRounds().filter(r => r.id !== id));
 export const rateOf = tee => (saved.get('ff-rate') === 'women' ? tee?.women || tee?.men : tee?.men || tee?.women) || null;
 // How a full round compares with the rating of its tees. Any one hole counts for at most five over, the rule for a first handicap.
 export function gap(map, r) { const rate = rateOf(map.tees.find(t => t.name === r.tee)), hs = seqOf(r); if (!rate || hs.length !== 18 || map.holes.length !== 18 || hs.some(h => !r.scores[h]?.strokes?.[0])) return null; return Math.round(((hs.reduce((n, h) => n + Math.min(r.scores[h].strokes[0], parOf(map, h) + 5), 0) - rate[0]) * 1130) / rate[1]) / 10; }
-// The World Handicap System's table for a short record: how many of the best to use, and how much to take off.
-const BEST = { 3: [1, 2], 4: [1, 1], 5: [1, 0], 6: [2, 1], 7: [2, 0], 8: [2, 0], 9: [3, 0], 10: [3, 0], 11: [3, 0], 12: [4, 0], 13: [4, 0], 14: [4, 0], 15: [5, 0], 16: [5, 0], 17: [6, 0], 18: [6, 0], 19: [7, 0], 20: [8, 0] };
-export function index(list) { const g = list.map(r => r.gap).filter(x => typeof x === 'number').slice(0, 20); if (g.length < 3) return null; const [n, off] = BEST[g.length], v = Math.round([...g].sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + Math.round(b * 10), 0) / n) / 10 - off; return { value: v < 0 ? `+${(-v).toFixed(1)}` : Math.min(54, v).toFixed(1), from: g.length }; }
+// The handicap, worked out from every round kept on the phone. shared/handicap.mjs has the rules.
+export const hcRounds = list => list.map((r, i) => ({ ...r, when: r.when ?? -i })).map(r => (r.rate && r.line ? { id: r.id, when: r.when, type: r.type, rate: r.rate, size: r.size || 18, holes: r.line } : typeof r.gap === 'number' ? { id: r.id, when: r.when, type: r.type, d: r.gap } : null)).filter(Boolean);
+// Rounds on tees with no rating cannot count. Saying so beats a handicap that never appears.
+export const handicap = (list, opts) => ({ ...H.story(hcRounds(list), opts), unrated: list.filter(r => r.type !== 'practice' && !r.rate && typeof r.gap !== 'number').length });
+export function index(list) { const b = H.build(hcRounds(list)); return b.hi === null ? null : { value: H.show(b.hi), from: b.last.length }; }
 // "+2" on a handicap means better than par: that golfer gives strokes, so it counts as minus two.
 export const hcpNum = v => { const s = String(v ?? '').trim().replace('−', '-'), n = parseFloat(s.replace(/^\+/, '')); return Number.isFinite(n) ? (s.startsWith('+') ? -n : n) : 0; };
 export const hcpText = n => (n < 0 ? `+${-n}` : String(n ?? 0));
 // A golfer with an official handicap can type it in. Otherwise it is the estimate.
 export const myIndex = list => { const own = saved.get('ff-hcp'); if (own !== null && own !== undefined && own !== '') return { value: own, own: true }; return index(list); };
 // Which rounds count toward the estimate right now.
-export const counting = list => { const g = list.filter(r => typeof r.gap === 'number').slice(0, 20); if (g.length < 3) return new Set(); return new Set([...g].sort((a, b) => a.gap - b.gap).slice(0, BEST[g.length][0]).map(r => r.id)); };
+export const counting = list => H.build(hcRounds(list)).use;
 export function season(list) {
   const full = list.filter(r => r.holes === 18), rate = k => { const x = list.filter(r => r[k]?.[1]); return x.length ? Math.round((x.reduce((n, r) => n + r[k][0], 0) / x.reduce((n, r) => n + r[k][1], 0)) * 100) : null; }, putt = list.filter(r => r.puttHoles > 0), ways = { left: 0, right: 0, short: 0, long: 0 }, off = { left: 0, right: 0, short: 0 };
   for (const r of list) { for (const k in ways) ways[k] += r.greenMiss?.[k] || 0; for (const k in off) off[k] += r.fairMiss?.[k] || 0; }
@@ -165,7 +178,9 @@ export function season(list) {
   return { average: full.length ? Math.round(full.reduce((n, r) => n + r.strokes, 0) / full.length) : null, best: full.length ? Math.min(...full.map(r => r.strokes)) : null, putts: putt.length ? Math.round((putt.reduce((n, r) => n + r.putts, 0) / putt.reduce((n, r) => n + r.puttHoles, 0)) * 18) : null, fairways: rate('fairways'), greens: rate('greens'), miss: worst(ways, 'greens') || worst(off, 'fairways') };
 }
 // A round as it is kept in Rounds: the totals and every hole, without the shots.
-export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0]) }; };
+export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, size: map.holes.length, rate: rateFor(map, v.tee), line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0, map.holes[h - 1]?.hcp || 0]) }; };
+// The rating and slope of the tees, kept with the round so the handicap can be worked out again later without the map.
+const rateFor = (map, tee) => { const r = rateOf(map.tees.find(t => t.name === tee)); return r ? { cr: r[0], slope: r[1], par: map.holes.reduce((n, h) => n + h.par, 0) } : null; };
 const archive = (map, v) => { const rest = pastRounds().filter(x => x.id !== v.id); return write(PAST, totals(map, v).holes ? [entry(map, v), ...rest].sort((a, b) => b.when - a.when).slice(0, 200) : rest); };
 // Starting somewhere new must never wipe a round that is still open. It goes to Rounds with the holes it has.
 export const shelve = (map, v) => archive(map, { ...v, done: v.done || Date.now() });
@@ -188,9 +203,9 @@ export async function cardPicture(map, r, minutesText) {
   await Promise.all([document.fonts?.load('800 80px "Archivo Tight"'), document.fonts?.ready]).catch(() => {}); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4d38'); g.addColorStop(1, '#12301f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.save(); x.globalAlpha = 0.16; x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; const k = Math.min(760 / map.w, 900 / map.h); x.translate(W - map.w * k - 10, 60); x.scale(k, k); x.lineWidth = 5 / k; for (const h of map.holes) { x.beginPath(); h.path.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.stroke(); } x.restore();
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `600 44px ${body}`; x.fillText(r.name, 80, 130, 900); x.fillStyle = '#cfe3d3'; x.font = `500 32px ${body}`; x.fillText([r.region, new Date(r.done || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join('  '), 80, 180, 900);
-  x.fillStyle = '#fff'; x.font = `700 330px ${head}`; x.fillText(String(t.strokes), 66, 520); x.font = `700 84px ${head}`; x.fillStyle = '#ffd37a'; x.fillText(toPar(t.to), 80, 630); x.fillStyle = '#cfe3d3'; x.font = `500 34px ${body}`; x.fillText(`${t.holes} holes, par ${t.par}`, 250, 626);
+  x.fillStyle = '#fff'; x.font = `700 330px ${head}`; x.fillText(String(t.strokes), 66, 520); x.font = `700 84px ${head}`; x.fillStyle = '#b7d3c2'; x.fillText(toPar(t.to), 80, 630); x.fillStyle = '#cfe3d3'; x.font = `500 34px ${body}`; x.fillText(`${t.holes} holes, par ${t.par}`, 250, 626);
   const facts = [['Time', minutesText], ['Putts', s.putts], ['Fairways', s.fairways && `${s.fairways[0]} of ${s.fairways[1]}`], ['Greens', s.greens && `${s.greens[0]} of ${s.greens[1]}`]].filter(f => f[1] !== null && f[1] !== undefined && f[1] !== ''); facts.forEach(([a, b], i) => { const X = 80 + (i % 4) * 240; x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.fillText(a, X, 735); x.fillStyle = '#fff'; x.font = `650 46px ${body}`; x.fillText(String(b), X, 790); });
-  const seq = seqOf(r).filter(h => r.scores[h]?.strokes?.[0]); seq.forEach((h, i) => { const col = i % 9, row = Math.floor(i / 9), X = 80 + col * 104, Y = 870 + row * 170, n = r.scores[h].strokes[0], d = n - parOf(map, h); x.fillStyle = d < 0 ? '#ffd37a' : d === 0 ? '#ffffff26' : '#ffffff12'; x.beginPath(); x.roundRect(X, Y, 88, 88, d < 0 ? 44 : 18); x.fill(); x.fillStyle = d < 0 ? '#1b211d' : '#fff'; x.font = `650 42px ${body}`; x.textAlign = 'center'; x.fillText(String(n), X + 44, Y + 59); x.fillStyle = '#cfe3d3'; x.font = `500 26px ${body}`; x.fillText(String(h), X + 44, Y + 124); x.textAlign = 'left'; });
+  const seq = seqOf(r).filter(h => r.scores[h]?.strokes?.[0]); seq.forEach((h, i) => { const col = i % 9, row = Math.floor(i / 9), X = 80 + col * 104, Y = 870 + row * 170, n = r.scores[h].strokes[0], d = n - parOf(map, h); x.fillStyle = d < 0 ? '#b7d3c2' : d === 0 ? '#ffffff26' : '#ffffff12'; x.beginPath(); x.roundRect(X, Y, 88, 88, d < 0 ? 44 : 18); x.fill(); x.fillStyle = d < 0 ? '#1b211d' : '#fff'; x.font = `650 42px ${body}`; x.textAlign = 'center'; x.fillText(String(n), X + 44, Y + 59); x.fillStyle = '#cfe3d3'; x.font = `500 26px ${body}`; x.fillText(String(h), X + 44, Y + 124); x.textAlign = 'left'; });
   x.fillStyle = '#fff'; x.font = `700 40px ${head}`; x.fillText('Fairway Flow', 80, H - 70); x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.textAlign = 'right'; x.fillText('playfairwayflow.com', W - 80, H - 70);
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }

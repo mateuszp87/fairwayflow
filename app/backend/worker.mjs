@@ -1,6 +1,7 @@
 // The same backend on Cloudflare. Pages and files are served straight from Cloudflare's network, and each course gets one small room of its own
 // (a Durable Object) that remembers its day. Rooms sleep when nobody is looking, which is what keeps this inside the free plan.
 import { DurableObject } from 'cloudflare:workers';
+import { EmailMessage } from 'cloudflare:email';
 import { createBackend } from './backend.mjs';
 import { findAnywhere } from './find-map.mjs';
 import inside from './inside.json' with { type: 'json' };
@@ -16,7 +17,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.env = env; this.anywhere = findAnywhere(() => file(env, 'courses-us.json')); }
   // The front desk makes the key that signs logins, once, and every other room asks for it.
   async secret() { let s = await this.ctx.storage.get('secret'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); await this.ctx.storage.put('secret', s); } return s; }
-  make(secret) { const { env } = this; return createBackend({ store: roomStore(this.ctx.storage), inside, staffCode: (env.STAFF_CODE || '').length >= 8 ? env.STAFF_CODE : null, staffCodes: env.STAFF_CODES || '', secret, findMap: (id, hint) => (inside.includes(id) ? file(env, `maps/${id}.json`) : this.anywhere(id, hint)) }); }
+  make(secret) { const { env } = this; return createBackend({ store: roomStore(this.ctx.storage), inside, staffCode: (env.STAFF_CODE || '').length >= 8 ? env.STAFF_CODE : null, staffCodes: env.STAFF_CODES || '', secret, notify: lead => mail(env, lead), findMap: (id, hint) => (inside.includes(id) ? file(env, `maps/${id}.json`) : this.anywhere(id, hint)) }); }
   // The day after a round, wake up once to clear names and positions.
   async alarm() { if (await (this.back || this.make('nobody signs in here')).tidy()) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600e3); }
   async fetch(req) {
@@ -44,3 +45,15 @@ export default {
 };
 // A course marked by hand lives in a room named after its marks. backend.mjs works out the same name.
 async function handName(map) { const { cleanMap } = await import('./clean-map.mjs'), { handId } = await import('./backend.mjs'), m = cleanMap(map); return m && handId(m); }
+
+// Each message from the site or the app is also emailed, to the addresses in the MAIL_TO secret (comma separated).
+// Cloudflare only sends to addresses verified in Email Routing, and from an address on the domain.
+const SAYS = { course: 'A course wrote in', golfer: 'A golfer wrote in', app: 'Someone wants the app', map: 'A golfer reported a map problem' };
+async function mail(env, lead) {
+  const to = String(env.MAIL_TO || '').split(',').map(s => s.trim()).filter(Boolean), from = env.MAIL_FROM || 'app@playfairwayflow.com'; if (!env.MAIL || !to.length) return;
+  const clean = v => String(v || '').replace(/[\r\n]+/g, ' ').trim(), body = [['From', [clean(lead.name), clean(lead.email)].filter(Boolean).join(', ')], ['Course', clean(lead.course)], ['Message', String(lead.note || '').trim()], ['Sent', lead.at]].filter(x => x[1]).map(([k, v]) => `${k}: ${v}`).join('\n\n');
+  for (const one of to) {
+    const raw = [`From: Fairway Flow <${from}>`, `To: ${one}`, ...(lead.email ? [`Reply-To: ${clean(lead.email)}`] : []), `Subject: ${SAYS[lead.kind] || 'A message'}${lead.course ? `: ${clean(lead.course)}` : ''}`, `Message-ID: <${crypto.randomUUID()}@playfairwayflow.com>`, `Date: ${new Date().toUTCString()}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', '', `${body}\n\nRead them all from the course log in, Messages.`].join('\r\n');
+    await env.MAIL.send(new EmailMessage(from, one, raw));
+  }
+}

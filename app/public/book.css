@@ -1,7 +1,7 @@
 /* The golfer app. Pale paper, ink and fine rules, like a yardage book, with the photo of the hole doing most of the work.
    One typeface, Hanken Grotesk, with figures that line up. Sizes: 11.5, 13, 14.5, 16, 19, 24 and 34. The hole gets the screen, so everything round it stays small.
    :is(.golfer,#_) is .golfer with the weight of an id, so this file always wins over the older rules in app.css. */
-:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f0f3ee;--rule:#dde3da;--ink:#0b1410;--soft:#4e5c54;--green:#1f5a3e;--green-dark:#17472f;--red:#bb3b2b;--blue:#1f63d1;--flag:#ffd25a;--night:#0a130f;--night-2:#18241e;--night-3:#2a3830;--lime:#b9f27c;--deep:#17281f;--deep-2:#24392d;--gold:#ffd25a;--cream:#fff;--line:#e1e7d6;--edge:#c3cdb4;--field:#84917f;--wash:#f0f3ee;--mist:#e6ebe3;--paper:#fff;--num:"Yardage","Hanken Grotesk",system-ui,sans-serif;--wide:var(--sans);--head:var(--sans);background:var(--page);color:var(--ink);font:450 14.5px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f0f3ee;--rule:#dde3da;--ink:#0b1410;--soft:#4e5c54;--green:#1f5a3e;--green-dark:#17472f;--red:#bb3b2b;--blue:#1f63d1;--flag:#b7d3c2;--night:#0a130f;--night-2:#18241e;--night-3:#2a3830;--lime:#b9f27c;--deep:#17281f;--deep-2:#24392d;--gold:#b7d3c2;--cream:#fff;--line:#e1e7d6;--edge:#c3cdb4;--field:#84917f;--wash:#f0f3ee;--mist:#e6ebe3;--paper:#fff;--num:"Gabarito",system-ui,sans-serif;--wide:var(--sans);--head:var(--sans);background:var(--page);color:var(--ink);font:450 14.5px/1.45 var(--sans);font-variant-numeric:tabular-nums}
 :is(.golfer,#_) :is(h1,h2,h3,h4,legend),:is(.a-home,#_) :is(h1,h2,h3){font-family:var(--sans)!important;font-weight:650!important;color:inherit;letter-spacing:-.015em!important}
 :is(.golfer,#_) h2{font-size:19px!important;line-height:1.2}:is(.golfer,#_) h3{font-size:16px!important;line-height:1.25}:is(.golfer,#_) h4{font-size:16px;margin:0}:is(.golfer,#_) legend{font-size:14.5px!important}:is(.golfer,#_) b{font-weight:650}
 :is(.golfer,#_) button{border-radius:7px}
@@ -27,7 +27,7 @@
 .y-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 :is(.golfer,#_) .y-four button{position:relative;display:grid;justify-items:start;align-content:center;gap:1px;min-height:60px;padding:6px 4px 6px 11px;border-radius:0;text-align:left}:is(.golfer,#_) .y-four button+button{border-left:1px solid var(--rule)}:is(.golfer,#_) .y-four span{font:550 11.5px/1.2 var(--sans);color:var(--soft)}:is(.golfer,#_) .y-four b{display:flex;align-items:center;gap:3px;font:800 21px/1.05 var(--num);letter-spacing:-.02em}:is(.golfer,#_) .y-four b.word{font-size:16px;line-height:22px;letter-spacing:-.01em}:is(.golfer,#_) .y-four small{font:550 11.5px/1.2 var(--sans);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 :is(.golfer,#_) .y-four [aria-expanded=true]{background:var(--page-2);box-shadow:inset 0 2px 0 var(--ink)}:is(.golfer,#_) .y-four .hot{background:var(--flag)}:is(.golfer,#_) .y-four .hot :is(span,small){color:#4a3800}
-:is(.golfer,#_) .y-strip{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:5px 12px;border-radius:0;background:var(--page-2);border-bottom:1px solid var(--rule);font:500 13px/1.25 var(--sans);text-align:left;color:var(--ink)}:is(.golfer,#_) .y-strip>span:not(.ic){flex:1}:is(.golfer,#_) .y-strip.seen{background:var(--flag);border-color:#dcae33}.y-strip i{width:9px;height:9px;border-radius:50%;background:#4f9a63;flex:none}.y-strip.wait i{background:#e9a91c}.y-strip.move i{background:var(--red)}:is(.golfer,#_) .y-strip .ic{font-size:17px;flex:none}
+:is(.golfer,#_) .y-strip{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:5px 12px;border-radius:0;background:var(--page-2);border-bottom:1px solid var(--rule);font:500 13px/1.25 var(--sans);text-align:left;color:var(--ink)}:is(.golfer,#_) .y-strip>span:not(.ic){flex:1}:is(.golfer,#_) .y-strip.seen{background:var(--flag);border-color:#1b4d3e}.y-strip i{width:9px;height:9px;border-radius:50%;background:#4f9a63;flex:none}.y-strip.wait i{background:#b5683a}.y-strip.move i{background:var(--red)}:is(.golfer,#_) .y-strip .ic{font-size:17px;flex:none}
 .y-open{display:grid;gap:11px;padding:12px 14px;border-bottom:1px solid var(--rule);animation:y-up .18s ease-out}:is(.golfer,#_) .y-sheet>.y-open{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}@keyframes y-up{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.y-open{animation:none}}
 :is(.golfer,#_) .y-big{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}:is(.golfer,#_) .y-big dt{font:550 12px/1.2 var(--sans);color:var(--soft);margin-bottom:2px}:is(.golfer,#_) .y-big dd{font:800 21px/1 var(--num);letter-spacing:-.02em}:is(.golfer,#_) .y-big .on dd{font-size:34px;line-height:30px}:is(.golfer,#_) .y-big dd.word{font-size:17px;line-height:22px;letter-spacing:-.01em}:is(.golfer,#_) .y-big .like{margin-left:auto;text-align:right}:is(.golfer,#_) .y-big .like dd{color:#8a5a00}
 :is(.golfer,#_) .y-why{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;line-height:1.3;color:var(--soft)}.y-why li{display:inline-flex;align-items:center;gap:5px}:is(.golfer,#_) .y-why b{color:var(--ink)}.y-why .ic{font-size:15px;color:var(--green)}
@@ -44,7 +44,7 @@
 :is(.golfer,#_) .g-rule{background:none;box-shadow:none;border-radius:0;color:var(--ink);width:100%;padding:11px 12px;-webkit-backdrop-filter:none;backdrop-filter:none}:is(.golfer,#_) .g-rule b{font:650 16px/1.2 var(--sans)}:is(.golfer,#_) .g-rule span{color:var(--soft);font-size:13px}:is(.golfer,#_) .g-rule .quiet{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}:is(.golfer,#_) .g-rule .main{background:var(--green)}
 /* Tabs */
 :is(.golfer,#_) .g-tabs,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs{position:relative;inset:auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--page);border-top:1px solid #17281f2e;padding:0 0 var(--sab,0px);gap:0;text-shadow:none}
-:is(.golfer,#_) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button:not([aria-current]){min-height:52px;border-radius:0;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:550 11.5px/1 var(--sans);color:#6b7a6f;background:none;text-shadow:none}:is(.golfer,#_) .g-tabs button span{font-size:11.5px}:is(.golfer,#_) .g-tabs .ic{font-size:20px;color:inherit!important}:is(.golfer,#_) .g-tabs [aria-current],:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs [aria-current]{color:var(--green)!important;background:none!important;font-weight:650}:is(.golfer,#_) .g-tabs i{border-color:var(--page)}
+:is(.golfer,#_) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button:not([aria-current]){min-height:52px;border-radius:0;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:550 12.5px/1 var(--sans);color:#6b7a6f;background:none;text-shadow:none}:is(.golfer,#_) .g-tabs button span{font-size:12.5px}:is(.golfer,#_) .g-tabs .ic{font-size:20px;color:inherit!important}:is(.golfer,#_) .g-tabs [aria-current],:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs [aria-current]{color:var(--green)!important;background:none!important;font-weight:650}:is(.golfer,#_) .g-tabs i{border-color:var(--page)}
 :is(.golfer,#_) .g-ping,:is(.golfer,#_) .g-ask{border-radius:12px;background:var(--page);color:var(--ink);box-shadow:0 0 0 1px #17281f26,0 14px 36px -8px #0f1c1599;font-size:13.5px;-webkit-backdrop-filter:none;backdrop-filter:none}:is(.golfer,#_) .g-ping b,:is(.golfer,#_) .g-ask b{font-size:14.5px}:is(.golfer,#_) .g-ask button{min-height:42px}
 /* Card */
 .n-in{display:grid;gap:24px;padding:16px 16px calc(28px + var(--sab,0px))}:is(.golfer,#_) .n-in>section>h3,:is(.golfer,#_) .n-in h3{margin:0 0 10px!important}
@@ -77,7 +77,7 @@
 .k-strip{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 10px}:is(.golfer,#_) .k-strip button{flex:0 0 38px;height:38px;min-height:38px;padding:0;border-radius:8px;background:var(--page-2);font-weight:650;font-size:14px}:is(.golfer,#_) .k-strip [aria-pressed=true]{background:var(--ink);color:#fff}
 .k-hole{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:14px}:is(.golfer,#_) .k-hole .pic{position:relative;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:3/4.6;background:#23352a}.k-hole canvas{position:absolute;inset:0;width:100%;height:100%}.k-hole>div{display:grid;gap:8px;align-content:start;font-size:14px;line-height:1.4}.k-line{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}:is(.golfer,#_) .k-line b{font-size:16px}.k-line span{font-size:13px;color:var(--soft)}.k-mine{font-size:13.5px;color:var(--soft)}.k-mine b{color:var(--ink)}.k-acts{display:grid;gap:7px;margin-top:4px!important}
 :is(.golfer,#_) .k-tees{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}:is(.golfer,#_) .k-tees button{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--edge);font:600 13.5px/1 var(--sans)}:is(.golfer,#_) .k-tees small{font-weight:500;font-size:12.5px;color:var(--soft)}:is(.golfer,#_) .k-tees [aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}:is(.golfer,#_) .k-tees [aria-pressed=true] small{color:#cfdacb}:is(.golfer,#_) .k-page .cardwrap+.cardwrap{margin-top:10px}
-.k-bars{width:100%;display:block;margin-top:14px}.k-bars line{stroke:var(--ink);stroke-width:1}.k-bars rect{rx:2}.k-bars .bad{fill:var(--red)}.k-bars .mid{fill:#c9a24a}.k-bars .good{fill:#5f9465}.k-bars text{font:550 10.5px var(--sans);fill:var(--soft);text-anchor:middle}
+.k-bars{width:100%;display:block;margin-top:14px}.k-bars line{stroke:var(--ink);stroke-width:1}.k-bars rect{rx:2}.k-bars .bad{fill:var(--red)}.k-bars .mid{fill:#e0915a}.k-bars .good{fill:#5f9465}.k-bars text{font:550 10.5px var(--sans);fill:var(--soft);text-anchor:middle}
 /* You */
 .u-head{background:var(--ink);color:#fff;padding:calc(16px + var(--sat,0px)) 16px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px}:is(.golfer,#_) .u-who{display:flex;align-items:center;gap:12px;padding:0;text-align:left;min-height:52px;color:#fff;min-width:0}.u-who i{flex:none;width:50px;height:50px;border-radius:50%;background:#3b6b50;display:grid;place-items:center;font:650 18px/1 var(--sans);font-style:normal}:is(.golfer,#_) .u-who b{display:block;font-size:17px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.u-who small{font-size:13px;color:#b9c9bb}.u-hcp{text-align:right;flex:none}:is(.golfer,#_) .u-hcp b{display:block;font:800 30px/1 var(--num);letter-spacing:-.03em}.u-hcp span{display:block;font-size:12.5px;font-weight:600;line-height:1.3;margin-top:3px}.u-hcp small{display:block;font-weight:500;font-size:12px;color:#b9c9bb}
 .u-nav{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--rule);background:var(--page);position:sticky;top:0;z-index:3;padding:0 8px}:is(.golfer,#_) .u-nav button{flex:none;min-height:44px;padding:0 10px;border-radius:0;font:600 14px/1 var(--sans);color:var(--soft)}:is(.golfer,#_) .u-nav [aria-current]{color:var(--ink);box-shadow:inset 0 -2.5px 0 var(--ink)}
@@ -135,7 +135,7 @@
 
 /* ---------- The yardages ----------
    A dark plate with one number you can read at arm's length. White is the real distance, green is what it plays like, yellow is people ahead. */
-@font-face{font-family:"Yardage";font-weight:400 900;src:url(/fonts/yardage.woff2) format("woff2");font-display:swap}
+
 :is(.golfer,#_) .g-bar{inset:calc(8px + var(--sat,0px)) 8px auto;background:none;box-shadow:none;padding:0;gap:6px;justify-content:space-between}
 :is(.golfer,#_) .g-bar>button:not(.g-title){width:44px;height:44px;min-height:44px;background:var(--night);color:#fff;border-radius:10px}
 :is(.golfer,#_) .g-bar .g-title{flex:0 1 auto;gap:12px;min-height:44px;padding:0 14px 0 0;background:var(--night);color:#fff;border-radius:10px;overflow:hidden}
@@ -160,7 +160,7 @@
 :is(.golfer,#_) .g-tabs,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs{background:var(--night);border-top:1px solid var(--night-3)}:is(.golfer,#_) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button:not([aria-current]){color:#93a39a;font-weight:600}:is(.golfer,#_) .g-tabs [aria-current],:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs [aria-current]{color:#fff!important}:is(.golfer,#_).a-wide .g-tabs{background:var(--night);border-left:0!important}:is(.golfer,#_).a-wide .g-tabs [aria-current]{background:var(--night-2)!important;box-shadow:inset 3px 0 0 var(--lime)}:is(.golfer,#_) .g-tabs i{border-color:var(--night)}
 :is(.golfer,#_) :is(h1,h2,h3){font-weight:750!important}:is(.golfer,#_) .main{font-weight:700;border-radius:10px}:is(.golfer,#_) .quiet{border-radius:10px}
 @media(max-width:350px){:is(.golfer,#_) .y-four [data-k=pin] b{font-size:46px}:is(.golfer,#_) .y-four [data-k=pin]{column-gap:8px;padding-left:10px}:is(.golfer,#_) .y-four button{padding-left:8px}:is(.golfer,#_) .y-four b{font-size:19px}:is(.golfer,#_) .g-bar .t-name{font-size:0!important;gap:6px!important}}
-:is(.golfer,#_),:is(.a-home,#_){--sans:"Yardage","Hanken Grotesk",system-ui,sans-serif;letter-spacing:.002em}
+:is(.golfer,#_),:is(.a-home,#_){--sans:"DM Sans",system-ui,sans-serif;letter-spacing:0}
 /* Panels that open above the plate are part of it, so they are dark too */
 :is(.golfer,#_) .y-sheet{--page:#121d17;--page-2:#1f2c25;--ink:#fff;--soft:#b5c2ba;--rule:#2a3830;--edge:#46564d;--green:#b9f27c;--blue:#7fb4ff;background:var(--page)}
 :is(.golfer,#_) .y-sheet .main{background:#fff;color:#0a130f}:is(.golfer,#_) .y-sheet .main:hover:not(:disabled){background:#e9eee6}:is(.golfer,#_) .y-sheet .y-big .like dd{color:var(--lime)}:is(.golfer,#_) .y-note{color:inherit}:is(.golfer,#_) .y-plus em,:is(.golfer,#_) .y-sheet .y-plus em{background:var(--lime);color:#0a130f}
@@ -176,13 +176,13 @@
 
 
 /* ---------- What the number is worth, and a round left open ---------- */
-:is(.golfer,#_) .y-strip.place{margin:0;background:#ffcf52;color:#1d1600;border:0;font-weight:600}:is(.golfer,#_) .u-warn{margin:0;padding:13px 16px;border-radius:12px;background:#fff1cc;color:#3a2a00;font-size:15.5px;line-height:1.4}:is(.golfer,#_) .u-warn b{display:block}
+:is(.golfer,#_) .y-strip.place{margin:0;background:#b7d3c2;color:#1d1600;border:0;font-weight:600}:is(.golfer,#_) .u-warn{margin:0;padding:13px 16px;border-radius:12px;background:#fde9da;color:#3a2a00;font-size:15.5px;line-height:1.4}:is(.golfer,#_) .u-warn b{display:block}
 :is(.golfer,#_) .cheer.pass{position:absolute;z-index:40;pointer-events:none;animation:fade .16s,fade .22s 1.05s reverse forwards}
-:is(.golfer,#_) .cheer.pass b{color:#fff;border-color:var(--flag,#ffcf52);background:none}
+:is(.golfer,#_) .cheer.pass b{color:#fff;border-color:var(--flag,#b7d3c2);background:none}
 
 /* ---------- Courses, Card and Pace ----------
    One family: a picture or a band of green on top, a white sheet pulled up over it, one big number, and rows that open. */
-:is(.golfer,#_) .fx{--pine:#0f3d2e;--line2:#dde4de;--sun:#ffd24a;--go:#1b7f4b;--slow:#b4530a;font-size:15px;line-height:1.4;min-height:100%;display:flex;flex-direction:column;background:var(--pine)}
+:is(.golfer,#_) .fx{--pine:#0f3d2e;--line2:#dde4de;--sun:#b7d3c2;--go:#1b7f4b;--slow:#b4530a;font-size:15px;line-height:1.4;min-height:100%;display:flex;flex-direction:column;background:var(--pine)}
 :is(.golfer,#_) .fx h2{font-size:25px!important;line-height:1.12;letter-spacing:-.02em!important}:is(.golfer,#_) .fx h3{font-size:18px!important;margin:0 0 8px!important}:is(.golfer,#_) .fx .why{font-size:15.5px;line-height:1.4}
 :is(.golfer,#_) .fx :is(.main,.quiet){min-height:54px;border-radius:16px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:9px;width:100%}:is(.golfer,#_) .fx .main{background:var(--pine)}:is(.golfer,#_) .fx .quiet{min-height:50px;font-size:16px}:is(.golfer,#_) .fx .main:hover:not(:disabled){background:#0a2e22}
 .fx-map{position:relative;flex:none;height:calc(min(358px,46vh) + var(--sat,0px));background:#23352a}.fx-map .gmap{position:absolute;inset:0}
@@ -210,28 +210,28 @@
 .fx-figs{display:flex;justify-content:space-between}.fx-figs p{display:grid;gap:3px}.fx-figs span{font-size:14.5px;color:var(--soft)}:is(.golfer,#_) .fx-figs b{font:850 40px/1 var(--num);letter-spacing:-.03em}.fx-line,.fx-bars{display:block;width:100%}.fx-line polyline{fill:none;stroke:#0f3d2e;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}.fx-line circle{fill:#fff;stroke:#0f3d2e;stroke-width:4}.fx-line text{font:800 16px var(--num);text-anchor:middle;fill:var(--ink)}.fx-line .d{font:600 13.5px var(--sans);fill:var(--soft);text-anchor:start}.fx-line .e{text-anchor:end}.fx-bars{margin-top:10px}.fx-bars rect{fill:#b9c6bd}.fx-bars .hit{fill:transparent}.fx-bars .bad{fill:#b4530a}.fx-bars .good{fill:#1b7f4b}.fx-bars text{font:650 13.5px var(--sans);text-anchor:middle;fill:var(--soft)}.fx-bars g{cursor:pointer}
 :is(.golfer,#_) .fx-rounds button{width:100%;display:flex;align-items:center;min-height:52px;padding:0;border-radius:0;border-top:1px solid #dde4de;font:650 16px/1.2 var(--sans);text-align:left}.fx-rounds span{flex:1}.fx-rounds small{margin-left:8px;font-weight:500;color:var(--soft)}:is(.golfer,#_) .fx-rounds b{font:800 20px/1 var(--num)}.fx-rounds em{font-style:normal;width:50px;text-align:right;color:var(--soft)}.fx-rounds li>div{padding:2px 0 14px;font-size:14px;color:var(--soft)}.fx-mini{display:grid;grid-template-columns:repeat(9,1fr);gap:8px 0;margin-bottom:10px}.fx-mini li{display:grid;justify-items:center;gap:3px}.fx-mini small{font-size:12px;margin:0}:is(.golfer,#_) .fx-mini i{font:700 14.5px/1 var(--num);width:26px;height:26px;display:grid;place-items:center;color:var(--ink);font-style:normal}
 /* card */
-.fx-hero{flex:none;color:#fff;padding:calc(24px + var(--sat,0px)) 22px 52px}.fx-hero>div{display:flex;justify-content:space-between;align-items:flex-end}.fx-hero span{display:block;font-size:16px;font-weight:600}:is(.golfer,#_) .fx-hero b{display:flex;align-items:baseline;gap:10px;font:850 84px/.94 var(--num);letter-spacing:-.045em}.fx-hero em{font:800 32px/1 var(--num);font-style:normal;color:#ffd24a;letter-spacing:-.02em}
+.fx-hero{flex:none;color:#fff;padding:calc(24px + var(--sat,0px)) 22px 52px}.fx-hero>div{display:flex;justify-content:space-between;align-items:flex-end}.fx-hero span{display:block;font-size:16px;font-weight:600}:is(.golfer,#_) .fx-hero b{display:flex;align-items:baseline;gap:10px;font:850 84px/.94 var(--num);letter-spacing:-.045em}.fx-hero em{font:800 32px/1 var(--num);font-style:normal;color:#1b4d3e;letter-spacing:-.02em}
 .fx-lead{margin:-6px -8px -4px}:is(.golfer,#_) .fx-lead button{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;border-radius:15px;text-align:left}:is(.golfer,#_) .fx-lead button:disabled{opacity:1}:is(.golfer,#_) .fx-lead [aria-pressed=true]{background:#eef2ee}:is(.golfer,#_) .fx-lead b{flex:1;font-size:17px;font-weight:700}.fx-lead small{display:block;font-size:12.5px;font-weight:500;color:var(--soft)}.fx-lead strong{font:800 23px/1 var(--num)}.fx-lead em{font-style:normal;font-weight:650;width:44px;text-align:right;color:var(--soft);font-size:16px}
 .fx-nines{display:grid;gap:10px}.fx-nine{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}:is(.golfer,#_) .fx-nine button{width:100%;min-height:58px;padding:0;display:grid;justify-items:center;align-content:center;gap:5px;border-radius:10px}.fx-nine small{font-size:13px;font-weight:600;color:var(--soft);line-height:1}.fx-nine .at small{color:var(--ink);font-weight:850}:is(.golfer,#_) .fx-nine i{width:31px;height:31px;display:grid;place-items:center;font:800 18px/1 var(--num);font-style:normal}.fx-nine .under{background:#d8412f;color:#fff;border-radius:50%}.fx-nine .over{background:#d5ded7;border-radius:8px}.fx-nine .far{background:#a9baaf;border-radius:8px}.fx-nine .none::before{content:"";width:6px;height:6px;border-radius:50%;background:#a9b6ad}.fx-nine .at .none{border:2px dashed #0f3d2e;border-radius:50%}.fx-nine .at .none::before{display:none}
 .fx-rings{display:flex;justify-content:space-around}.fx-ring{display:grid;justify-items:center;gap:6px;font-size:14.5px;color:var(--soft)}.fx-ring svg{width:76px;height:76px}.fx-ring circle{fill:none;stroke:#dde4de;stroke-width:9}.fx-ring .on{stroke:#0f3d2e;stroke-linecap:round}.fx-ring text{font:800 20px var(--num);text-anchor:middle;fill:var(--ink)}:is(.golfer,#_) .fx-ring b{height:76px;display:grid;place-items:center;font:850 42px/1 var(--num);color:var(--ink)}
-.fx-done{flex:none;min-height:calc(min(600px,76vh) + var(--sat,0px));background:#0b1f16 34% 20%/cover;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:calc(22px + var(--sat,0px)) 22px 48px}.fx-done .d-top{display:flex;justify-content:space-between;gap:14px;font-size:17px;font-weight:700;text-shadow:0 1px 6px #0b1f1680}.fx-done .d-top span{display:block;font-weight:600}.fx-done .d-top .logo{flex:none}.fx-done .d-low{display:grid;gap:14px}.fx-done .d-num{display:flex;align-items:baseline;gap:12px}:is(.golfer,#_) .fx-done .d-num b{font:850 116px/.8 var(--num);letter-spacing:-.05em}.fx-done .d-num em{font:800 38px/1 var(--num);font-style:normal;color:#ffd24a}.fx-done .d-low>p{font-size:20px;font-weight:700;line-height:1.32}.fx-done dl{display:flex;justify-content:space-between}.fx-done dt{font-size:14px;font-weight:600}:is(.golfer,#_) .fx-done dd{font:800 23px/1.1 var(--num)}:is(.golfer,#_) .fx-done .main{background:#fff;color:var(--ink)}:is(.golfer,#_) .fx-done .main:hover{background:#e9eee6}
+.fx-done{flex:none;min-height:calc(min(600px,76vh) + var(--sat,0px));background:#0b1f16 34% 20%/cover;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:calc(22px + var(--sat,0px)) 22px 48px}.fx-done .d-top{display:flex;justify-content:space-between;gap:14px;font-size:17px;font-weight:700;text-shadow:0 1px 6px #0b1f1680}.fx-done .d-top span{display:block;font-weight:600}.fx-done .d-top .logo{flex:none}.fx-done .d-low{display:grid;gap:14px}.fx-done .d-num{display:flex;align-items:baseline;gap:12px}:is(.golfer,#_) .fx-done .d-num b{font:850 116px/.8 var(--num);letter-spacing:-.05em}.fx-done .d-num em{font:800 38px/1 var(--num);font-style:normal;color:#b7d3c2}.fx-done .d-low>p{font-size:20px;font-weight:700;line-height:1.32}.fx-done dl{display:flex;justify-content:space-between}.fx-done dt{font-size:14px;font-weight:600}:is(.golfer,#_) .fx-done dd{font:800 23px/1.1 var(--num)}:is(.golfer,#_) .fx-done .main{background:#fff;color:var(--ink)}:is(.golfer,#_) .fx-done .main:hover{background:#e9eee6}
 /* pace */
 .fx-finish{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.fx-finish>p>span{display:block;font-size:15.5px;color:var(--soft)}:is(.golfer,#_) .fx-finish b{display:block;font:850 58px/.95 var(--num);letter-spacing:-.04em}.fx-finish .fx-side{text-align:right;font-size:16px;font-weight:700;line-height:1.35}
-:is(.golfer,#_) .fx-track{position:relative;width:100%;padding:0;min-height:0;border-radius:0;display:block;margin:-10px 0 -4px}.fx-track svg:not(.wk){display:block;width:100%}.fx-track rect{fill:#dce4de}.fx-track .done{fill:#1b7f4b}.fx-track .late{fill:#b4530a}.fx-track .now{fill:#14201a}.fx-track .wait{fill:#ffd24a}.fx-track text{font:650 13.5px var(--sans);text-anchor:middle;fill:var(--soft)}.fx-track text.on{fill:var(--ink);font-weight:850}.fx-track>i{position:absolute;bottom:45%;transform:translateX(-50%);color:#0f3d2e;transition:left 1s;line-height:0}
+:is(.golfer,#_) .fx-track{position:relative;width:100%;padding:0;min-height:0;border-radius:0;display:block;margin:-10px 0 -4px}.fx-track svg:not(.wk){display:block;width:100%}.fx-track rect{fill:#dce4de}.fx-track .done{fill:#1b7f4b}.fx-track .late{fill:#b4530a}.fx-track .now{fill:#14201a}.fx-track .wait{fill:#b7d3c2}.fx-track text{font:650 13.5px var(--sans);text-anchor:middle;fill:var(--soft)}.fx-track text.on{fill:var(--ink);font-weight:850}.fx-track>i{position:absolute;bottom:45%;transform:translateX(-50%);color:#0f3d2e;transition:left 1s;line-height:0}
 .fx-hole{background:#eef2ee;border-radius:18px;padding:13px 16px 14px;font-size:14.5px;color:var(--soft)}.fx-hole p{display:flex;justify-content:space-between}:is(.golfer,#_) .fx-hole b{font-size:16.5px;color:var(--ink);font-weight:750}.fx-hole div{height:12px;border-radius:6px;background:#d3ddd6;overflow:hidden;margin:9px 0 8px}.fx-hole i{display:block;height:100%;border-radius:6px;background:#1b7f4b;transition:width .6s}.fx-hole i.late{background:#b4530a}
-.fx-rows{display:grid;gap:12px}.fx-rows li{display:flex;align-items:center;gap:12px}.fx-rows .wait i{background:#ffd24a;color:#14201a}.fx-rows .move i{background:#f8e3d4;color:#b4530a}.fx-rows .good i{color:#1b7f4b}:is(.golfer,#_) .fx-rows b{font-size:16.5px}
+.fx-rows{display:grid;gap:12px}.fx-rows li{display:flex;align-items:center;gap:12px}.fx-rows .wait i{background:#b7d3c2;color:#14201a}.fx-rows .move i{background:#f8e3d4;color:#b4530a}.fx-rows .good i{color:#1b7f4b}:is(.golfer,#_) .fx-rows b{font-size:16.5px}
 :is(.golfer,#_) .fx-link{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:#0f3d2e;font:700 16px/1 var(--sans);margin:-4px 0}
-:is(.golfer,#_) .fx-every{width:100%;border-collapse:collapse;font-size:15.5px}:is(.golfer,#_) .fx-every :is(th,td){height:49px;padding:0 4px;text-align:left;border-top:1px solid #dde4de;font-weight:600}:is(.golfer,#_) .fx-every thead th{height:26px;border:0;font-size:13px;color:var(--soft)}:is(.golfer,#_) .fx-every tbody th{font:800 18px/1 var(--num);width:42px;padding-left:10px}.fx-every td:nth-child(2){color:var(--soft);width:82px}:is(.golfer,#_) .fx-every td:last-child{text-align:right;padding-right:10px}.fx-every .past td{color:var(--soft)}.fx-every td .ic{color:#1b7f4b;font-size:20px}.fx-every em{font-style:normal;font-size:14px;font-weight:750;white-space:nowrap}:is(.golfer,#_) .fx-every em.wait{display:inline-block;width:auto;min-width:0;background:#ffd24a;color:#14201a;border-radius:11px;padding:5px 9px}.fx-every em.open{color:#1b7f4b}:is(.golfer,#_) .fx-every .late{color:#b4530a}:is(.golfer,#_) .fx-every .now :is(th,td){background:#eef2ee;color:var(--ink);font-weight:750}.fx-every .now th{border-radius:13px 0 0 13px}.fx-every .now td:last-child{border-radius:0 13px 13px 0;color:#0f3d2e!important}.fx-every tbody tr{cursor:pointer}
+:is(.golfer,#_) .fx-every{width:100%;border-collapse:collapse;font-size:15.5px}:is(.golfer,#_) .fx-every :is(th,td){height:49px;padding:0 4px;text-align:left;border-top:1px solid #dde4de;font-weight:600}:is(.golfer,#_) .fx-every thead th{height:26px;border:0;font-size:13px;color:var(--soft)}:is(.golfer,#_) .fx-every tbody th{font:800 18px/1 var(--num);width:42px;padding-left:10px}.fx-every td:nth-child(2){color:var(--soft);width:82px}:is(.golfer,#_) .fx-every td:last-child{text-align:right;padding-right:10px}.fx-every .past td{color:var(--soft)}.fx-every td .ic{color:#1b7f4b;font-size:20px}.fx-every em{font-style:normal;font-size:14px;font-weight:750;white-space:nowrap}:is(.golfer,#_) .fx-every em.wait{display:inline-block;width:auto;min-width:0;background:#b7d3c2;color:#14201a;border-radius:11px;padding:5px 9px}.fx-every em.open{color:#1b7f4b}:is(.golfer,#_) .fx-every .late{color:#b4530a}:is(.golfer,#_) .fx-every .now :is(th,td){background:#eef2ee;color:var(--ink);font-weight:750}.fx-every .now th{border-radius:13px 0 0 13px}.fx-every .now td:last-child{border-radius:0 13px 13px 0;color:#0f3d2e!important}.fx-every tbody tr{cursor:pointer}
 .fx-alerts li{display:flex;align-items:center;gap:14px;min-height:68px;border-top:1px solid #dde4de}.fx-alerts span{flex:1;font-size:14.5px;color:var(--soft);line-height:1.3}:is(.golfer,#_) .fx-alerts b{display:block;font-size:17px;color:var(--ink)}:is(.golfer,#_) .fx-alerts button{flex:none;width:58px;height:34px;min-height:34px;padding:4px;border-radius:17px;background:#8f9c94;display:flex}:is(.golfer,#_) .fx-alerts [aria-checked=true]{background:#1b7f4b;justify-content:flex-end}.fx-alerts button i{width:26px;height:26px;border-radius:50%;background:#fff}
 /* as many strokes as it took */
 :is(.golfer,#_) .s-tiles{display:flex;gap:6px}.s-row{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}:is(.golfer,#_) .s-row button{flex:0 0 calc((100% - 24px)/5);padding-inline:0}:is(.golfer,#_) .s-tiles button{min-height:66px}:is(.golfer,#_) .s-tiles.small button{min-height:54px}:is(.golfer,#_) .s-tiles .s-plus{flex:0 0 48px;padding:0;background:#0f3d2e;color:#fff;font-size:21px}:is(.golfer,#_) .s-tiles.putts button{min-height:50px}:is(.golfer,#_) .s-tiles .sc.double{background:#a9baaf}:is(.golfer,#_) .s-tiles span:not(.ic){white-space:nowrap;font-size:12.5px}
 /* one tap to mark a ball */
 .t-sheet header{gap:8px}.t-sheet header h2{flex:1}:is(.golfer,#_) .t-sheet header .word{width:auto;display:flex;gap:6px;align-items:center;font:650 14px/1 var(--sans);padding:0 10px}.t-now{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.t-now p{display:grid;grid-template-columns:auto 1fr;column-gap:7px;align-items:baseline}.t-now span:not(.sr){grid-column:1/-1;font-size:13.5px;color:var(--soft)}:is(.golfer,#_) .t-now b{font:850 50px/.95 var(--num);letter-spacing:-.04em}.t-now small{font-size:14.5px;color:var(--soft)}:is(.golfer,#_) .y-sheet .t-now select:not([type=checkbox]):not(.x){min-height:48px;min-width:150px;color:#fff;background:#1f2c25;border-color:#46564d;font-weight:650}
-:is(.golfer,#_) .t-mark{width:100%;min-height:62px;border-radius:16px;background:#ffd24a;color:#14201a;font:800 19px/1 var(--num);display:flex;align-items:center;justify-content:center;gap:10px}:is(.golfer,#_) .t-mark .ic{font-size:24px;color:inherit}:is(.golfer,#_) .t-mark:disabled{opacity:.45}:is(.golfer,#_) .t-sheet .t-hint{font-size:13.5px;padding-bottom:0!important}.t-sheet ol{max-height:138px}:is(.golfer,#_) .t-green{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+:is(.golfer,#_) .t-mark{width:100%;min-height:62px;border-radius:16px;background:#b7d3c2;color:#14201a;font:800 19px/1 var(--num);display:flex;align-items:center;justify-content:center;gap:10px}:is(.golfer,#_) .t-mark .ic{font-size:24px;color:inherit}:is(.golfer,#_) .t-mark:disabled{opacity:.45}:is(.golfer,#_) .t-sheet .t-hint{font-size:13.5px;padding-bottom:0!important}.t-sheet ol{max-height:138px}:is(.golfer,#_) .t-green{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
 .t-putt{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}:is(.golfer,#_) .t-putt button{min-height:62px;background:#1f2c25;color:#fff;border-radius:13px;font:800 23px/1 var(--num);padding:0}
 :is(.golfer,#_) .y-traps{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 12px;border-radius:8px;background:var(--page-2);font-size:13px;color:var(--soft)}.y-traps>span{flex:1}:is(.golfer,#_) .y-traps b{display:block;font-size:14.5px;color:var(--ink)}.y-traps em{font:650 13px/1 var(--sans);font-style:normal;color:#b9f27c}:is(.golfer,#_) .y-big dd small{font:600 14px/1 var(--num);color:var(--soft);margin-left:6px;letter-spacing:0}
 /* a birdie, and things worth waiting for */
-:is(.golfer,#_) .cheer.pass{background:#ffd24a;color:#14201a;align-content:center;padding-bottom:26%;animation:fade .16s,fade .24s 1.94s reverse forwards}:is(.golfer,#_) .cheer.pass b{width:min(230px,56vw);height:min(230px,56vw);border:10px solid #d8412f;border-radius:50%;outline:0;background:none;color:#14201a;display:grid;place-items:center;font:850 min(150px,36vw)/1 var(--num);animation:pop .5s cubic-bezier(.2,.9,.3,1.5)}:is(.golfer,#_) .cheer.pass strong{font:850 52px/1 var(--num);letter-spacing:-.03em;color:inherit}:is(.golfer,#_) .cheer.pass span{font:700 18px/1.3 var(--sans);color:inherit;opacity:1}.cheer .hill{position:absolute;inset:auto 0 0;width:100%;height:30%;fill:#0f3d2e;animation:fx-up .6s cubic-bezier(.2,.8,.2,1)}
+:is(.golfer,#_) .cheer.pass{background:#b7d3c2;color:#14201a;align-content:center;padding-bottom:26%;animation:fade .16s,fade .24s 1.94s reverse forwards}:is(.golfer,#_) .cheer.pass b{width:min(230px,56vw);height:min(230px,56vw);border:10px solid #d8412f;border-radius:50%;outline:0;background:none;color:#14201a;display:grid;place-items:center;font:850 min(150px,36vw)/1 var(--num);animation:pop .5s cubic-bezier(.2,.9,.3,1.5)}:is(.golfer,#_) .cheer.pass strong{font:850 52px/1 var(--num);letter-spacing:-.03em;color:inherit}:is(.golfer,#_) .cheer.pass span{font:700 18px/1.3 var(--sans);color:inherit;opacity:1}.cheer .hill{position:absolute;inset:auto 0 0;width:100%;height:30%;fill:#0f3d2e;animation:fx-up .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes hop{50%{transform:translateY(-6px)}}.logo.walk g path{animation:hop 1s ease-in-out infinite}.logo.walk g:nth-of-type(2) path{animation-delay:.16s}.logo.walk g:nth-of-type(3) path{animation-delay:.32s}.fx-load{display:grid;justify-items:center;align-content:center;gap:18px;min-height:70vh;color:#0f3d2e}.fx-load p{color:#4e5c54;font-weight:600}
 :is(.a-home,#_) .h-top{position:static;height:auto;min-height:0;margin:0;border-radius:0;justify-content:space-between;background:#0f3d2e;color:#fff;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding:calc(20px + var(--sat,0px)) 22px 20px}.h-top .logo{flex:none;width:min(150px,38vw);height:auto}:is(.a-home,#_) .h-top p{font-size:min(16px,4.4vw);line-height:1.35;font-weight:700;white-space:nowrap;margin:0}
 @media(prefers-reduced-motion:reduce){.logo.walk path,.fx-over,.fx-paper,.fx-walk,.cheer .hill{animation:none!important}.fx-track>i{transition:none}}
@@ -259,3 +259,373 @@
 .wrong{display:flex;flex-wrap:wrap;gap:8px}:is(.golfer,#_) .wrong button{min-height:46px;padding:0 15px;border-radius:14px;background:#eef2ee;font-weight:650}:is(.golfer,#_) .wrong [aria-pressed=true]{background:#0f3d2e;color:#fff}
 @container (max-width:350px){.cl-call{flex-direction:column}.cl-tell{grid-template-columns:1fr}}
 @media(max-height:520px){.fx-golden{height:130px}}
+
+/* ---------- You: the top, bag tags, bests and the handicap ---------- */
+:is(.golfer,#_) .me-hero{--sun:#b7d3c2;color:#fff;padding:calc(18px + var(--sat,0px)) 16px 0;background:repeating-radial-gradient(circle at 88% -10%,transparent 0 26px,#ffffff0d 26px 27px),linear-gradient(160deg,#145039,#0c3022 70%);border-radius:0 0 22px 22px}
+.me-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+:is(.golfer,#_) .me-who{display:flex;align-items:center;gap:13px;padding:0;background:none;color:#fff;text-align:left;min-width:0;min-height:56px}
+.me-who>span{min-width:0;display:grid;gap:1px}:is(.golfer,#_) .me-who b{font:800 21px/1.15 var(--sans);letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.me-who small{font-size:13.5px;color:#c9dbd0}.me-home{display:flex;align-items:center;gap:5px;color:#fff!important;font-weight:600}.me-home .ic{font-size:13px;color:var(--sun)}
+.me-face{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#2a6b4f;color:#fff;font:800 20px/1 var(--sans);font-style:normal;overflow:hidden;box-shadow:0 0 0 3px #ffffff26}.me-face img{width:100%;height:100%;object-fit:cover}.me-face.big{width:92px;height:92px;font-size:30px;box-shadow:0 0 0 3px var(--rule)}
+:is(.golfer,#_) .me-hc{flex:none;display:grid;justify-items:end;gap:2px;padding:2px 0 0;background:none;color:#fff;min-height:56px;text-align:right}.me-hc>span{font-size:12.5px;font-weight:700;color:#c9dbd0}:is(.golfer,#_) .me-hc b{font:800 44px/0.95 var(--num);color:var(--sun);letter-spacing:-.02em}.me-hc small{font-size:12.5px;font-weight:600;color:#c9dbd0}.me-hc small.down{color:#9be3a5}.me-hc small.up{color:#ffc2a8}
+.me-spark{width:92px;height:26px;overflow:visible}.me-spark path{fill:none;stroke:#ffffff99;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.me-spark circle{fill:var(--sun)}
+.me-strip{display:grid;grid-template-columns:repeat(4,1fr);margin:18px -4px 0;padding:13px 0 15px;border-top:1px solid #ffffff22}.me-strip div{display:grid;justify-items:center;gap:1px}:is(.golfer,#_) .me-strip dd{font:800 24px/1.05 var(--num);color:#fff}.me-strip dt{font-size:12px;font-weight:600;color:#bcd0c4}
+.me-photo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.me-photo label{display:flex;align-items:center;gap:8px;padding:0 14px;cursor:pointer;position:relative}.me-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.me-tags{display:flex;gap:11px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px 8px;scroll-snap-type:x mandatory}.me-tags li{flex:none;scroll-snap-align:start}
+:is(.golfer,#_) .me-tags button{position:relative;width:150px;min-height:182px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:34px 14px 13px;border-radius:20px 20px 14px 14px;background:linear-gradient(135deg,#ffffff1f,#0000 55%),repeating-linear-gradient(-45deg,#0000 0 9px,#ffffff08 9px 10px),var(--tag);color:#fff;box-shadow:0 6px 16px -8px #0b1f16aa}
+.me-tags button>i{position:absolute;top:11px;left:50%;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:var(--page);box-shadow:inset 0 2px 3px #0005}
+:is(.golfer,#_) .me-tags b{font:800 16.5px/1.15 var(--sans);letter-spacing:-.01em}.me-tags small{font-size:12px;color:#ffffffb3;margin-top:1px}:is(.golfer,#_) .me-tags strong{margin-top:auto;font:800 38px/1 var(--num)}.me-tags span{font-size:12.5px;font-weight:600;color:#ffffffcc}
+.me-best{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.me-best li{background:var(--page-2);border-radius:14px;padding:12px 13px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}.me-best .ic{grid-row:span 3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#0f3d2e;color:#b7d3c2;font-size:17px;align-self:start}:is(.golfer,#_) .me-best b{font:800 25px/1.05 var(--num)}.me-best span{font-size:13.5px;font-weight:600}.me-best small{font-size:12px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc{display:grid;gap:18px}.hc-big{display:flex;align-items:baseline;gap:12px}:is(.golfer,#_) .hc-big b{font:800 58px/1 var(--num);color:#0f3d2e;letter-spacing:-.02em}.hc-big span{color:var(--soft);font-size:14px;font-weight:600}
+.hc-need p{color:var(--soft)}.hc-dots{display:flex;gap:6px;margin-top:10px}.hc-dots i{flex:1;height:10px;border-radius:5px;background:var(--rule)}.hc-dots i.on{background:#1b7f4b}
+.hc-facts{display:grid;gap:10px}.hc-facts li{display:flex;gap:12px;background:var(--page-2);border-radius:14px;padding:12px 14px}.hc-facts li.go{background:#e4ece7}.hc-facts .ic{flex:none;font-size:20px;color:#0f3d2e;margin-top:2px}.hc-facts p{color:var(--soft);font-size:14px;line-height:1.4}:is(.golfer,#_) .hc-facts b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:1px}
+.hc-bars{display:flex;align-items:flex-end;gap:4px;height:76px;padding-bottom:2px;border-bottom:1px solid var(--rule)}.hc-bars i{flex:1;border-radius:4px 4px 0 0;background:#cfd8d0}.hc-bars i.use{background:#1b7f4b}
+.hc-how summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.hc-how ul{display:grid;gap:8px;padding-left:18px;list-style:disc;color:var(--soft);font-size:14px;line-height:1.45}
+.me-course{display:grid;gap:18px}.me-holes{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;padding-bottom:2px}.me-holes li{flex:1;min-width:17px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--soft)}.me-holes i{width:100%;border-radius:4px;background:#cfd8d0}.me-holes .under i{background:#1b7f4b}.me-holes .par i{background:#7fb08f}.me-holes .bogey i{background:#e0915a}.me-holes .worse i{background:#bb3b2b}.me-holes b{font-size:10.5px;color:var(--ink);font-weight:700}
+.me-rounds button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0;background:none;border-bottom:1px solid var(--rule);text-align:left}.me-rounds small{display:block;color:var(--soft);font-size:12.5px}:is(.golfer,#_) .me-rounds b{font:800 20px/1 var(--num)}.me-rounds em{font-style:normal;font-size:13px;color:var(--soft);margin-left:6px}
+:is(.golfer,#_) .u-nav{border-radius:0}
+@container (min-width:620px){.me-best{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.p-unseen{background:#e4ece7;border-radius:14px;padding:12px 14px;font-size:14px;color:#4e5c54;line-height:1.4}:is(.golfer,#_) .p-unseen b{display:block;color:#0b1410;font-size:15px}
+
+/* Tap targets and the smallest text (design audit, December 2026) */
+
+:is(.golfer,#_) .pick2 button,:is(.golfer,#_) .a-pick button{min-height:44px}
+:is(.golfer,#_) .g-bar>button,:is(.golfer,#_) .g-rail>button{min-width:44px;min-height:44px}
+:is(.golfer,#_) .st-get{min-height:44px!important}
+:is(.golfer,#_) details>summary{min-height:44px}
+:is(.golfer,#_) ol>li>button{min-height:44px}
+:is(.golfer,#_) .main:disabled{background:var(--page-2)!important;color:var(--soft)!important;box-shadow:inset 0 0 0 1px var(--rule)!important;opacity:1!important}
+:is(.golfer,#_) .me-hc b.none{font:700 20px/1.2 var(--sans);color:#fff}
+:is(.golfer,#_) .y-index{overflow-y:auto}:is(.golfer,#_) .y-index li{min-height:44px}:is(.golfer,#_) .y-index button{min-height:44px}
+
+/* ==========================================================================
+   Look, December 2026: white, the course's greens, one friendly round font.
+   No yellow. Soft grey tiles and pill buttons instead of boxes and borders.
+   ========================================================================== */
+
+:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f1f4f2;--wash:#f1f4f2;--mist:#e9eeeb;--rule:#e2e0d8;--line:#e2e0d8;--edge:#d3dbd6;--ink:#181c19;--soft:#5c665e;--field:#6b776f;--green:#1b4d3e;--green-dark:#143a2f;--lime:#b7d3c2;--flag:#b7d3c2;--gold:#b7d3c2;--red:#c43c2c;--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Gabarito",system-ui,sans-serif;--head:"Gabarito",system-ui,sans-serif;--wide:"Gabarito",system-ui,sans-serif;letter-spacing:0;font-family:var(--sans)}
+:is(.golfer,#_) .fx{--pine:#0f3d2e;--sun:#e4ece7;--line2:#e2e0d8;--go:#1b4d3e;background:#fff}
+
+/* Buttons: one green pill, one soft grey pill */
+:is(.golfer,#_) .main,:is(.a-home,#_) .main{border-radius:999px;background:var(--green);color:#fff;font:600 16.5px/1.1 var(--sans);box-shadow:none}
+:is(.golfer,#_) .main:hover:not(:disabled){background:var(--green-dark)}
+:is(.golfer,#_) .quiet,:is(.a-home,#_) .quiet{background:var(--page-2);box-shadow:none;border-radius:999px;font:600 15px/1.15 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .quiet:hover:not(:disabled){background:var(--mist)}
+:is(.golfer,#_) .main:disabled{background:var(--page-2)!important;color:var(--field)!important;box-shadow:none!important}
+
+/* Page tops: words, not banners. The mark lives in the top bar only. */
+:is(.golfer,#_) .fx-hero{color:var(--ink);padding:calc(22px + var(--sat,0px)) 20px 6px}
+:is(.golfer,#_) .fx-hero .logo{display:none}
+:is(.golfer,#_) .fx-hero span{font:600 15px/1.3 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .fx-hero b{font:700 60px/1 var(--num);letter-spacing:-.02em;color:var(--ink)}
+:is(.golfer,#_) .fx-hero em{font:600 26px/1 var(--num);color:var(--green);letter-spacing:0}
+:is(.golfer,#_) .fx-sheet{margin-top:0;border-radius:0;box-shadow:none;padding-top:10px}
+:is(.golfer,#_) .fx-sheet h2{font:700 26px/1.15 var(--sans);letter-spacing:-.01em}
+:is(.golfer,#_) .fx-golden+.fx-sheet,:is(.golfer,#_) .fx-done+.fx-sheet,:is(.golfer,#_) .fx-map+.fx-sheet{margin-top:-24px;border-radius:24px 24px 0 0}
+:is(.golfer,#_) .fx-golden h2{font:700 34px/1.05 var(--sans)!important}
+
+/* Find a course: white top with the mark, no slogan banner */
+:is(.a-home,#_) .h-top{background:#fff;color:var(--ink);border-bottom:1px solid var(--rule);padding:calc(14px + var(--sat,0px)) 20px 14px}
+:is(.a-home,#_) .h-top p{display:none}
+:is(.a-home,#_) .h-top .logo{width:118px}
+:is(.a-home,#_) h1,:is(.a-home,#_) h2{font-family:var(--sans);letter-spacing:-.01em}
+
+/* Tiles and rows: soft grey, round, no outlines */
+:is(.golfer,#_) .fx-open{border-top:0}
+:is(.golfer,#_) .fx-open button{border-bottom:1px solid var(--rule)}
+:is(.golfer,#_) .fx-open i{background:var(--page-2);border-radius:14px}
+:is(.golfer,#_) .fx-open b{font:600 16.5px/1.25 var(--sans)}
+:is(.golfer,#_) .cl-food{background:var(--page-2);border-radius:22px}
+:is(.golfer,#_) .cl-food.ready{background:#e4ece7}
+:is(.golfer,#_) .cl-tell button{background:var(--page-2);border-radius:18px}
+:is(.golfer,#_) .cl-note{background:#e4ece7}
+:is(.golfer,#_) .cl-call a.quiet{border-radius:22px}
+:is(.golfer,#_) .t-list>div{box-shadow:none;background:var(--page-2);border-radius:22px}
+:is(.golfer,#_) .t-list div>button+button{border-top:1px solid #e2e0d8}
+:is(.golfer,#_) .t-list [aria-pressed=true]{background:#e4ece7}
+:is(.golfer,#_) .a-pick button{box-shadow:none;background:var(--page-2);border-radius:999px}
+:is(.golfer,#_) .a-pick [aria-pressed=true]{background:var(--ink);color:#fff}
+:is(.golfer,#_) .pick2>div{box-shadow:none;background:var(--page-2);border-radius:999px;padding:3px}
+:is(.golfer,#_) .pick2 button{border-radius:999px}
+:is(.golfer,#_) .pick2 [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #181c1929}
+:is(.golfer,#_) .u-focus,:is(.golfer,#_) .hc-facts li,:is(.golfer,#_) .me-best li{background:var(--page-2);border-radius:20px}
+:is(.golfer,#_) .hc-facts li.go{background:#e4ece7}
+:is(.golfer,#_) .p-unseen{background:#fff3e6}
+:is(.golfer,#_) :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea){border-radius:14px;background:var(--page-2);border-color:transparent}
+
+/* You: white, like a profile, with three soft tiles */
+:is(.golfer,#_) .me-hero{color:var(--ink);background:#fff;border-radius:0;padding:calc(20px + var(--sat,0px)) 18px 4px}
+:is(.golfer,#_) .me-who{color:var(--ink)}:is(.golfer,#_) .me-who small{color:var(--soft)}:is(.golfer,#_) .me-home{color:var(--ink)!important}:is(.golfer,#_) .me-home .ic{color:var(--green)}
+:is(.golfer,#_) .me-face{background:var(--green);box-shadow:none;width:72px;height:72px;font-size:24px}
+:is(.golfer,#_) .me-who b{font:700 24px/1.15 var(--sans)}
+:is(.golfer,#_) .me-hc{color:var(--ink);background:var(--page-2);border-radius:20px;padding:10px 14px;justify-items:start;text-align:left;min-width:112px}
+:is(.golfer,#_) .me-hc>span,:is(.golfer,#_) .me-hc small{color:var(--soft)}
+:is(.golfer,#_) .me-hc b{font:700 36px/1 var(--num);color:var(--ink);letter-spacing:-.01em}
+:is(.golfer,#_) .me-hc b.none{font:600 18px/1.2 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .me-hc small.down{color:var(--green)}:is(.golfer,#_) .me-hc small.up{color:#b4530a}
+:is(.golfer,#_) .me-spark path{stroke:#9aa79f}:is(.golfer,#_) .me-spark circle{fill:var(--green)}
+:is(.golfer,#_) .me-strip{border-top:0;gap:8px;margin:16px 0 0;padding:0 0 14px}
+:is(.golfer,#_) .me-strip div{background:var(--page-2);border-radius:18px;padding:12px 4px;justify-items:center}
+:is(.golfer,#_) .me-strip dd{color:var(--ink);font:700 24px/1 var(--num)}:is(.golfer,#_) .me-strip dt{color:var(--soft);font-size:13px}
+:is(.golfer,#_) .me-tags button{border-radius:22px;background:var(--tag);box-shadow:none}
+:is(.golfer,#_) .me-best .ic{background:#e4ece7;color:var(--green)}
+:is(.golfer,#_) .hc-big b{color:var(--ink)}
+:is(.golfer,#_) .hc-bars i.use,:is(.golfer,#_) .hc-dots i.on{background:var(--green)}
+
+/* Numbers on the map and in the dock keep their own weight, in the one font */
+:is(.golfer,#_) .g-yards b,:is(.golfer,#_) .y-dock b{font-family:var(--num)}
+
+/* Top strip and tab bar: white, like the rest of the app */
+.strip{background:#fff!important;border-bottom:1px solid #e2e0d8}
+.app .strip .st-home,.app .strip button{color:#181c19!important}
+.st-logo img{filter:none!important}
+.app .strip .st-get{background:#1b4d3e!important;color:#fff!important;border-radius:999px!important;border:0!important}
+:is(.golfer,#_) .g-tabs,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs{background:#fff;border-top:1px solid #e2e0d8;padding:6px 8px calc(6px + var(--sab,0px));gap:4px}
+:is(.golfer,#_) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button:not([aria-current]){color:#5c665e!important;border-radius:16px;min-height:50px;font-weight:500}
+:is(.golfer,#_) .g-tabs [aria-current],:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs [aria-current]{color:#1b4d3e!important;background:#e4ece7!important;font-weight:600}
+:is(.golfer,#_) .g-tabs i{border-color:#fff}
+:is(.golfer,#_).a-wide .g-tabs [aria-current]{box-shadow:none}
+
+/* One green for every main button */
+:is(.golfer,#_) .fx .main{background:var(--green)}
+:is(.golfer,#_) .fx .main:hover:not(:disabled){background:var(--green-dark)}
+:is(.golfer,#_) .cl-call .main{background:var(--green)}
+
+/* Find a course: the mark is already in the top strip */
+:is(.a-home,#_) .h-top{display:none}
+
+/* Tees: soft rows, no length bars, a quiet green tag */
+.t-list .t-len{display:none}
+.t-list b em{background:#e4ece7!important;color:#143a2f!important;border-radius:999px!important}
+:is(.golfer,#_) .t-list [aria-pressed=true]{background:#e4ece7;box-shadow:inset 0 0 0 2px #1b4d3e;border-radius:18px}
+:is(.golfer,#_) .s-tiles button{border-radius:16px}
+
+/* You header, laid out like a profile: photo, name, then soft tiles */
+:is(.golfer,#_) .me-top{flex-direction:column;align-items:stretch;gap:16px}
+:is(.golfer,#_) .me-who{flex-direction:column;align-items:flex-start;gap:12px}
+:is(.golfer,#_) .me-who b{font:700 28px/1.1 var(--sans);white-space:normal}
+:is(.golfer,#_) .me-hc{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l n" "s n";align-items:center;width:100%;min-width:0;padding:14px 18px;border-radius:20px;gap:2px 12px}
+:is(.golfer,#_) .me-hc>span{grid-area:l;font-size:14px;font-weight:600}
+:is(.golfer,#_) .me-hc>b{grid-area:n}
+:is(.golfer,#_) .me-hc>small{grid-area:s;font-size:13.5px}
+:is(.golfer,#_) .me-hc>svg,:is(.golfer,#_) .me-hc>.me-spark{display:none}
+:is(.golfer,#_) .s-tiles>button:last-child:not([aria-pressed=true]){background:var(--page-2);color:var(--ink)}
+:is(.golfer,#_) .s-tiles>button:last-child:not([aria-pressed=true]) .ic{color:var(--ink)!important}
+
+/* ==========================================================================
+   Fairway tokens (Dec 2026). Five colours, two typefaces, four type sizes.
+   ground  #f6f5f0  the page: soft, never pure white, easy outdoors
+   surface #ffffff  anything you tap or read as a unit sits on this
+   ink     #181c19  text
+   muted   #5c665e  second lines and labels (5.2:1 on ground)
+   fairway #1b4d3e  the one accent: main button, the tab you are on, good news
+   Status only, never decoration: wait #b5683a, problem #a84a3a, map text #b7d3c2.
+   Type: Jakarta for titles and every number. Figtree for reading text.
+   Sizes: 13 label, 16 body, 24 title, 44 number (the hole screen yardage is its own).
+   Spacing: 4, 8, 12, 16, 24, 32. Radius: 999 pills, 20 cards, 28 sheets.
+   ========================================================================== */
+:is(.golfer,#_),:is(.a-home,#_){--page:#f6f5f0;--page-2:#fff;--wash:#f6f5f0;--mist:#eeece5;--rule:#e2e0d8;--line:#e2e0d8;--ink:#181c19;--soft:#5c665e;--field:#6b716a;--green:#1b4d3e;--green-dark:#143a2f;--tint:#e4ece7;--red:#a84a3a;background:var(--page);font-family:var(--sans);font-size:16px}
+:is(.golfer,#_) .fx,:is(.golfer,#_) .fx-sheet,:is(.golfer,#_) .me-hero{background:var(--page)}
+:is(.golfer,#_) :is(h1,h2,h3,.fx-hero b,.me-who b,.me-hc b,.me-strip dd,.s-tiles b,.t-list b){font-family:var(--head)}
+:is(.golfer,#_) .fx-sheet h2,:is(.golfer,#_) .me-who b{font:700 24px/1.2 var(--head);letter-spacing:-.015em}
+:is(.golfer,#_) .fx-hero b{font:800 44px/1 var(--head);letter-spacing:-.025em}
+:is(.golfer,#_) .fx-hero em{font:700 24px/1 var(--head);color:var(--green)}
+:is(.golfer,#_) .fx-hero span,:is(.golfer,#_) .me-hc>span,:is(.golfer,#_) .me-strip dt{font:500 13px/1.3 var(--sans);color:var(--soft);letter-spacing:.01em}
+:is(.golfer,#_) .me-hc b{font:800 44px/1 var(--head);letter-spacing:-.025em}
+:is(.golfer,#_) .me-strip dd{font:700 24px/1 var(--head)}
+:is(.golfer,#_) .why,:is(.golfer,#_) p{font-size:16px;line-height:1.5}
+
+/* Grouped lists: white cards on the soft ground, hairlines inside */
+:is(.golfer,#_) .fx-open{background:#fff;border-radius:20px;padding:0 16px;border:0}
+:is(.golfer,#_) .fx-open button{border-bottom:1px solid var(--rule);min-height:64px}
+:is(.golfer,#_) .fx-open button:last-child{border-bottom:0}
+:is(.golfer,#_) .fx-open i{background:var(--tint);color:var(--green);border-radius:12px}
+:is(.golfer,#_) .fx-open b{font:600 16px/1.3 var(--sans)}
+:is(.golfer,#_) .fx-open small,:is(.golfer,#_) .fx-open span>span{font-size:13px;color:var(--soft)}
+:is(.golfer,#_) .t-list>div,:is(.golfer,#_) .me-hc,:is(.golfer,#_) .me-strip div,:is(.golfer,#_) .u-focus,:is(.golfer,#_) .hc-facts li,:is(.golfer,#_) .me-best li,:is(.golfer,#_) .cl-food,:is(.golfer,#_) .cl-tell button{background:#fff}
+:is(.golfer,#_) .t-list [aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--green)}
+:is(.golfer,#_) .quiet,:is(.a-home,#_) .quiet{background:#fff;color:var(--ink)}
+:is(.golfer,#_) .a-pick button,:is(.golfer,#_) .pick2>div{background:#fff}
+:is(.golfer,#_) .a-pick [aria-pressed=true]{background:var(--green);color:#fff}
+:is(.golfer,#_) .s-tiles button{background:#fff}
+:is(.golfer,#_) :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea){background:#fff}
+
+/* Main button: one per screen, Fairway, pressed state darker */
+:is(.golfer,#_) .main,:is(.a-home,#_) .main,:is(.golfer,#_) .fx .main{background:var(--green);color:#fff;font:700 16px/1 var(--head);min-height:56px;letter-spacing:0}
+:is(.golfer,#_) .main:active:not(:disabled){background:var(--green-dark);transform:scale(.985)}
+:is(.golfer,#_) .quiet:active,:is(.golfer,#_) .fx-open button:active{background:var(--mist)}
+
+/* Tab bar: a floating white pill bar, like the best golf apps */
+:is(.golfer,#_) .g-tabs,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs{background:#fff;border-top:0;box-shadow:0 -1px 0 var(--rule)}
+:is(.golfer,#_) .g-tabs button span{font:600 12px/1 var(--sans)}
+:is(.golfer,#_) .g-tabs [aria-current],:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs [aria-current]{color:var(--green)!important;background:var(--tint)!important}
+.strip{background:var(--page)!important;border-bottom:0}
+
+/* You: avatar ring in Fairway */
+:is(.golfer,#_) .me-face{background:var(--green);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--tint)}
+
+/* Dark map chrome: one deep green-black, text in light fairway */
+:is(.golfer,#_) .y-dock,:is(.golfer,#_) .y-four{background:#18211c}
+:is(.a-home,#_) :is(.what,.a-courses){background:#fff;border-radius:20px;padding:4px 16px;border:0}
+:is(.a-home,#_) :is(.what,.a-courses)>li{border-color:var(--rule)}
+:is(.a-home,#_) :is(.what,.a-courses)>li:last-child{border-bottom:0}
+:is(.a-home,#_) .what b{font:600 16px/1.3 var(--sans)}
+:is(.a-home,#_) h1{font:800 28px/1.15 var(--head);letter-spacing:-.02em}
+:is(.golfer,#_) .me-who b{font-weight:800}
+.app .strip{background:var(--page,#f6f5f0)!important}
+
+/* ==========================================================================
+   Heritage tokens (Dec 17 2026), from the brief. This block wins.
+   60  ground   #f6f5f0  warm alabaster page
+   30  surface  #ffffff  cards, 1px #e2e0d8 border, no drop shadows
+   10  forest   #1b4d3e  main buttons and the active state only
+       ink      #181c19  numbers and titles
+       muted    #5c665e  second lines and labels
+   Earthy status: birdie and problem #a5493a, wait #b8693a, good #4f7a5c.
+   Bricolage Grotesque: course names, hole titles, page titles (600, -0.02em).
+   Work Sans: buttons, tabs, tee picker, notes (600 for actions).
+   JetBrains Mono: every yardage, score, timer, handicap (700, -0.03em),
+   and metadata in caps (500, +0.06em). tabular-nums everywhere.
+   ========================================================================== */
+:is(.golfer,#_),:is(.a-home,#_){--page:#f6f5f0;--page-2:#fff;--wash:#f6f5f0;--mist:#eceae3;--rule:#e2e0d8;--line:#e2e0d8;--ink:#181c19;--soft:#5c665e;--green:#1b4d3e;--green-dark:#143a2f;--tint:#e3ebe5;--red:#a5493a;--head:"Gabarito",system-ui,sans-serif;--sans:"DM Sans",system-ui,sans-serif;--num:"Gabarito",system-ui,sans-serif;font-family:var(--sans);font-variant-numeric:tabular-nums}
+:is(.golfer,#_) *,:is(.a-home,#_) *{font-variant-numeric:tabular-nums}
+
+/* Cards: white, hairline border, no shadow */
+:is(.golfer,#_) :is(.fx-open,.t-list>div,.me-hc,.me-strip div,.u-focus,.hc-facts li,.me-best li,.cl-food,.cl-tell button,.s-tiles button,.quiet,.a-pick button,.pick2>div),:is(.a-home,#_) :is(.what,.a-courses,.quiet){background:#fff;border:1px solid var(--rule);box-shadow:none}
+:is(.golfer,#_) .t-list [aria-pressed=true],:is(.golfer,#_) .s-tiles [aria-pressed=true],:is(.golfer,#_) .a-pick [aria-pressed=true]{border-color:var(--green)}
+:is(.golfer,#_) .t-list [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--green)}
+:is(.golfer,#_) .fx-open i{background:var(--tint);color:var(--green)}
+
+/* Titles: Bricolage 600 */
+:is(.golfer,#_) :is(h1,h2,h3,.fx-sheet h2,.me-who b,.t-sheet h2),:is(.a-home,#_) :is(h1,h2){font-family:var(--head);font-weight:600;letter-spacing:-.02em}
+:is(.golfer,#_) .fx-sheet h2,:is(.golfer,#_) .me-who b{font-size:26px;line-height:1.15}
+:is(.a-home,#_) h1{font:600 30px/1.1 var(--head);letter-spacing:-.02em}
+:is(.golfer,#_) .fx-golden h1,:is(.golfer,#_) .fx-golden h2{font-family:var(--head)!important;font-weight:600!important;letter-spacing:-.02em}
+
+/* Numbers: JetBrains Mono 700, tight */
+:is(.golfer,#_) :is(.fx-hero b,.me-hc b,.me-strip dd,.s-tiles b,.t-list b,.y-four b,.g-yards b,.p-big,.fx-finish b){font-family:var(--num);font-weight:700;letter-spacing:-.03em}
+:is(.golfer,#_) .fx-hero b{font-size:48px;line-height:1}
+:is(.golfer,#_) .me-hc b{font-size:44px}
+:is(.golfer,#_) .t-list b{font-family:var(--sans);font-weight:600;letter-spacing:0}
+:is(.golfer,#_) .t-list b+span,:is(.golfer,#_) .t-list span>em{font-family:var(--num)}
+:is(.golfer,#_) .y-four b.word{font-family:var(--sans);font-weight:600;letter-spacing:0}
+
+/* Metadata: mono caps, wide */
+:is(.golfer,#_) :is(.fx-hero span,.me-hc>span,.me-strip dt,.y-four span,.t-list legend,.a-pick legend,fieldset>legend){font:500 11.5px/1.3 var(--num);text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+:is(.golfer,#_) .y-four span{color:#a8b5ad}
+
+/* Actions: Work Sans 600 */
+:is(.golfer,#_) .main,:is(.a-home,#_) .main,:is(.golfer,#_) .fx .main{background:var(--green);color:#fff;font:600 16px/1 var(--sans);letter-spacing:0;border:0}
+:is(.golfer,#_) .quiet,:is(.golfer,#_) .a-pick button{font:600 15px/1.1 var(--sans)}
+:is(.golfer,#_) .g-tabs button span{font:600 12px/1 var(--sans)}
+:is(.golfer,#_) .g-tabs{background:#fff;box-shadow:0 -1px 0 var(--rule)}
+
+/* The hole screen bar: one hero number, three quiet readouts */
+:is(.golfer,#_) .y-four,:is(.golfer,#_) .y-dock{background:#121a16}
+:is(.golfer,#_) .y-four{grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr))}
+:is(.golfer,#_) .y-four button+button{border-left:1px solid #ffffff14}
+:is(.golfer,#_) .y-four button:first-child b{font-size:52px;letter-spacing:-.04em}
+:is(.golfer,#_) .y-four button:not(:first-child) b{font-size:20px}
+:is(.golfer,#_) .y-four em strong{font-family:var(--num);color:#b7d3c2}
+:is(.golfer,#_) .y-four .hot{background:#1f3a2f}
+:is(.golfer,#_) .y-four .hot :is(span,small){color:#cfe0d4}
+:is(.golfer,#_) .y-strip.seen{background:#e3ebe5;color:var(--ink);border:0}
+
+/* Mono only where a number ticks: yardages, scores, timers, handicap and caps metadata. Words stay in Work Sans. */
+:is(.golfer,#_),:is(.a-home,#_){--num:"DM Sans",system-ui,sans-serif;--mono:"Gabarito",system-ui,sans-serif}
+:is(.golfer,#_) :is(.fx-hero b,.me-hc b,.me-strip dd,.s-tiles b,.y-four b,.g-yards b,.p-big,.fx-finish b,.p-finish b){font-family:var(--mono)}
+:is(.golfer,#_) .y-four b.word,:is(.golfer,#_) .t-list b{font-family:var(--sans)}
+:is(.golfer,#_) .t-list span>b,:is(.golfer,#_) .t-list strong{font-family:var(--mono)}
+:is(.golfer,#_) :is(.fx-hero span,.me-hc>span,.me-strip dt,.y-four span,fieldset>legend){font-family:var(--mono)}
+:is(.golfer,#_) .y-four :is(small,em){font:500 11.5px/1.25 var(--sans);letter-spacing:0;text-transform:none}
+:is(.golfer,#_) .y-four button:first-child b{font-size:46px}
+:is(.golfer,#_) .y-four button:not(:first-child) b{font-size:19px}
+:is(.golfer,#_) .y-four .hot b{color:#fff}
+:is(.golfer,#_) .y-strip.seen,:is(.golfer,#_) .y-strip.seen *{color:#181c19!important}
+:is(.golfer,#_) .y-strip.seen{background:#dce8df!important;opacity:1}
+:is(.golfer,#_) .y-four span{font-size:10.5px;letter-spacing:.04em;white-space:nowrap}:is(.golfer,#_) .y-four button{padding-left:9px}
+:is(.golfer,#_) .t-list span>b{font-family:var(--sans);font-weight:600;letter-spacing:0}:is(.golfer,#_) .t-list strong small{font-family:var(--sans);letter-spacing:0}
+
+/* ==========================================================================
+   Lively pass (Dec 17 2026, late). This block wins over everything above.
+   Gabarito: titles and every number (playful, athletic, still clean).
+   DM Sans: reading text, buttons and labels.
+   Ground #f6f5f0, cards #fff, ink #181c19, muted #5c665e, forest #1b4d3e.
+   Pop comes from soft tints, never from loud colour:
+     sage #e2ede4 / sky #e3ebf3 / sand #f3ead9 / clay #f4e3dc / heather #ece6f1
+   each with its own deep icon colour. The hole screen stays dark glass, no green fill.
+   ========================================================================== */
+:is(.golfer,#_),:is(.a-home,#_){--head:"Gabarito",system-ui,sans-serif;--num:"Gabarito",system-ui,sans-serif;--mono:"Gabarito",system-ui,sans-serif;--sans:"DM Sans",system-ui,sans-serif;--sage:#e2ede4;--sage-i:#2f6b4a;--sky:#e3ebf3;--sky-i:#3d5f86;--sand:#f3ead9;--sand-i:#8a6331;--clay:#f4e3dc;--clay-i:#a5493a;--heather:#ece6f1;--heather-i:#6a5384}
+:is(.golfer,#_) :is(h1,h2,h3,.fx-sheet h2,.me-who b,.t-sheet h2),:is(.a-home,#_) :is(h1,h2){font-family:var(--head);font-weight:700;letter-spacing:-.01em}
+:is(.golfer,#_) :is(.fx-hero b,.me-hc b,.me-strip dd,.s-tiles b,.y-four b,.g-yards b,.p-big,.fx-finish b,.p-finish b,.t-list strong){font-family:var(--num);font-weight:700;letter-spacing:-.01em}
+:is(.golfer,#_) .fx-hero b{font-size:52px}
+/* Labels: plain words, sentence case, no mono caps */
+:is(.golfer,#_) :is(.fx-hero span,.me-hc>span,.me-strip dt,.y-four span,fieldset>legend,.t-list legend,.a-pick legend){font:500 13px/1.3 var(--sans);text-transform:none;letter-spacing:0;color:var(--soft)}
+:is(.golfer,#_) .main,:is(.a-home,#_) .main,:is(.golfer,#_) .fx .main{font:700 17px/1 var(--head);letter-spacing:.005em}
+:is(.golfer,#_) .g-tabs button span{font:600 12px/1 var(--sans)}
+
+/* Row icons get their own soft colour, so lists stop looking the same */
+:is(.golfer,#_) .fx-open li:nth-child(5n+1) i{background:var(--sage);color:var(--sage-i)}
+:is(.golfer,#_) .fx-open li:nth-child(5n+2) i{background:var(--sky);color:var(--sky-i)}
+:is(.golfer,#_) .fx-open li:nth-child(5n+3) i{background:var(--sand);color:var(--sand-i)}
+:is(.golfer,#_) .fx-open li:nth-child(5n+4) i{background:var(--clay);color:var(--clay-i)}
+:is(.golfer,#_) .fx-open li:nth-child(5n+5) i{background:var(--heather);color:var(--heather-i)}
+:is(.golfer,#_) .fx-open i{border-radius:14px;width:40px;height:40px}
+
+/* You: a profile that feels like yours */
+:is(.golfer,#_) .me-face{width:84px;height:84px;font:700 28px/1 var(--head);background:var(--green);box-shadow:0 0 0 4px #fff,0 0 0 6px var(--sage)}
+:is(.golfer,#_) .me-who b{font-size:30px}
+:is(.golfer,#_) .me-hc{background:var(--green);border:0;color:#fff}
+:is(.golfer,#_) .me-hc>span,:is(.golfer,#_) .me-hc small{color:#cfe0d4!important}
+:is(.golfer,#_) .me-hc b{color:#fff;font-size:48px}
+:is(.golfer,#_) .me-hc small.down{color:#b9e3c6!important}
+:is(.golfer,#_) .me-strip div{border:0}
+:is(.golfer,#_) .me-strip div:nth-child(1){background:var(--sage)}
+:is(.golfer,#_) .me-strip div:nth-child(2){background:var(--sky)}
+:is(.golfer,#_) .me-strip div:nth-child(3){background:var(--sand)}
+:is(.golfer,#_) .me-strip div:nth-child(4){background:var(--clay)}
+:is(.golfer,#_) .me-strip dd{font-size:28px}
+:is(.golfer,#_) .u-focus{background:#16302a;border:0;color:#fff;border-radius:24px;padding:20px;background-image:radial-gradient(120% 90% at 100% 0%,#24493b 0%,#16302a 60%)}
+:is(.golfer,#_) .u-focus>span{color:#b9d6c2;font:600 13px/1.3 var(--sans)}
+:is(.golfer,#_) .u-focus b{color:#fff;font:700 22px/1.2 var(--head)}
+:is(.golfer,#_) .u-focus p{color:#dbe6de}
+
+/* Find a course: four soft tiles instead of a list */
+:is(.a-home,#_) .what{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:none;border:0;padding:0}
+:is(.a-home,#_) .what>li{border:0!important;border-radius:22px;padding:16px;display:grid;align-content:start;gap:4px;min-height:118px;font-size:14px;color:#3f4842}
+:is(.a-home,#_) .what>li:nth-child(1){background:var(--sage)}
+:is(.a-home,#_) .what>li:nth-child(2){background:var(--sky)}
+:is(.a-home,#_) .what>li:nth-child(3){background:var(--sand)}
+:is(.a-home,#_) .what>li:nth-child(4){background:var(--clay)}
+:is(.a-home,#_) .what b{font:700 18px/1.15 var(--head);color:var(--ink)}
+:is(.a-home,#_) h1{font:700 34px/1.05 var(--head);letter-spacing:-.015em}
+
+/* Scores: golf notation, warmer */
+:is(.golfer,#_) .s-tiles b{font-size:24px}
+
+/* Hole screen: dark glass, white type, no green blocks */
+:is(.golfer,#_) .y-sheet{background:transparent}
+:is(.golfer,#_) .y-four,:is(.golfer,#_) .y-dock{background:#121915e6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:is(.golfer,#_) .y-four{margin:0 8px 8px;border-radius:24px;overflow:hidden}
+:is(.golfer,#_) .y-four button+button{border-left:1px solid #ffffff12}
+:is(.golfer,#_) .y-four span{font:500 12px/1.2 var(--sans);color:#a9b5ad;letter-spacing:0}
+:is(.golfer,#_) .y-four button:first-child b{font-size:50px;letter-spacing:-.02em}
+:is(.golfer,#_) .y-four button:not(:first-child) b{font-size:21px}
+:is(.golfer,#_) .y-four em strong{font-family:var(--num);color:#fff;opacity:.85}
+:is(.golfer,#_) .y-four .hot{background:transparent}
+:is(.golfer,#_) .y-four .hot span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e08a4d;margin-right:5px;vertical-align:1px}
+:is(.golfer,#_) .y-four .hot :is(span,small){color:#f0c9ab}
+:is(.golfer,#_) .y-four [aria-expanded=true]{background:#ffffff14;box-shadow:none}
+:is(.golfer,#_) .y-strip.seen{margin:0 8px 8px;border-radius:999px;background:#121915e6!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:is(.golfer,#_) .y-strip.seen,:is(.golfer,#_) .y-strip.seen *{color:#fff!important}
+:is(.golfer,#_) .y-strip.seen .ic{color:#e08a4d!important}
+:is(.golfer,#_) header .me-hc{background:var(--green)!important;border:0!important}
+:is(.golfer,#_) header .me-strip>div{border:0!important}
+:is(.golfer,#_) header .me-strip>div:nth-child(1){background:var(--sage)!important}
+:is(.golfer,#_) header .me-strip>div:nth-child(2){background:var(--sky)!important}
+:is(.golfer,#_) header .me-strip>div:nth-child(3){background:var(--sand)!important}
+:is(.golfer,#_) header .me-strip>div:nth-child(4){background:var(--clay)!important}
+:is(.golfer,#_) section.u-focus,:is(.golfer,#_) .u-focus{background:#16302a radial-gradient(120% 90% at 100% 0%,#24493b 0%,#16302a 60%)!important;border:0!important;color:#fff}
+:is(.golfer,#_) header .me-hc b,:is(.golfer,#_) header .me-hc b.none{color:#fff!important}:is(.golfer,#_) header .me-hc b.none{font:700 22px/1.1 var(--head)}
+:is(.golfer,#_) .y-open{background:#121915f2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);margin:0 8px;border-radius:24px 24px 0 0;color:#fff}:is(.golfer,#_) .y-open+.y-four{border-top-left-radius:0;border-top-right-radius:0;border-top:1px solid #ffffff12}
+:is(.golfer,#_) .y-open .quiet,:is(.golfer,#_) .y-acts .quiet{background:#ffffff1f!important;color:#fff!important;border:0!important}:is(.golfer,#_) .y-open .quiet .ic{color:#fff!important}

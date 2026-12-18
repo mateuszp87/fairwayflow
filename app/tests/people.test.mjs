@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import * as E from '../shared/engine.mjs';
 const map = JSON.parse(fs.readFileSync(new URL('../public/maps/pine-ridge.json', import.meta.url))), course = E.makeCourse(map), T = Date.UTC(2026, 5, 1, 16), MIN = 60000;
-const setUp = () => { const day = E.newDay('2026-06-01', 'KEY', 18), a = E.walkOn(day, { tee: T, size: 2 }), b = E.walkOn(day, { tee: T + 12 * MIN, size: 4 }); E.checkIn(day, a.id, 1, T); E.checkIn(day, a.id, 2, T + 14 * MIN); E.checkIn(day, b.id, 1, T + 15 * MIN); return { day, a, b, at: T + 20 * MIN }; };
+const setUp = () => { const day = E.newDay('2026-06-01', 'KEY', 18), a = E.walkOn(day, { tee: T, size: 2 }), b = E.walkOn(day, { tee: T + 12 * MIN, size: 4 }); E.here(day, a.id, T); E.here(day, b.id, T + 12 * MIN); E.checkIn(day, a.id, 1, T); E.checkIn(day, a.id, 2, T + 14 * MIN); E.checkIn(day, b.id, 1, T + 15 * MIN); return { day, a, b, at: T + 20 * MIN }; };
 test('groups out on the same day see each other, with their letters and how far away they are', () => {
   const { day, a, b, at } = setUp(); E.badge(day, a.id, 'm.p!', 3); E.spot(day, a.id, 2, 0.5, at);
   const see = E.playerView(course, day, b.id, at).others; assert.equal(see.length, 1); assert.deepEqual(see[0].badge, { t: 'MP', c: 3 }); assert.equal(see[0].fresh, true); assert.ok(see[0].gap > 0, 'they are ahead');

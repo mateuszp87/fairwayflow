@@ -1,7 +1,7 @@
 // How a group shows up on everyone else's map: two or three letters and a colour of their own. Blue is always you.
 import { html } from './vendor/preact.js';
 import { saved } from './ui.mjs';
-export const HUES = ['#e2532f', '#8b5cf6', '#0e9f8e', '#d9368b', '#c27c00', '#3f8f3a', '#5560d6', '#8a5a33'];
+export const HUES = ['#b4553a', '#7a5a8c', '#2f7a78', '#a8506a', '#9a6a2e', '#2f6b4a', '#4a5e9a', '#7a5a3e'];
 export const tidy = s => String(s || '').normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
 export const lettersOf = () => { const own = saved.get('ff-letters'); if (own) return tidy(own); const n = (saved.get('ff-name') || '').trim().split(/\s+/).filter(Boolean); return tidy(n.length > 1 ? n[0][0] + n.at(-1)[0] : (n[0] || '').slice(0, 2)) || 'ME'; };
 export const hue = () => { const h = saved.get('ff-hue'); return h === null || h === undefined || h === '' ? [...lettersOf()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % HUES.length : +h % HUES.length; };

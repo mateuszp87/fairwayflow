@@ -109,6 +109,7 @@ export class Day {
       case 'staff/pin': return E.setPin(settings, b.hole, b.depth, b.side);
       case 'staff/food': return E.setFood(settings, b.on, b.menu);
       case 'staff/phones': return E.setPhones(settings, b.shop, b.kitchen);
+      case 'staff/anywhere': settings.anywhere = !!b.on; return;
       case 'staff/perk': return E.setPerk(course, settings, b.on, b.text, b.minutes);
       case 'staff/rules': return E.setRules(settings, b.flagAfter, b.closes);
       case 'staff/redeem': return E.usePerk(day, b.group);

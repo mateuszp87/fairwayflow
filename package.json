@@ -7,7 +7,7 @@
     "demo": "node app/server.mjs --demo",
     "test": "npm test --prefix app",
     "site": "node app/scripts/build-static.mjs",
-    "site:live": "LIVE=1 node app/scripts/build-static.mjs",
+    "site:live": "LIVE=1 CONTACT_EMAIL=hello@playfairwayflow.com SITE_URL=https://playfairwayflow.com node app/scripts/build-static.mjs",
     "live": "npx wrangler dev",
     "old:test": "node --test tests/*.test.mjs",
     "old:check": "node --check dist/app.js && node --check dist/pace.js && node --check dist/journey.js && node --check dist/pinehurst.js && node --check dist/about.js && node --check dist/wallet.js && node --check dist/round-demo.js && node --check dist/round-map.js && node --check dist/shots.js && node --check dist/bandon.js && node --check dist/bandon-model.js && node --check dist/round-experience.js && node --check dist/round-experience-model.js && node --check dist/course-map.js && node --check dist/play.js && node --check dist/play-model.js && node --check dist/course-registry.js && node --check dist/video-scrubber.js && node --check dist/preview-courses.js && node --check dist/pinehurst-preview-data.js && node --check dist/preview.js && node --check dist/pebble-preview-data.js && node --check dist/sawgrass-preview-data.js && node --check dist/about-page.js && node --check dist/group-context.js && node --check dist/operations.js"

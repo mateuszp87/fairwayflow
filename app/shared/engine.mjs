@@ -41,6 +41,7 @@ export const DONE = 19; // the "hole" a group checks in on when they walk off th
 export const newSettings = () => ({
   pins: {}, // hole number -> { depth: 'front' | 'middle' | 'back', side: 'left' | 'center' | 'right' }
   phones: { shop: null, kitchen: null }, // numbers golfers can ring from the app
+  anywhere: false, // for testing: groups count even when their phones are not on the course
   food: { on: false, menu: ['Hot dog', 'Turkey sandwich', 'Breakfast burrito', 'Water', 'Sports drink'] },
   perk: { on: false, text: 'a free bucket of range balls', minutes: null },
   flagAfter: FLAG, // minutes of a group's own delay before staff are told
@@ -102,6 +103,7 @@ export function checkIn(day, id, hole, at, by = 'golfer') {
     g.finished = null;
   }
   if (hole !== DONE && g.n && place(g, hole, N) >= g.n) delete g.n; // they decided to keep going
+  if (by === 'gps' || by === 'staff') g.seen ||= at;
   if (hole === DONE) g.finished = at; else g.checks.push({ hole, at, by });
   return g;
 }
@@ -135,7 +137,7 @@ export function spot(day, id, hole, frac, at, side = 0, who = 0) {
   const g = findGroup(day, id), last = lastCheck(g);
   if (!last || g.finished || hole !== last.hole || !(frac >= 0 && frac <= 1)) return;
   g.spots ||= {}; if (Object.keys(g.spots).length >= 6 && !g.spots[who]) return;
-  g.spots[who] = round10(hole, frac, side, at);
+  g.spots[who] = round10(hole, frac, side, at); g.seen ||= at;
   const fresh = Object.values(g.spots).filter(s => s.hole === hole && at - s.at < 2 * MIN), mean = k => fresh.reduce((n, s) => n + s[k], 0) / fresh.length;
   g.spot = round10(hole, mean('frac'), mean('side'), at);
 }
@@ -378,9 +380,16 @@ export function playingOrder(groups) {
 
 // Rows come back in playing order. Inside each row, arr, off, done and waits are in the order that group plays the holes,
 // in playing time. `place(hole)` finds a hole in them (-1 if they are not playing it) and `real(t)` gives the clock time.
-export function analyse(course, day, clockNow, extra = []) {
+// A group that started from the app is only real once a phone has put it on the course. Until then it is left out of
+// everyone else's waits, counts and maps, so a hundred people tapping Start at home do not fill the first tee.
+// Tee times the course posted are real anyway. A started group that goes quiet for an hour drops out again.
+export const SEEN_FOR = 60;
+export const lastSeen = g => Math.max(g.seen || 0, g.spot?.at || 0, ...g.checks.filter(c => c.by === 'gps' || c.by === 'staff').map(c => c.at));
+export const counts = (g, now) => !g.walk || g.phantom || (!!g.seen && (!!g.finished || now - lastSeen(g) < SEEN_FOR * MIN));
+export function here(day, id, at) { const g = findGroup(day, id); g.seen ||= at; return g; }
+export function analyse(course, day, clockNow, extra = [], keep = null) {
   const { holes } = course, N = holes.length, flag = course.flagAfter ?? FLAG, { play, real } = clocks(day, clockNow), now = play(clockNow);
-  const order = playingOrder([...day.groups, ...extra]).map(g => {
+  const order = playingOrder([...day.groups.filter(g => g.id === keep || counts(g, clockNow)), ...extra]).map(g => {
     const start = startOf(g) - 1, n = planned(g, N), seq = Array.from({ length: n }, (_, k) => (start + k) % N), before = [0]; // target minutes to reach each tee
     for (const h of seq) before.push(before.at(-1) + holes[h].target);
     const at = hole => { const k = (hole - 1 - start + N) % N; return k < n ? k : -1; };
@@ -563,13 +572,13 @@ export function outNow(course, day, clock) {
 // `known` is the same analysis, if it has just been done for another group.
 export function playerView(course, day, id, clock, settings = newSettings(), known = null) {
   course = { ...course, flagAfter: settings.flagAfter };
-  const groups = known || analyse(course, day, clock), i = groups.findIndex(g => g.id === id), now = clocks(day, clock).play(clock), hold = onHold(day);
+  let groups = known || analyse(course, day, clock, [], id); if (!groups.some(g => g.id === id)) groups = analyse(course, day, clock, [], id); const i = groups.findIndex(g => g.id === id), now = clocks(day, clock).play(clock), hold = onHold(day);
   if (i < 0) fail('That tee time is no longer on the sheet.');
   const me = groups[i], front = groups.find(g => g.id === me.aheadId), ahead = front && !front.finished ? front : null;
   const upcoming = [], mine = day.groups.find(g => g.id === id);
   if (!me.finished) for (let k = me.at + 1; k < me.n && upcoming.length < 4; k++) { const h = me.order[k]; upcoming.push({ hole: h + 1, par: course.holes[h].par, at: me.real(me.arrive[k]), wait: Math.round(me.waits[k]) }); }
   return {
-    role: 'player', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0, target: Math.round(course.holes[h.hole - 1].target) })),
+    role: 'player', now: clock, seen: counts(mine, clock), hold: hold && { from: hold.from, why: hold.why }, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0, target: Math.round(course.holes[h.hole - 1].target) })),
     pins: settings.pins,
     me: {
       id: me.id, tee: me.tee, size: me.size, start: me.start, plan: me.n, next: me.finished ? null : nextTee(me), order: me.order.map(h => h + 1), place: me.at + 1, took: me.order.slice(0, Math.min(me.at + (me.finished ? 1 : 0), me.n)).map((h, k) => ({ hole: h + 1, min: Math.max(1, Math.round(((k + 1 < me.n && me.arr[k + 1] ? me.arr[k + 1] : me.finish) - me.arr[k]) / MIN)) })), stopped: me.stopped, undo: !me.finished && mine.checks.length > 1 && clock - mine.checks.at(-1).at < 6 * MIN, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
@@ -659,7 +668,7 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
   }
   const open = (hold ? todo.filter(t => t.kind === 'report') : todo).filter(t => !(day.handled[t.key] && clock - day.handled[t.key] < SNOOZE * MIN)).sort((a, b) => b.rank - a.rank);
   return {
-    role: 'staff', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, date: day.date, key: day.key, holes: load, todo: open,
+    role: 'staff', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, date: day.date, key: day.key, holes: load, todo: open, unseen: day.groups.filter(g => !g.finished && !counts(g, clock)).length,
     groups: groups.map(g => ({ id: g.id, tee: g.tee, size: g.size, joined: g.joined, status: g.status, hole: g.hole, frac: g.frac, side: g.side, phase: phase(g), dots: g.dots, apart: g.aheadId ? Math.round(g.gapOpen) : 0, here: Math.round(g.here), seenAt: g.spotAt, start: g.start, plan: g.n, place: g.at + 1, stopped: g.stopped, times: g.started ? g.order.slice(0, g.finished ? g.n : g.at).map((h, k) => ({ hole: h + 1, took: Math.round((g.done[k] - g.arr[k]) / MIN), waited: Math.round(g.waits[k]), target: Math.round(course.holes[h].target) })) : [], behind: Math.round(g.behind), waited: Math.round(g.waited), gapOpen: Math.round(g.gapOpen), waiting: Math.ceil(g.waitingNow), finish: range(g), lastHole: g.lastHole, lastAt: g.lastAt, started: g.started, finished: g.finished })),
     grounds: groundsView(course, groups, now, real), orders, settings,
     checking: groups.filter(g => active(g) && g.status !== 'unseen').length, onCourse: groups.filter(active).length,

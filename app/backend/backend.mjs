@@ -29,7 +29,7 @@ const goodZone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); 
 
 // `store` keeps things: get(key), put(key, value), list(prefix), append(key, value), all(key) for what was appended. All may be async.
 // `inside` lists the courses that come with the app, and `findMap(id, hint)` fetches any other one.
-export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], log = console.log }) {
+export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], log = console.log }) {
   // One code opens everything. `staffCodes` can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
   const logins = [...(staffCode ? [{ code: staffCode, course: null, role: null }] : []), ...staffCodes.split(',').map(x => x.trim().split(':')).filter(x => x.length === 3 && x[2].length >= 4).map(([course, role, code]) => ({ course: course === '*' ? null : course, role, code }))];
   const boot = Date.now(), clubs = new Map();
@@ -120,6 +120,14 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     const made = new Club(id, map, demo ? null : await store.get(id)); clubs.set(id, Promise.resolve(made)); return made;
   }
 
+  // A phone's place, if it is on this course or right beside it. Anything less sure than 100 metres does not count.
+  function whereOn(map, w) {
+    if (!w || !map?.origin || !(Number.isFinite(+w.lat) && Number.isFinite(+w.lon)) || !(+w.acc <= 100)) return null;
+    const o = map.origin, x = (+w.lon - o.lon) * o.mx + o.pad, y = (o.lat - +w.lat) * o.my + o.pad, edge = 150;
+    return x > -edge && y > -edge && x < map.w + edge && y < map.h + edge ? { lat: Math.round(+w.lat * 1e5) / 1e5, lon: Math.round(+w.lon * 1e5) / 1e5 } : null;
+  }
+  const meters = (a, b) => Math.hypot((a.lat - b.lat) * 111_320, (a.lon - b.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180));
+
   // ---------- Requests ----------
   const tries = new Map();
   function limit(ip, what, max, windowMs) {
@@ -154,7 +162,14 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async start(c, b, who, req, out) {
       const day = c.today(); if (day.groups.some(g => !g.walk)) stop(403, 'This course posts tee times. Use today’s code from the sign at the first tee.');
       if (day.groups.filter(g => !g.finished).length >= 120) stop(503, 'This course is full right now.');
-      return letIn(c, E.walkOn(day, { tee: c.now(), size: b.size, start: b.start, holes: b.holes }), req, out);
+      // Where the phone is. On the course, the group counts for everyone at once. Anywhere else it counts once a phone finds it out there.
+      const at = whereOn(c.map, b.where), now = c.now(), from = Math.round(b.start) || 1;
+      // Two phones from the same group often both press Start. If another group started here in the last few minutes, ask before making a second one.
+      const near = at ? day.groups.filter(g => g.walk && !g.finished && g.where && now - g.made < 20 * E.MIN && (g.start || 1) === from && meters(g.where, at) < 80 && g.size < 6) : [];
+      if (b.with !== undefined) { const g = near.find(g => g.id === b.with); if (!g) stop(409, 'That group has moved on. Start your own instead.'); g.size = Math.min(6, g.size + Math.max(1, Math.min(4, Math.round(b.size) || 1))); return letIn(c, g, req, out, { joined: true }); }
+      if (near.length && !b.alone) return { near: near.map(g => ({ id: g.id, tee: g.tee, size: g.size })) };
+      const g = E.walkOn(day, { tee: now, size: b.size, start: from, holes: b.holes }); if (at) { g.where = at; E.here(day, g.id, now); } else if (c.settings.anywhere) E.here(day, g.id, now);
+      return letIn(c, g, req, out, { seen: !!g.seen });
     },
     // A friend's phone joins the same group from the link.
     async mate(c, b, who, req, out) { const g = c.findWalk(String(b.code || '').toUpperCase()); if (!g) stop(403, 'That link is not for a round today. Ask your friend for a new one.'); return letIn(c, g, req, out); },
@@ -193,6 +208,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side); return {}; },
     async food(c, b) { E.setFood(c.settings, b.on, b.menu); return {}; },
     async phones(c, b) { E.setPhones(c.settings, b.shop, b.kitchen); return {}; },
+    async anywhere(c, b) { c.settings.anywhere = !!b.on; return {}; },
     async perk(c, b) { E.setPerk(c.course, c.settings, b.on, b.text, b.minutes ?? null); return {}; },
     async rules(c, b) { E.setRules(c.settings, b.flagAfter, b.closes ?? null); return {}; },
     async redeem(c, b) { E.usePerk(c.today(), b.group); return {}; },
@@ -238,9 +254,9 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     if (p === '/api/staff/logout' && req.method === 'POST') { out.cookies.push(cookie('ff_staff', '', 0)); return json(200, {}); }
     if (p === '/api/contact' && req.method === 'POST') {
       limit(ip, 'contact', 5, 10 * 60_000);
-      const b = await body(req), cut = (v, n) => String(v || '').trim().slice(0, n), map = b.kind === 'map', lead = { at: new Date().toISOString(), kind: map || b.kind === 'app' ? b.kind : 'course', email: cut(b.email, 120), name: cut(b.name, 80), course: cut(b.course, 120), note: cut(b.note, 1000) };
+      const b = await body(req), cut = (v, n) => String(v || '').trim().slice(0, n), map = b.kind === 'map', lead = { at: new Date().toISOString(), kind: map || b.kind === 'app' || b.kind === 'golfer' ? b.kind : 'course', email: cut(b.email, 120), name: cut(b.name, 80), course: cut(b.course, 120), note: cut(b.note, 1000) };
       if (map ? !lead.course || !lead.note : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) stop(400, map ? 'Say what is wrong.' : 'Check the email address.');
-      if (!b.website && !demo) await store.append('contacts', lead); // the website field is hidden, so only bots fill it in
+      if (!b.website && !demo) { await store.append('contacts', lead); Promise.resolve(notify?.(lead)).catch(log); } // the website field is hidden, so only bots fill it in
       return json(200, {});
     }
     // What people sent through the site and the app. Only for whoever holds the code that opens everything.

@@ -30,6 +30,6 @@ export function Clubhouse(p) {
       <section><h3>Your round</h3><ul class="fx-open">
         ${started && !over && !memory && row('rotate-ccw', 'Start over', 'Clear the card and begin again', () => setOpen({ is: 'again' }))}
         ${started && !over && row('flag', 'Finish early', 'Keep the holes you played', () => setOpen({ is: 'stop' }))}
-        ${(me || r) && row('log-out', me ? 'Leave this tee time' : 'Leave this course', me ? 'You can join again today' : 'Pick another place to play', () => setOpen({ is: 'leave' }))}</ul></section>
+        ${(me || r) && row('log-out', me ? 'Leave this tee time' : 'Leave this course', me ? 'You can join again today' : '', () => setOpen({ is: 'leave' }))}</ul></section>
       ${!memory && site() !== null && html`<a class="cl-site" href=${site()}>Back to the website</a>`}</div>${course.panels}</div>`;
 }

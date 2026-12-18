@@ -18,7 +18,7 @@ function AnyCourse() {
 }
 // What people sent through the website and the app. Only the owner's code opens it.
 function Inbox() {
-  const [list, set] = useState(null), KIND = { map: 'Map fix', app: 'App list', course: 'Course' };
+  const [list, set] = useState(null), KIND = { map: 'Map fix', app: 'App list', course: 'Course', golfer: 'Golfer' };
   useEffect(() => { fetch('/api/staff/inbox').then(r => (r.ok ? r.json() : { list: [] })).then(r => set(r.list), () => set([])); }, []);
   if (!list?.length) return list ? html`<p class="hint">Messages from the website and map fixes from golfers show up here.</p>` : '';
   return html`<details class="inbox"><summary>${list.length} message${list.length === 1 ? '' : 's'} from the site and the app</summary><ul>${list.map((m, i) => html`<li key=${i}><b>${KIND[m.kind] || 'Message'}${m.course ? `: ${m.course}` : ''}</b><p>${m.note || ''}</p><small>${[m.name, m.email, new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })].filter(Boolean).join(', ')}</small></li>`)}</ul></details>`;
