@@ -62,7 +62,14 @@ export const headingOf = (a, b) => ((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180)
 const SIDES = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 export const WEATHER = 'https://api.weather.gov';
 export function readWeather(j) { const p = j?.properties?.periods?.[0]; if (!p) return null; const n = String(p.windSpeed || '').match(/\d+/g)?.map(Number) || [0]; return { mph: Math.round(n.reduce((a, b) => a + b, 0) / n.length), from: Math.max(0, SIDES.indexOf(p.windDirection)) * 22.5, side: p.windDirection || '', f: p.temperatureUnit === 'C' ? Math.round(p.temperature * 1.8 + 32) : p.temperature }; }
-export async function weather(map, get = fetch) { if (!map.origin) return null; const [lon, lat] = toLonLat(map, [map.w / 2, map.h / 2]), ask = async u => { const r = await get(u, { headers: { Accept: 'application/geo+json' } }); if (!r.ok) throw new Error('No weather'); return r.json(); }; return readWeather(await ask((await ask(`${WEATHER}/points/${lat.toFixed(2)},${lon.toFixed(2)}`)).properties.forecastHourly)); }
+// What the nearest station measured. Stations report about once an hour; anything over 90 minutes old is not "now" any more.
+export function readObservation(j, now = Date.now()) { const p = j?.properties; if (!p || p.windSpeed?.value == null) return null; const at = Date.parse(p.timestamp); if (!(at > now - 90 * 60e3)) return null; const kmh = v => (v == null ? null : Math.round(v * 0.621371)), deg = p.windDirection?.value ?? 0, c = p.temperature?.value; return { mph: kmh(p.windSpeed.value), gust: kmh(p.windGust?.value), from: deg, side: SIDES[Math.round(deg / 22.5) % 16], f: c == null ? null : Math.round(c * 1.8 + 32), at, by: 'station' }; }
+// The nearest station's last reading when it is recent, the hourly forecast when it is not. Either way it says which, and when.
+export async function weather(map, get = fetch) { if (!map.origin) return null; const [lon, lat] = toLonLat(map, [map.w / 2, map.h / 2]), ask = async u => { const r = await get(u, { headers: { Accept: 'application/geo+json' } }); if (!r.ok) throw new Error('No weather'); return r.json(); };
+  const pt = (await ask(`${WEATHER}/points/${lat.toFixed(2)},${lon.toFixed(2)}`)).properties;
+  const [cast, seen] = await Promise.all([ask(pt.forecastHourly).then(readWeather).catch(() => null), pt.observationStations ? ask(pt.observationStations).then(l => l?.features?.[0]?.id ? ask(`${l.features[0].id}/observations/latest`) : null).then(j => readObservation(j)).catch(() => null) : null]);
+  if (seen) return { ...seen, f: seen.f ?? cast?.f ?? null };
+  return cast && { ...cast, at: Date.now(), by: 'forecast' }; }
 
 // ---------- Getting it ----------
 const KEEP = 'ff-ground-1', pause = ms => new Promise(r => setTimeout(r, ms));
@@ -83,8 +90,8 @@ export function groundOf(map, { get = fetch, base = null } = {}) {
     on, watch, course: () => (!on ? no : once('course', async () => (has ? (await packed()).course : fetchGrid(map, courseGrid(map), get)))),
     green: (hole, centre) => (!on ? no : once(`g${hole}`, async () => { const g = has ? (await packed()).greens[hole - 1] : await fetchGrid(map, greenBox(centre), get); return g && isClose(g) ? { raw: g, smooth: soften(g, 1.1) } : null; })),
     climb: (a, b) => { const g = self.course().value; return g ? heightAt(g, b) - heightAt(g, a) : null; },
-    // Asked for again each half hour. If that fails, the last answer is better than none for a couple of hours, and it says when it is from.
-    air: () => { if (!on) return no; const job = once(`air${Math.floor(Date.now() / 1_800_000)}`, () => weather(map, get)); if (job.value && job.value !== air?.from) air = { from: job.value, value: { ...job.value, at: Date.now() } }; return { value: air && Date.now() - air.value.at < 3 * 3600e3 ? air.value : job.value, ready: job.ready }; },
+    // Asked for again every ten minutes while the app is open. If that fails, the last answer is better than none for a couple of hours, and it says when it is from.
+    air: () => { if (!on) return no; const job = once(`air${Math.floor(Date.now() / 600_000)}`, () => weather(map, get)); if (job.value && job.value !== air?.from) air = { from: job.value, value: { ...job.value, at: Date.now() } }; return { value: air && Date.now() - air.value.at < 3 * 3600e3 ? air.value : job.value, ready: job.ready }; },
   };
   grounds.set(map, self); return self;
 }

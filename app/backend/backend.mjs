@@ -42,7 +42,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const cookies = req => Object.fromEntries((req.headers.get('cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x[0] && x[1]));
   const staffOf = async req => { const f = await read(cookies(req).ff_staff, 's'); return f && +f[2] > Date.now() ? { course: f[0] || null, role: f[1] || null } : null; };
   // What each job may change. Managers and the pro shop can do everything.
-  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
+  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
   const allowed = (who, course, action) => !!who && (!who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history');
   // Browsers use a cookie. The iPhone and Android apps send the same pass in a header.
   const golferPass = (req, id) => (req.headers.get('authorization') || '').match(/^Bearer ([\w.~-]{20,200})$/)?.[1] || cookies(req)[`ff_${id}`];
@@ -187,6 +187,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async plan(c, b, who) { E.setPlan(c.today(), needGroup(who).group, b.holes, b.start); return {}; },
     async stop(c, b, who) { E.stopRound(c.today(), needGroup(who).group, c.now()); return {}; },
     async report(c, b, who) { E.report(c.today(), needGroup(who).group, b.kind, c.now(), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
+    async pin(c, b, who) { E.reportPin(c.today(), needGroup(who).group, b.hole, b.at, c.now()); return {}; },
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
     async badge(c, b, who) { E.badge(c.today(), needGroup(who).group, b.t, b.hue); return {}; },
     async order(c, b, who) { E.order(c.today(), c.settings, needGroup(who).group, b.items, c.now(), b.after === 9 ? 9 : 18); return {}; },
@@ -205,7 +206,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async hold(c, b) { E.holdStart(c.today(), b.group, b.minutes); return {}; },
     async remove(c, b) { E.removeGroup(c.today(), b.group); return {}; },
     async teesheet(c, b) { const day = c.today(); if (!Array.isArray(b.rows)) stop(400, 'Add at least one tee time.'); E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, c.course.tz) : NaN, size: r?.size, start: r?.start, holes: r?.holes }))); return {}; },
-    async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side); return {}; },
+    async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side, { area: b.area, at: b.at, on: c.today().date }); return {}; },
+    async pinareas(c, b) { E.setPinAreas(c.settings, b.hole, b.areas); return {}; },
     async food(c, b) { E.setFood(c.settings, b.on, b.menu); return {}; },
     async phones(c, b) { E.setPhones(c.settings, b.shop, b.kitchen); return {}; },
     async anywhere(c, b) { c.settings.anywhere = !!b.on; return {}; },

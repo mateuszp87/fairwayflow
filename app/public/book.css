@@ -696,3 +696,17 @@
 :is(.golfer,#_) .fx-rows .wait i{background:#f6e3d6;color:#b8693a}
 :is(.golfer,#_) .t-sheet .quiet{background:#ffffff1f!important;color:#fff!important;border:0!important}:is(.golfer,#_) .t-sheet .quiet.t-green{background:var(--green)!important;color:#fff!important;font:700 16px/1 var(--head)}
 :is(.golfer,#_) .t-sheet .quiet.t-green{background:#1b4d3e!important;box-shadow:inset 0 0 0 1px #ffffff1f}
+:is(.golfer,#_) .y-when{font:500 12px/1.35 var(--sans);color:var(--glass-muted,#a9b5ad);margin:6px 0 0}
+
+/* Today's pin: where it came from, the course's numbered spots, move it yourself */
+:is(.golfer,#_) .y-pin{display:grid;gap:10px;margin:10px 0 4px;padding-top:10px;border-top:1px solid #ffffff14}
+:is(.golfer,#_) .y-pin p{display:flex;gap:8px;align-items:flex-start;margin:0;font:500 14px/1.35 var(--sans);color:#dfe7e2}
+:is(.golfer,#_) .y-pin p .ic{flex:none;color:#b7d3c2;margin-top:1px}
+:is(.golfer,#_) .y-pin p b{color:#f0c9ab;font-weight:600}
+:is(.golfer,#_) .y-spots{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+:is(.golfer,#_) .y-spots span{font:500 12px/1 var(--sans);color:#a9b5ad;margin-right:4px}
+:is(.golfer,#_) .y-spots button{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1a;color:#fff;font:700 17px/1 var(--num)}
+:is(.golfer,#_) .y-spots button[aria-pressed=true]{background:#fff;color:#181c19}
+:is(.golfer,#_) .y-pin-do{display:flex;gap:8px;flex-wrap:wrap}
+:is(.golfer,#_) .y-pin-do .quiet{min-height:40px;padding:0 14px;font-size:14px}
+:is(.golfer,#_) .y-pin-do .quiet{display:inline-flex;align-items:center;gap:6px}

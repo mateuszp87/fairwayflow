@@ -5,6 +5,9 @@ import { Sim } from '../shared/sim.mjs';
 import { Walkers, beside, locate, rng } from '../shared/walk.mjs';
 import { clockText } from './ui.mjs';
 
+// Six spots on a green, front to back, left and right of the line in. Only for the pretend day; a real course sets its own.
+function spotsOf(h) { if (!h.green || h.green.length < 3) return []; const c = [h.green.reduce((n, p) => n + p[0], 0) / h.green.length, h.green.reduce((n, p) => n + p[1], 0) / h.green.length], a = h.path.at(-2) || h.path[0], len = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, ux = (c[0] - a[0]) / len, uy = (c[1] - a[1]) / len, area = Math.abs(h.green.reduce((n, p, i) => { const q = h.green[(i + 1) % h.green.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, r = Math.sqrt(area / Math.PI) * 0.55, out = []; let n = 1; for (const f of [-r, 0, r]) for (const s of [-r * 0.7, r * 0.7]) out.push({ n: n++, at: [c[0] + ux * f - uy * s, c[1] + uy * f + ux * s].map(v => Math.round(v * 10) / 10) }); return out; }
+
 const { MIN } = E, TZ = 'America/Los_Angeles', MIDNIGHT = Date.UTC(2026, 5, 13, 7), time = t => clockText(t, TZ);
 // What each situation sets up. `skip` is how many minutes of play have gone by when it opens.
 export const SCENES = {
@@ -32,7 +35,8 @@ export class Day {
     E.setTeeSheet(day, rows);
     const skip = pick(...s.skip), slowAt = s.slow || (this.scene === 'normal' && r() < 0.5) ? pick(4, 7) : null, from = slowAt === null ? 0 : Math.max(3, Math.round((skip - slowAt * s.every) / 14) - pick(2, 4));
     this.walk = new Walkers(this.map, seed % 9973); this.settings = E.newSettings(); this.settings.food.on = true; this.settings.phones = { shop: '(503) 555-0142', kitchen: '(503) 555-0143' };
-    for (const h of this.map.holes) this.settings.pins[h.hole] = { depth: ['front', 'middle', 'back'][pick(0, 2)], side: ['left', 'center', 'right'][pick(0, 2)] };
+    // Sample numbered pin spots, the way Pine Ridge numbers its greens: 1 and 2 at the front, 3 and 4 in the middle, 5 and 6 at the back. Each morning's pin is one of them.
+    for (const h of this.map.holes) { const areas = spotsOf(h); if (areas.length) { this.settings.pinAreas[h.hole] = areas; const a = areas[pick(0, areas.length - 1)]; this.settings.pins[h.hole] = { area: a.n, at: a.at, on: day.date }; } else this.settings.pins[h.hole] = { depth: ['front', 'middle', 'back'][pick(0, 2)], side: ['left', 'center', 'right'][pick(0, 2)], on: day.date }; }
     const sim = this.sim = new Sim(this.course, day, { seed: pick(1, 9999), checkRate: 0.96, walkers: this.walk, slow: slowAt === null ? null : { index: slowAt, from, to: from + (s.slow ? 11 : pick(5, 8)), times: (s.slow ? 1.6 : 1.35) + r() * 0.25 } });
     this.phones = new Map(); day.groups.forEach((g, i) => { const p = sim.players[i], mine = r(); p.quiet = mine < s.quiet; const n = !p.quiet && r() < s.share ? pick(Math.min(2, g.size), g.size) : 0; this.phones.set(g.id, n); });
     if (slowAt !== null) for (const i of [slowAt - 1, slowAt]) { sim.players[i].quiet = false; this.phones.set(day.groups[i].id, day.groups[i].size); }
@@ -93,6 +97,7 @@ export class Day {
       case 'plan': return E.setPlan(day, mine, b.holes, b.start);
       case 'report': return E.report(day, mine, b.kind, now, b.hole);
       case 'spot': return;
+      case 'pin': return E.reportPin(day, mine, b.hole, b.at, now);
       case 'badge': return E.badge(day, mine, b.t, b.hue);
       case 'order': return E.order(day, settings, mine, b.items, now, b.after);
       case 'seen': return E.seenMessage(day, mine, b.id);
@@ -106,7 +111,8 @@ export class Day {
       case 'staff/course': return E.holdCourse(day, b.on, now, b.why);
       case 'staff/plan': return E.setPlan(day, b.group, b.holes, b.start, 'staff');
       case 'staff/remove': return E.removeGroup(day, b.group);
-      case 'staff/pin': return E.setPin(settings, b.hole, b.depth, b.side);
+      case 'staff/pin': return E.setPin(settings, b.hole, b.depth, b.side, { area: b.area, at: b.at, on: this.day.date });
+      case 'staff/pinareas': return E.setPinAreas(settings, b.hole, b.areas);
       case 'staff/food': return E.setFood(settings, b.on, b.menu);
       case 'staff/phones': return E.setPhones(settings, b.shop, b.kitchen);
       case 'staff/anywhere': settings.anywhere = !!b.on; return;
