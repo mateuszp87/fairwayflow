@@ -22,7 +22,7 @@ export function demoDay(course, firstTee, date, key) {
 
 export function demoSettings() {
   const s = newSettings();
-  s.food.on = true; s.perk.on = true; s.phones = { shop: '(503) 555-0142', kitchen: '(503) 555-0143' };
+  s.food.on = true; s.phones = { shop: '(503) 555-0142', kitchen: '(503) 555-0143' };
   s.pins = { 6: { depth: 'back', side: 'left' }, 7: { depth: 'front', side: 'center' }, 8: { depth: 'middle', side: 'right' } };
   return s;
 }

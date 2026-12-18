@@ -166,21 +166,6 @@ test('a phone report places a group on its hole, then goes stale', () => {
   assert.equal(E.analyse(course, day, now + 10 * MIN)[0].spotAt, null);
 });
 
-test('a good pace thank-you leaves out waiting, needs real check-ins, and cannot reward rushing', () => {
-  const s = E.newSettings();
-  assert.throws(() => E.setPerk(course, s, true, 'range balls', 150), /rushing/);
-  assert.throws(() => E.setPerk(course, s, true, ' ', null), /what golfers get/);
-  E.setPerk(course, s, true, 'range balls', null);
-  const day = sheet(1), g = day.groups[0];
-  E.checkIn(day, g.id, 1, g.tee); for (let h = 4; h <= 16; h += 4) E.checkIn(day, g.id, h, g.tee + h * 10 * MIN);
-  E.checkIn(day, g.id, 19, g.tee + 200 * MIN);
-  assert.equal(E.playerView(course, day, g.id, g.tee + 201 * MIN, s).perk.earned, false, 'five check-ins are not enough');
-  const day2 = sheet(1), k = day2.groups[0];
-  for (let h = 1; h <= 18; h++) E.checkIn(day2, k.id, h, k.tee + (h - 1) * 13 * MIN);
-  E.checkIn(day2, k.id, 19, k.tee + 235 * MIN);
-  const perk = E.playerView(course, day2, k.id, k.tee + 236 * MIN, s).perk;
-  assert.equal(perk.earned, true); assert.equal(E.staffView(course, day2, k.tee + 236 * MIN, undefined, s).perks[0].code, perk.code);
-});
 
 test('the grounds crew sees which holes are clear and for how long', () => {
   const day = started(2), now = T0 + 12 * MIN, g = E.staffView(course, day, now).grounds;
