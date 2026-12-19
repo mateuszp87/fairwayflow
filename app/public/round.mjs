@@ -155,6 +155,10 @@ const OPEN = 'ff-round', PAST = 'ff-rounds';
 export const openRound = () => read(OPEN, null);
 export const pastRounds = () => read(PAST, []);
 export const forget = id => write(PAST, pastRounds().filter(r => r.id !== id));
+// Rating and slope a golfer copied off the paper card, for tees our sources have no rating for. Kept on this phone, per course.
+export const myRates = id => read(`ff-rates-${id}`, {});
+export function saveRate(map, tee, who, cr, slope) { const all = myRates(map.id), k = tee.name; all[k] = { ...(all[k] || {}), [who]: [cr, slope] }; write(`ff-rates-${map.id}`, all); tee[who] = [cr, slope]; tee.mine = { ...(tee.mine || {}), [who]: true }; }
+export const withRates = map => { const all = myRates(map.id); for (const t of map.tees || []) for (const who of ['men', 'women']) if (!t[who] && all[t.name]?.[who]) { t[who] = all[t.name][who]; t.mine = { ...(t.mine || {}), [who]: true }; } return map; };
 // The rating they chose to see, or whichever the tees have.
 export const rateOf = tee => (saved.get('ff-rate') === 'women' ? tee?.women || tee?.men : tee?.men || tee?.women) || null;
 // How a full round compares with the rating of its tees. Any one hole counts for at most five over, the rule for a first handicap.

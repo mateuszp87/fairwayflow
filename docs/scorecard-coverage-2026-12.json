@@ -1,0 +1,3136 @@
+[
+ {
+  "area": "Seattle",
+  "name": "Broadmoor Golf Course",
+  "region": "Seattle, Washington",
+  "holes": 18,
+  "card": "Broadmoor Golf Club",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6471,
+    "men": [
+     71.7,
+     129
+    ],
+    "women": [
+     77.1,
+     137
+    ]
+   },
+   {
+    "name": "Blue",
+    "yards": 6195,
+    "men": [
+     70.4,
+     123
+    ],
+    "women": [
+     76.4,
+     136
+    ]
+   },
+   {
+    "name": "White",
+    "yards": 5762,
+    "men": [
+     69,
+     122
+    ],
+    "women": [
+     74.6,
+     132
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 5430,
+    "men": [
+     67.4,
+     121
+    ],
+    "women": [
+     72.8,
+     128
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Seattle",
+  "name": "Jefferson Park Driving Range",
+  "region": "Seattle, Washington",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Seattle",
+  "name": "Jefferson Park Par 3 Course",
+  "region": "Seattle, Washington",
+  "holes": 9,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Seattle",
+  "name": "Interbay Family Golf Center",
+  "region": "Seattle, Washington",
+  "holes": 9,
+  "card": "Interbay Family Golf Center",
+  "tees": [
+   {
+    "name": "Back",
+    "yards": 1372,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Middle",
+    "yards": 1243,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Front",
+    "yards": 1179,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Junior",
+    "yards": 843,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Seattle",
+  "name": "Jefferson Park Golf Course",
+  "region": "Seattle, Washington",
+  "holes": 18,
+  "card": "Regulation At Jefferson Park Golf Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 5906,
+    "men": [
+     67.6,
+     113
+    ],
+    "women": [
+     73.3,
+     122
+    ]
+   },
+   {
+    "name": "White",
+    "yards": 5440,
+    "men": [
+     65.5,
+     109
+    ],
+    "women": [
+     70.9,
+     117
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 4908,
+    "men": [
+     63.2,
+     103
+    ],
+    "women": [
+     67.4,
+     112
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Portland",
+  "name": "Eastmoreland Golf Course",
+  "region": "Portland, Oregon",
+  "holes": 18,
+  "card": "Eastmoreland Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6513,
+    "men": [
+     71,
+     124
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6091,
+    "men": [
+     69.3,
+     115
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5647,
+    "men": null,
+    "women": [
+     72.5,
+     124
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Portland",
+  "name": "Rose City Golf Course",
+  "region": "Portland, Oregon",
+  "holes": 18,
+  "card": "Rose City Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6406,
+    "men": [
+     71.7,
+     123
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6009,
+    "men": [
+     69.8,
+     119
+    ],
+    "women": [
+     75.3,
+     126
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 4605,
+    "men": null,
+    "women": [
+     71.8,
+     118
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Portland",
+  "name": "Waverly Country Club",
+  "region": "Milwaukie, Oregon",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Portland",
+  "name": "Riverside Golf and Country Club",
+  "region": "Portland, Oregon",
+  "holes": 18,
+  "card": "Riverside Golf Country Club",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6684,
+    "men": [
+     73,
+     133
+    ],
+    "women": null
+   },
+   {
+    "name": "Black/Long Blue",
+    "yards": 6670,
+    "men": [
+     72.5,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Long Blue",
+    "yards": 6469,
+    "men": [
+     71.9,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Short Blue",
+    "yards": 6421,
+    "men": [
+     71.6,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "Short Blue/White",
+    "yards": 6267,
+    "men": [
+     70.9,
+     128
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6142,
+    "men": [
+     70.3,
+     127
+    ],
+    "women": [
+     76.2,
+     134
+    ]
+   },
+   {
+    "name": "Gold",
+    "yards": 5557,
+    "men": [
+     68.6,
+     122
+    ],
+    "women": [
+     74,
+     130
+    ]
+   },
+   {
+    "name": "Silver",
+    "yards": 5158,
+    "men": [
+     66.2,
+     120
+    ],
+    "women": [
+     71.5,
+     124
+    ]
+   }
+  ],
+  "rated": 8,
+  "step": "all rated"
+ },
+ {
+  "area": "Portland",
+  "name": "Portland Golf Club",
+  "region": "Raleigh Hills, Oregon",
+  "holes": 18,
+  "card": "Portland Golf Club",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6713,
+    "men": [
+     73,
+     143
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6317,
+    "men": [
+     71.4,
+     141
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 5860,
+    "men": null,
+    "women": [
+     74.5,
+     137
+    ]
+   },
+   {
+    "name": "White",
+    "yards": 5776,
+    "men": [
+     69.3,
+     134
+    ],
+    "women": [
+     75.1,
+     138
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 5044,
+    "men": null,
+    "women": [
+     70.5,
+     128
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Eugene",
+  "name": "Eugene Country Club",
+  "region": "Eugene, Oregon",
+  "holes": 18,
+  "card": "Eugene Country Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6849,
+    "men": [
+     74.2,
+     136
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6403,
+    "men": [
+     71,
+     128
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 4664,
+    "men": [
+     68.6,
+     123
+    ],
+    "women": [
+     74.2,
+     134
+    ]
+   },
+   {
+    "name": "Yellow",
+    "yards": 4058,
+    "men": null,
+    "women": [
+     72.5,
+     128
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Eugene",
+  "name": "Oakway Golf Course",
+  "region": "Eugene, Oregon",
+  "holes": 18,
+  "card": "Oakway Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 3576,
+    "men": [
+     57.9,
+     90
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 3249,
+    "men": null,
+    "women": [
+     57.3,
+     91
+    ]
+   }
+  ],
+  "rated": 2,
+  "step": "all rated"
+ },
+ {
+  "area": "Eugene",
+  "name": "Laurelwood Golf Course",
+  "region": "Eugene, Oregon",
+  "holes": 9,
+  "card": "Laurelwood Golf Course",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 3053,
+    "men": [
+     35.9,
+     132
+    ],
+    "women": [
+     38.2,
+     132
+    ]
+   },
+   {
+    "name": "Blue",
+    "yards": 2871,
+    "men": [
+     34,
+     126
+    ],
+    "women": [
+     36.4,
+     128
+    ]
+   },
+   {
+    "name": "White",
+    "yards": 2618,
+    "men": [
+     33,
+     123
+    ],
+    "women": null
+   },
+   {
+    "name": "Silver",
+    "yards": 2224,
+    "men": [
+     31.8,
+     119
+    ],
+    "women": [
+     33.5,
+     116
+    ]
+   },
+   {
+    "name": "Silver Short",
+    "yards": 2158,
+    "men": [
+     30.6,
+     104
+    ],
+    "women": [
+     32.7,
+     110
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Eugene",
+  "name": "Highway 58 Golf",
+  "region": "Eugene, Oregon",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Eugene",
+  "name": "Fiddler's Green Golf Center",
+  "region": "Eugene, Oregon",
+  "holes": 18,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "San Jose",
+  "name": "Pruneridge Golf Club",
+  "region": "Santa Clara, California",
+  "holes": 9,
+  "card": "Pruneridge Golf Course",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 1770,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 1504,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "San Jose",
+  "name": "La Rinconada Country Club",
+  "region": "Los Gatos, California",
+  "holes": 18,
+  "card": "La Rinconada Country Club",
+  "tees": [
+   {
+    "name": "Burgundy",
+    "yards": 6166,
+    "men": [
+     70.3,
+     132
+    ],
+    "women": null
+   },
+   {
+    "name": "Combo",
+    "yards": 5990,
+    "men": [
+     69.8,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5907,
+    "men": [
+     69.2,
+     129
+    ],
+    "women": [
+     73.9,
+     130
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5526,
+    "men": null,
+    "women": [
+     71.9,
+     126
+    ]
+   },
+   {
+    "name": "Gold",
+    "yards": 5072,
+    "men": null,
+    "women": [
+     69.5,
+     122
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "San Jose",
+  "name": "Spartan Golf Complex",
+  "region": "San Jose, California",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "San Jose",
+  "name": "Sunken Gardens Golf Course",
+  "region": "Sunnyvale, California",
+  "holes": 9,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "San Jose",
+  "name": "Saratoga Country Club",
+  "region": "Santa Clara, California",
+  "holes": 9,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Los Angeles",
+  "name": "Monterey Park Golf Club",
+  "region": "Monterey Park, California",
+  "holes": 9,
+  "card": "Monterey Park Golf Course",
+  "tees": [
+   {
+    "name": "White",
+    "yards": 1489,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 1415,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Los Angeles",
+  "name": "Tregnan Golf Academy",
+  "region": "Los Angeles, California",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Los Angeles",
+  "name": "Wilshire Country Club",
+  "region": "Los Angeles, California",
+  "holes": 18,
+  "card": "Wilshire Country Club",
+  "tees": [
+   {
+    "name": "Green",
+    "yards": 6512,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6160,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5682,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "White/Silver",
+    "yards": 5366,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Silver",
+    "yards": 5060,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Los Angeles",
+  "name": "Los Feliz 3-Par Golf Course",
+  "region": "Los Angeles, California",
+  "holes": 9,
+  "card": "Los Feliz 3 Par Golf Course",
+  "tees": [
+   {
+    "name": "White",
+    "yards": 989,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Los Angeles",
+  "name": "Roosevelt Municipal Golf Course",
+  "region": "Los Angeles, California",
+  "holes": 9,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "San Diego",
+  "name": "Tecolote Canyon Golf Course",
+  "region": "San Diego, California",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "San Diego",
+  "name": "Riverwalk Golf Club",
+  "region": "San Diego, California",
+  "holes": 18,
+  "card": "Riverwalk Golf Club",
+  "tees": [
+   {
+    "name": "Back",
+    "yards": 6550,
+    "men": [
+     71.7,
+     126
+    ],
+    "women": [
+     78.2,
+     140
+    ]
+   },
+   {
+    "name": "Middle",
+    "yards": 6156,
+    "men": [
+     69.7,
+     122
+    ],
+    "women": [
+     75.6,
+     133
+    ]
+   },
+   {
+    "name": "Forward",
+    "yards": 5427,
+    "men": [
+     71.5,
+     121
+    ],
+    "women": [
+     66.1,
+     115
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "San Diego",
+  "name": "Mission Bay Golf Course and Practice Center",
+  "region": "San Diego, California",
+  "holes": 18,
+  "card": "Mission Bay Golf Course",
+  "tees": [
+   {
+    "name": "White",
+    "yards": 2715,
+    "men": null,
+    "women": [
+     55.9,
+     79
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 2430,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 1,
+  "step": "some rated"
+ },
+ {
+  "area": "San Diego",
+  "name": "Presidio Hills Golf Course",
+  "region": "San Diego, California",
+  "holes": 18,
+  "card": "Presidio Hills Golf Course",
+  "tees": [
+   {
+    "name": "Middle",
+    "yards": 1325,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "San Diego",
+  "name": "Villa Parke Golf Course - 9 holes",
+  "region": "San Diego, California",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Phoenix",
+  "name": "The Phoenician Resort",
+  "region": "Phoenix, Arizona",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Phoenix",
+  "name": "Arizona Country Club",
+  "region": "Phoenix, Arizona",
+  "holes": 18,
+  "card": "The Arizona Country Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6720,
+    "men": [
+     71.9,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6326,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Green",
+    "yards": 5927,
+    "men": null,
+    "women": [
+     74.2,
+     133
+    ]
+   },
+   {
+    "name": "Combo",
+    "yards": 5565,
+    "men": [
+     71.2,
+     128
+    ],
+    "women": [
+     71.8,
+     124
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5398,
+    "men": [
+     70.6,
+     120
+    ],
+    "women": null
+   }
+  ],
+  "rated": 4,
+  "step": "some rated"
+ },
+ {
+  "area": "Phoenix",
+  "name": "Mountain Shadows",
+  "region": "Paradise Valley, Arizona",
+  "holes": 18,
+  "card": "Mountain Shadows Golf Course",
+  "tees": [
+   {
+    "name": "Back",
+    "yards": 2310,
+    "men": null,
+    "women": [
+     57,
+     91
+    ]
+   },
+   {
+    "name": "Middle",
+    "yards": 2065,
+    "men": null,
+    "women": [
+     55.8,
+     88
+    ]
+   },
+   {
+    "name": "Forward",
+    "yards": 1735,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 2,
+  "step": "some rated"
+ },
+ {
+  "area": "Phoenix",
+  "name": "Continental Golf Club (Scottsdale)",
+  "region": "Scottsdale, Arizona",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Phoenix",
+  "name": "Scottsdale Shadows Executive Golf Course",
+  "region": "Scottsdale, Arizona",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Denver",
+  "name": "Denver Country Club",
+  "region": "Denver, Colorado",
+  "holes": 18,
+  "card": "Denver Country Club",
+  "tees": [
+   {
+    "name": "Tee I",
+    "yards": 6926,
+    "men": [
+     72.8,
+     135
+    ],
+    "women": null
+   },
+   {
+    "name": "Tee I/II",
+    "yards": 6633,
+    "men": [
+     71,
+     133
+    ],
+    "women": null
+   },
+   {
+    "name": "Teeii",
+    "yards": 6390,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Teeii/III",
+    "yards": 6104,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Inter-Club",
+    "yards": 5745,
+    "men": null,
+    "women": [
+     72.4,
+     135
+    ]
+   },
+   {
+    "name": "Tee III/IV",
+    "yards": 5556,
+    "men": [
+     66.2,
+     118
+    ],
+    "women": [
+     71.2,
+     133
+    ]
+   },
+   {
+    "name": "Tee IV",
+    "yards": 5088,
+    "men": [
+     64.2,
+     109
+    ],
+    "women": [
+     68.5,
+     126
+    ]
+   },
+   {
+    "name": "Tee V",
+    "yards": 3702,
+    "men": [
+     59.1,
+     94
+    ],
+    "women": [
+     62.6,
+     122
+    ]
+   }
+  ],
+  "rated": 6,
+  "step": "some rated"
+ },
+ {
+  "area": "Denver",
+  "name": "Harvard Gulch Golf Course",
+  "region": "Denver, Colorado",
+  "holes": 9,
+  "card": "Harvard Gulch Golf Course",
+  "tees": [
+   {
+    "name": "Middle",
+    "yards": 872,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Denver",
+  "name": "Overland Golf Course",
+  "region": "Denver, Colorado",
+  "holes": 18,
+  "card": "Overland Park Golf Course",
+  "tees": [
+   {
+    "name": "Bronze",
+    "yards": 6727,
+    "men": [
+     70,
+     121
+    ],
+    "women": null
+   },
+   {
+    "name": "Bronze/Gold",
+    "yards": 6494,
+    "men": [
+     68.9,
+     120
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 6117,
+    "men": [
+     67.7,
+     116
+    ],
+    "women": [
+     73.4,
+     132
+    ]
+   },
+   {
+    "name": "Gold/Black",
+    "yards": 5932,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Black",
+    "yards": 5529,
+    "men": [
+     64.4,
+     104
+    ],
+    "women": [
+     69.5,
+     125
+    ]
+   },
+   {
+    "name": "Black/Silver",
+    "yards": 5138,
+    "men": [
+     62.6,
+     103
+    ],
+    "women": [
+     67.6,
+     120
+    ]
+   },
+   {
+    "name": "Silver",
+    "yards": 4970,
+    "men": [
+     62.3,
+     97
+    ],
+    "women": [
+     66.6,
+     117
+    ]
+   }
+  ],
+  "rated": 6,
+  "step": "some rated"
+ },
+ {
+  "area": "Denver",
+  "name": "Hogan's Alley Junior Course",
+  "region": "Denver, Colorado",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Denver",
+  "name": "Wellshire Golf Course",
+  "region": "Denver, Colorado",
+  "holes": 18,
+  "card": "Wellshire Golf Course",
+  "tees": [
+   {
+    "name": "Bronze",
+    "yards": 6659,
+    "men": [
+     70.7,
+     125
+    ],
+    "women": null
+   },
+   {
+    "name": "Bronze/Gold",
+    "yards": 6456,
+    "men": [
+     69.9,
+     125
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 6269,
+    "men": [
+     69.5,
+     122
+    ],
+    "women": [
+     75.8,
+     150
+    ]
+   },
+   {
+    "name": "Gold/Black",
+    "yards": 5882,
+    "men": [
+     67.7,
+     119
+    ],
+    "women": [
+     73.6,
+     139
+    ]
+   },
+   {
+    "name": "Black",
+    "yards": 5630,
+    "men": [
+     66.8,
+     118
+    ],
+    "women": [
+     72.3,
+     137
+    ]
+   },
+   {
+    "name": "Black/Silver",
+    "yards": 5176,
+    "men": [
+     64.3,
+     113
+    ],
+    "women": [
+     69.4,
+     126
+    ]
+   },
+   {
+    "name": "Silver",
+    "yards": 4794,
+    "men": [
+     62.5,
+     112
+    ],
+    "women": [
+     67.1,
+     119
+    ]
+   }
+  ],
+  "rated": 7,
+  "step": "all rated"
+ },
+ {
+  "area": "Dallas",
+  "name": "Dallas Country Club",
+  "region": "Highland Park, Texas",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Dallas",
+  "name": "Royal Oaks Country Club",
+  "region": "Dallas, Texas",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Dallas",
+  "name": "Lakewood Country Club golf course",
+  "region": "Dallas, Texas",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Dallas",
+  "name": "Brook Hollow Golf Club",
+  "region": "Dallas, Texas",
+  "holes": 18,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Dallas",
+  "name": "Tenison Park Golf Course",
+  "region": "Dallas, Texas",
+  "holes": 18,
+  "card": "Tenison Park Golf Course",
+  "tees": [
+   {
+    "name": "Diamond",
+    "yards": 7078,
+    "men": [
+     73.7,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 6610,
+    "men": [
+     71.7,
+     128
+    ],
+    "women": null
+   },
+   {
+    "name": "Granite",
+    "yards": 6242,
+    "men": [
+     69.8,
+     123
+    ],
+    "women": null
+   },
+   {
+    "name": "Silver",
+    "yards": 5930,
+    "men": [
+     68.1,
+     118
+    ],
+    "women": [
+     75.1,
+     135
+    ]
+   },
+   {
+    "name": "Pearl",
+    "yards": 4883,
+    "men": [
+     63.9,
+     110
+    ],
+    "women": [
+     69.1,
+     123
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Chicago",
+  "name": "Ridgemoor Country Club",
+  "region": "Harwood Heights, Illinois",
+  "holes": 18,
+  "card": "Ridgemoor Country Club",
+  "tees": [
+   {
+    "name": "Championship",
+    "yards": 6922,
+    "men": [
+     74.1,
+     137
+    ],
+    "women": null
+   },
+   {
+    "name": "Tournament",
+    "yards": 6426,
+    "men": [
+     71.8,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Member",
+    "yards": 6010,
+    "men": [
+     69.9,
+     127
+    ],
+    "women": [
+     75.2,
+     133
+    ]
+   },
+   {
+    "name": "Forward",
+    "yards": 5355,
+    "men": [
+     67.1,
+     113
+    ],
+    "women": [
+     71.4,
+     125
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Chicago",
+  "name": "Billy Caldwell Golf Course",
+  "region": "Jefferson Township, Illinois",
+  "holes": 9,
+  "card": "Billy Caldwell Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 3108,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 2941,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 2627,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Chicago",
+  "name": "Edgebrook Golf Course",
+  "region": "Jefferson Township, Illinois",
+  "holes": 18,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Chicago",
+  "name": "Bryn Mawr Country Club",
+  "region": "Lincolnwood, Illinois",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Chicago",
+  "name": "Oak Park Country Club",
+  "region": "River Grove, Illinois",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Minneapolis",
+  "name": "The Minikahda Club",
+  "region": "Minneapolis, Minnesota",
+  "holes": 18,
+  "card": "The Minikahda Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6830,
+    "men": [
+     73.4,
+     143
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue/White",
+    "yards": 6621,
+    "men": [
+     72.7,
+     141
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6441,
+    "men": [
+     71.8,
+     141
+    ],
+    "women": [
+     77.6,
+     144
+    ]
+   },
+   {
+    "name": "White/Green",
+    "yards": 6013,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Green",
+    "yards": 5726,
+    "men": [
+     68.6,
+     133
+    ],
+    "women": [
+     73.6,
+     136
+    ]
+   },
+   {
+    "name": "Green/Red",
+    "yards": 5514,
+    "men": [
+     67.6,
+     132
+    ],
+    "women": [
+     72.5,
+     133
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5224,
+    "men": [
+     66.3,
+     128
+    ],
+    "women": [
+     71,
+     129
+    ]
+   },
+   {
+    "name": "Gold",
+    "yards": 4838,
+    "men": null,
+    "women": [
+     68.2,
+     124
+    ]
+   }
+  ],
+  "rated": 7,
+  "step": "some rated"
+ },
+ {
+  "area": "Minneapolis",
+  "name": "Theodore Wirth Golf Course",
+  "region": "Golden Valley, Minnesota",
+  "holes": 18,
+  "card": "Theodore Wirth Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6164,
+    "men": [
+     71.8,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 5528,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5079,
+    "men": [
+     70.5,
+     115
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5053,
+    "men": [
+     70.5,
+     128
+    ],
+    "women": null
+   }
+  ],
+  "rated": 3,
+  "step": "some rated"
+ },
+ {
+  "area": "Minneapolis",
+  "name": "Hiawatha Golf Club",
+  "region": "Minneapolis, Minnesota",
+  "holes": 18,
+  "card": "Hiawatha Golf Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6052,
+    "men": [
+     71.2,
+     126
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 5686,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5122,
+    "men": [
+     69.2,
+     118
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5077,
+    "men": [
+     69.4,
+     122
+    ],
+    "women": null
+   }
+  ],
+  "rated": 3,
+  "step": "some rated"
+ },
+ {
+  "area": "Minneapolis",
+  "name": "Edina Country Club",
+  "region": "Edina, Minnesota",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Minneapolis",
+  "name": "Meadowbrook Golf Course",
+  "region": "Saint Louis Park, Minnesota",
+  "holes": 18,
+  "card": "Meadowbrook Golf Course",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6557,
+    "men": [
+     72,
+     133
+    ],
+    "women": [
+     76.4,
+     137
+    ]
+   },
+   {
+    "name": "Blue",
+    "yards": 6283,
+    "men": [
+     71,
+     129
+    ],
+    "women": [
+     72.2,
+     128
+    ]
+   },
+   {
+    "name": "Combo",
+    "yards": 5544,
+    "men": [
+     67.5,
+     124
+    ],
+    "women": [
+     72.2,
+     128
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 4936,
+    "men": null,
+    "women": [
+     69,
+     120
+    ]
+   },
+   {
+    "name": "White",
+    "yards": 4934,
+    "men": [
+     64.7,
+     118
+    ],
+    "women": [
+     69,
+     120
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Atlanta",
+  "name": "Chastain Park Golf Course",
+  "region": "Atlanta, Georgia",
+  "holes": 18,
+  "card": "Chastain Park Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6426,
+    "men": [
+     71.9,
+     126
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6164,
+    "men": [
+     70.7,
+     124
+    ],
+    "women": [
+     76.3,
+     134
+    ]
+   },
+   {
+    "name": "Silver",
+    "yards": 5083,
+    "men": [
+     69.5,
+     119
+    ],
+    "women": null
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Atlanta",
+  "name": "Bobby Jones Golf Club",
+  "region": "Atlanta, Georgia",
+  "holes": 9,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Atlanta",
+  "name": "Cross Creek Golf Club",
+  "region": "Atlanta, Georgia",
+  "holes": 18,
+  "card": "Cross Creek Golf Club",
+  "tees": [
+   {
+    "name": "Men's",
+    "yards": 1927,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Women's",
+    "yards": 1742,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Atlanta",
+  "name": "Capital City Club - Brookhaven Country Club",
+  "region": "Brookhaven, Georgia",
+  "holes": 18,
+  "card": "Capital City Club - Brookhaven Country Club",
+  "tees": [
+   {
+    "name": "Gold",
+    "yards": 6682,
+    "men": [
+     72.4,
+     141
+    ],
+    "women": null
+   },
+   {
+    "name": "Players",
+    "yards": 6341,
+    "men": [
+     71.4,
+     136
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6214,
+    "men": [
+     70.5,
+     133
+    ],
+    "women": null
+   },
+   {
+    "name": "Brookhaven",
+    "yards": 5891,
+    "men": [
+     69.5,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5307,
+    "men": [
+     68.9,
+     129
+    ],
+    "women": [
+     75.1,
+     142
+    ]
+   },
+   {
+    "name": "Black",
+    "yards": 5121,
+    "men": [
+     67,
+     120
+    ],
+    "women": [
+     72.4,
+     132
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 4817,
+    "men": [
+     64.3,
+     113
+    ],
+    "women": [
+     68.9,
+     122
+    ]
+   }
+  ],
+  "rated": 7,
+  "step": "all rated"
+ },
+ {
+  "area": "Atlanta",
+  "name": "Ansley Golf Club",
+  "region": "Atlanta, Georgia",
+  "holes": 9,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Myrtle Beach",
+  "name": "Pine Lakes Golf Club",
+  "region": "Myrtle Beach, South Carolina",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Myrtle Beach",
+  "name": "Cane Patch Driving Range",
+  "region": "Myrtle Beach, South Carolina",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Myrtle Beach",
+  "name": "Myrtlewood Golf Club",
+  "region": "Myrtle Beach, South Carolina",
+  "holes": 18,
+  "card": "Myrtlewood Golf Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 7015,
+    "men": [
+     73.6,
+     137
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6516,
+    "men": [
+     71.3,
+     132
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 6009,
+    "men": [
+     69,
+     126
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5176,
+    "men": [
+     65.4,
+     110
+    ],
+    "women": null
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Myrtle Beach",
+  "name": "Grande Dunes Resort Course",
+  "region": "Myrtle Beach, South Carolina",
+  "holes": 18,
+  "step": "card",
+  "why": "no matching scorecard"
+ },
+ {
+  "area": "Myrtle Beach",
+  "name": "Dunes Golf & Beach Club",
+  "region": "Horry, South Carolina",
+  "holes": 18,
+  "card": "The Dunes Golf Beach Club",
+  "tees": [
+   {
+    "name": "Gold",
+    "yards": 7362,
+    "men": [
+     76.1,
+     148
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6704,
+    "men": [
+     72.5,
+     140
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6222,
+    "men": [
+     70.6,
+     135
+    ],
+    "women": null
+   },
+   {
+    "name": "Green",
+    "yards": 5628,
+    "men": [
+     68.3,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5301,
+    "men": [
+     71.6,
+     132
+    ],
+    "women": null
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Orlando",
+  "name": "The Country Club Of Orlando",
+  "region": "Orlando, Florida",
+  "holes": 18,
+  "card": "The Country Club Of Orlando",
+  "tees": [
+   {
+    "name": "Championship",
+    "yards": 6570,
+    "men": [
+     72.3,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Medal",
+    "yards": 6318,
+    "men": [
+     71.2,
+     127
+    ],
+    "women": null
+   },
+   {
+    "name": "Member",
+    "yards": 6015,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Club",
+    "yards": 5285,
+    "men": [
+     66,
+     117
+    ],
+    "women": [
+     71.2,
+     125
+    ]
+   },
+   {
+    "name": "Forward",
+    "yards": 4630,
+    "men": [
+     63.1,
+     112
+    ],
+    "women": [
+     66.9,
+     119
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "some rated"
+ },
+ {
+  "area": "Orlando",
+  "name": "MetroWest Golf Club",
+  "region": "Orlando, Florida",
+  "holes": 18,
+  "card": "Metrowest Golf Club",
+  "tees": [
+   {
+    "name": "Gold",
+    "yards": 7051,
+    "men": [
+     74.4,
+     138
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6619,
+    "men": [
+     71.6,
+     135
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6104,
+    "men": [
+     69.5,
+     130
+    ],
+    "women": [
+     74.1,
+     126
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5325,
+    "men": [
+     66.5,
+     124
+    ],
+    "women": [
+     69.8,
+     121
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Orlando",
+  "name": "Orange Tree Golf Club",
+  "region": "Doctor Phillips, Florida",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Orlando",
+  "name": "Shingle Creek Golf Club",
+  "region": "Orlando, Florida",
+  "holes": 18,
+  "card": "Shingle Creek Golf Club",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 7147,
+    "men": [
+     74.3,
+     137
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 6524,
+    "men": [
+     71.4,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6172,
+    "men": [
+     69.9,
+     122
+    ],
+    "women": [
+     76.4,
+     143
+    ]
+   },
+   {
+    "name": "Silver",
+    "yards": 5578,
+    "men": [
+     67,
+     121
+    ],
+    "women": [
+     72.6,
+     130
+    ]
+   },
+   {
+    "name": "Ivory",
+    "yards": 4896,
+    "men": null,
+    "women": [
+     68.6,
+     122
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Orlando",
+  "name": "Dubsdread Golf Course",
+  "region": "Orlando, Florida",
+  "holes": 18,
+  "card": "Dubsdread Golf Course",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6153,
+    "men": [
+     69.7,
+     123
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 5775,
+    "men": [
+     67.8,
+     115
+    ],
+    "women": null
+   },
+   {
+    "name": "Green",
+    "yards": 5388,
+    "men": [
+     65.5,
+     111
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 4094,
+    "men": null,
+    "women": [
+     63.6,
+     109
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Long Island",
+  "name": "The Greens at Half Hollow",
+  "region": "Huntington, New York",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ },
+ {
+  "area": "Long Island",
+  "name": "Cold Spring Country Club",
+  "region": "Huntington, New York",
+  "holes": 18,
+  "card": "Cold Spring Country Club",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6547,
+    "men": [
+     72.2,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6255,
+    "men": [
+     70.8,
+     129
+    ],
+    "women": null
+   },
+   {
+    "name": "Black",
+    "yards": 5701,
+    "men": [
+     72.9,
+     129
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5260,
+    "men": [
+     70.5,
+     125
+    ],
+    "women": null
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Long Island",
+  "name": "Colonial Springs Golf Club",
+  "region": "Babylon, New York",
+  "holes": 9,
+  "card": "Valley At Colonial Springs Golf Course",
+  "tees": [
+   {
+    "name": "Gold",
+    "yards": 3483,
+    "men": [
+     73.4,
+     145
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 3285,
+    "men": [
+     71.7,
+     142
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 3080,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Green",
+    "yards": 2749,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 2615,
+    "men": null,
+    "women": [
+     70.8,
+     131
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "some rated"
+ },
+ {
+  "area": "Long Island",
+  "name": "Bethpage Black",
+  "region": "Old Bethpage, New York",
+  "holes": 18,
+  "card": "Green At Bethpage State Park Golf Course",
+  "tees": [
+   {
+    "name": "Championship",
+    "yards": 6378,
+    "men": [
+     70.2,
+     129
+    ],
+    "women": null
+   },
+   {
+    "name": "Regulation",
+    "yards": 6096,
+    "men": [
+     68.9,
+     127
+    ],
+    "women": null
+   },
+   {
+    "name": "Forward",
+    "yards": 5387,
+    "men": [
+     67.6,
+     123
+    ],
+    "women": null
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Long Island",
+  "name": "Town of Oyster Bay Public Golf Course",
+  "region": "Syosset, New York",
+  "holes": 18,
+  "card": "Oyster Bay Town Golf Course Clubhouse",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6376,
+    "men": [
+     71.5,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5813,
+    "men": [
+     69,
+     126
+    ],
+    "women": [
+     73.4,
+     128
+    ]
+   },
+   {
+    "name": "Yellow",
+    "yards": 5101,
+    "men": null,
+    "women": [
+     68,
+     112
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Boston",
+  "name": "The Country Club",
+  "region": "Brookline, Massachusetts",
+  "holes": 18,
+  "card": "Main At Country Club The",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6912,
+    "men": [
+     74.3,
+     139
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6643,
+    "men": [
+     72.1,
+     133
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6344,
+    "men": [
+     70.8,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5272,
+    "men": null,
+    "women": [
+     73.1,
+     132
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Boston",
+  "name": "Robert T. Lynch Municipal Golf Course",
+  "region": "Brookline, Massachusetts",
+  "holes": 18,
+  "card": "Robert T Lynch Municipal Brookline Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6211,
+    "men": [
+     70,
+     124
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5759,
+    "men": [
+     68.1,
+     116
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 4926,
+    "men": [
+     72.2,
+     119
+    ],
+    "women": null
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Boston",
+  "name": "Newton Commonwealth Golf Course",
+  "region": "Newton, Massachusetts",
+  "holes": 18,
+  "card": "Newton Commonwealth Golf Course",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 5354,
+    "men": [
+     65.8,
+     122
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 4992,
+    "men": [
+     64.5,
+     117
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 4329,
+    "men": null,
+    "women": [
+     65.8,
+     118
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Boston",
+  "name": "Charles River Country Club",
+  "region": "Newton, Massachusetts",
+  "holes": 18,
+  "card": "Charles River Country Club",
+  "tees": [
+   {
+    "name": "Gold",
+    "yards": 6701,
+    "men": [
+     72.9,
+     134
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6436,
+    "men": [
+     71.9,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6182,
+    "men": [
+     71.2,
+     127
+    ],
+    "women": [
+     77.1,
+     140
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5562,
+    "men": null,
+    "women": [
+     73.6,
+     128
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Boston",
+  "name": "Oakley Country Club",
+  "region": "Belmont, Massachusetts",
+  "holes": 18,
+  "card": "Oakley Country Club",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6025,
+    "men": [
+     69.2,
+     132
+    ],
+    "women": [
+     74.7,
+     129
+    ]
+   },
+   {
+    "name": "Blue",
+    "yards": 5713,
+    "men": [
+     67.1,
+     126
+    ],
+    "women": [
+     73,
+     123
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 5133,
+    "men": [
+     66,
+     118
+    ],
+    "women": [
+     70.9,
+     121
+    ]
+   }
+  ],
+  "rated": 3,
+  "step": "all rated"
+ },
+ {
+  "area": "Pinehurst",
+  "name": "The Cradle",
+  "region": "Pinehurst, North Carolina",
+  "holes": 9,
+  "card": "Pinehurst Resort Country Club The Cradle",
+  "tees": [
+   {
+    "name": "Back",
+    "yards": 789,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 0,
+  "step": "no ratings"
+ },
+ {
+  "area": "Pinehurst",
+  "name": "Pinehurst No. 2",
+  "region": "Pinehurst, North Carolina",
+  "holes": 18,
+  "card": "Pinehurst No. 2",
+  "tees": [
+   {
+    "name": "US Open",
+    "yards": 7551,
+    "men": [
+     76.5,
+     138
+    ],
+    "women": [
+     77.8,
+     140
+    ]
+   },
+   {
+    "name": "Blue",
+    "yards": 6961,
+    "men": [
+     73.7,
+     133
+    ],
+    "women": null
+   },
+   {
+    "name": "Ross",
+    "yards": 6627,
+    "men": [
+     71.9,
+     130
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6307,
+    "men": [
+     70.7,
+     126
+    ],
+    "women": null
+   },
+   {
+    "name": "Tufts",
+    "yards": 5949,
+    "men": [
+     68.9,
+     124
+    ],
+    "women": null
+   },
+   {
+    "name": "Green",
+    "yards": 5771,
+    "men": [
+     68,
+     123
+    ],
+    "women": [
+     73.3,
+     129
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5302,
+    "men": [
+     65.5,
+     117
+    ],
+    "women": [
+     70.3,
+     127
+    ]
+   }
+  ],
+  "rated": 7,
+  "step": "all rated"
+ },
+ {
+  "area": "Pinehurst",
+  "name": "Pinehurst",
+  "region": "Pinehurst, North Carolina",
+  "holes": 18,
+  "card": "Pinehurst Resort Country Club No 3",
+  "tees": [
+   {
+    "name": "White",
+    "yards": 5155,
+    "men": [
+     64.9,
+     112
+    ],
+    "women": [
+     70,
+     117
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 4823,
+    "men": [
+     63.7,
+     105
+    ],
+    "women": [
+     68.4,
+     113
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 4347,
+    "men": [
+     62,
+     100
+    ],
+    "women": [
+     65.7,
+     109
+    ]
+   },
+   {
+    "name": "Yellow",
+    "yards": 3642,
+    "men": [
+     59.9,
+     93
+    ],
+    "women": [
+     61.7,
+     97
+    ]
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Pinehurst",
+  "name": "Pinehurst Course No.1",
+  "region": "Pinehurst, North Carolina",
+  "holes": 18,
+  "card": "Pinehurst Resort Country Club No 1",
+  "tees": [
+   {
+    "name": "Blue",
+    "yards": 6089,
+    "men": [
+     68.4,
+     118
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5806,
+    "men": [
+     67.4,
+     113
+    ],
+    "women": [
+     73,
+     126
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 5420,
+    "men": [
+     65.5,
+     109
+    ],
+    "women": [
+     70.8,
+     120
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5167,
+    "men": [
+     64.1,
+     107
+    ],
+    "women": [
+     69.1,
+     115
+    ]
+   },
+   {
+    "name": "Yellow",
+    "yards": 4197,
+    "men": [
+     61,
+     95
+    ],
+    "women": [
+     63.2,
+     103
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Pinehurst",
+  "name": "Pinehurst No. 4",
+  "region": "Pinehurst, North Carolina",
+  "holes": 18,
+  "card": "Pinehurst Resort Country Club No 4",
+  "tees": [
+   {
+    "name": "Orange",
+    "yards": 7227,
+    "men": [
+     74.9,
+     138
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6961,
+    "men": [
+     73.7,
+     135
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 6428,
+    "men": [
+     70.8,
+     131
+    ],
+    "women": [
+     76.9,
+     140
+    ]
+   },
+   {
+    "name": "Green",
+    "yards": 5864,
+    "men": [
+     68.5,
+     123
+    ],
+    "women": [
+     73.8,
+     133
+    ]
+   },
+   {
+    "name": "Red",
+    "yards": 5260,
+    "men": [
+     65.4,
+     116
+    ],
+    "women": [
+     70.1,
+     124
+    ]
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Columbus",
+  "name": "Ohio State University Golf Course",
+  "region": "Upper Arlington, Ohio",
+  "holes": 18,
+  "card": "Ohio State University Golf Course",
+  "tees": [
+   {
+    "name": "Gray",
+    "yards": 5800,
+    "men": [
+     66.6,
+     111
+    ],
+    "women": null
+   },
+   {
+    "name": "Red",
+    "yards": 5302,
+    "men": null,
+    "women": [
+     69.6,
+     109
+    ]
+   }
+  ],
+  "rated": 2,
+  "step": "all rated"
+ },
+ {
+  "area": "Columbus",
+  "name": "Scioto Country Club",
+  "region": "Upper Arlington, Ohio",
+  "holes": 18,
+  "card": "Scioto Country Club",
+  "tees": [
+   {
+    "name": "Back",
+    "yards": 7240,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "Men/Championship",
+    "yards": 7142,
+    "men": [
+     74.3,
+     142
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue/Member",
+    "yards": 6975,
+    "men": null,
+    "women": null
+   },
+   {
+    "name": "White/Member",
+    "yards": 6521,
+    "men": [
+     72,
+     138
+    ],
+    "women": null
+   },
+   {
+    "name": "Women/Championship",
+    "yards": 6521,
+    "men": [
+     75.2,
+     135
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold/Member",
+    "yards": 5953,
+    "men": [
+     69.5,
+     131
+    ],
+    "women": null
+   },
+   {
+    "name": "Silver/Member",
+    "yards": 5511,
+    "men": null,
+    "women": [
+     72.6,
+     128
+    ]
+   },
+   {
+    "name": "Green/Member",
+    "yards": 5150,
+    "men": null,
+    "women": null
+   }
+  ],
+  "rated": 5,
+  "step": "some rated"
+ },
+ {
+  "area": "Columbus",
+  "name": "Champions Golf Course",
+  "region": "Columbus, Ohio",
+  "holes": 18,
+  "card": "Champions Golf Course",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6536,
+    "men": [
+     70.8,
+     125
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6222,
+    "men": [
+     69.6,
+     122
+    ],
+    "women": null
+   },
+   {
+    "name": "White",
+    "yards": 5886,
+    "men": [
+     67.9,
+     120
+    ],
+    "women": [
+     73.2,
+     128
+    ]
+   },
+   {
+    "name": "Orange",
+    "yards": 5046,
+    "men": [
+     64,
+     112
+    ],
+    "women": null
+   }
+  ],
+  "rated": 4,
+  "step": "all rated"
+ },
+ {
+  "area": "Columbus",
+  "name": "Raymond Memorial Golf Course",
+  "region": "Columbus, Ohio",
+  "holes": 18,
+  "card": "Raymond Memorial Golf Course",
+  "tees": [
+   {
+    "name": "Black",
+    "yards": 6864,
+    "men": [
+     72.8,
+     121
+    ],
+    "women": null
+   },
+   {
+    "name": "Blue",
+    "yards": 6864,
+    "men": [
+     70.9,
+     117
+    ],
+    "women": null
+   },
+   {
+    "name": "Gold",
+    "yards": 5990,
+    "men": [
+     68.2,
+     113
+    ],
+    "women": null
+   },
+   {
+    "name": "Orange",
+    "yards": 5171,
+    "men": [
+     65.8,
+     105
+    ],
+    "women": [
+     69,
+     114
+    ]
+   },
+   {
+    "name": "Purple",
+    "yards": 3400,
+    "men": [
+     59,
+     92
+    ],
+    "women": null
+   }
+  ],
+  "rated": 5,
+  "step": "all rated"
+ },
+ {
+  "area": "Columbus",
+  "name": "Wilson Road Golf Course",
+  "region": "Columbus, Ohio",
+  "step": "map",
+  "why": "map has fewer than 9 holes"
+ }
+]

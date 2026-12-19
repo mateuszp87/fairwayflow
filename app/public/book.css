@@ -766,7 +766,7 @@
 :is(.golfer,#_) .fx-holes .sum b,:is(.golfer,#_) .fx-total b{justify-self:center;display:grid;justify-items:center;font:700 18px/1 var(--num);color:#181c19}
 :is(.golfer,#_) .fx-holes .sum b em,:is(.golfer,#_) .fx-total b em{font:600 11px/1.2 var(--sans);font-style:normal;color:#5c665e}
 :is(.golfer,#_) .fx-total{margin:0 0 12px;border-radius:20px;border:1px solid #e2e0d8;background:#fff}
-:is(.golfer,#_) .fx-paper{display:none}
+:is(.golfer,#_) .fx-sheet>.fx-paper{display:none}
 @media (orientation:landscape) and (max-height:520px){:is(.golfer,#_) .fx-card .fx-nines{display:none}:is(.golfer,#_) .fx-card .fx-paper{display:block}}
 @media (orientation:landscape) and (max-height:520px){:is(.golfer,#_) .fx-card>.fx-hero{display:none}}
 :is(.golfer,#_) .s-auto{margin:6px 2px 0;font:500 13px/1.35 var(--sans);color:#2f6b4a}
@@ -1031,3 +1031,89 @@
 :is(.golfer,#_) .fx .cl-list button{display:flex;justify-content:flex-start;text-align:left;width:100%}
 :is(.golfer,#_) .fx .cl-list button>span{flex:1 1 auto;min-width:0;text-align:left}
 :is(.golfer,#_) .fx .cl-list button>.ic{flex:none}
+/* The whole paper scorecard */
+:is(.golfer,#_) .sc-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px;font:500 14px/1.35 var(--sans);color:#4f5851}
+:is(.golfer,#_) .sc-sum b{font:700 16px/1.3 var(--sans);color:#141815}
+:is(.golfer,#_) .sc-turn{flex-basis:100%;display:flex;align-items:center;gap:6px;font:500 12.5px/1.3 var(--sans);color:#5c665e}
+:is(.golfer,#_) .sc-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px 6px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+:is(.golfer,#_) .sc-card{border-collapse:separate;border-spacing:0;background:#fff;border-radius:16px;box-shadow:0 1px 0 #e2dfd5;font-variant-numeric:tabular-nums}
+:is(.golfer,#_) .sc-card th,:is(.golfer,#_) .sc-card td{padding:0 6px;height:40px;text-align:center;border-bottom:1px solid #ece9e1;white-space:nowrap}
+:is(.golfer,#_) .sc-card td{min-width:34px;font:600 14px/1 var(--num);color:#181c19}
+:is(.golfer,#_) .sc-card .tot{min-width:46px;background:#f4f3ee;font-weight:800}
+:is(.golfer,#_) .sc-card thead th{height:36px;font:700 13px/1 var(--sans);color:#5c665e;background:#fbfaf7}
+:is(.golfer,#_) .sc-card thead th:first-child{border-top-left-radius:16px}
+:is(.golfer,#_) .sc-card thead th button{min-height:36px;min-width:30px;padding:0;background:none;font:800 14px/1 var(--num);color:#141815}
+:is(.golfer,#_) .sc-card tbody th{position:sticky;left:0;z-index:1;background:#fff;text-align:left;padding:6px 10px 6px 12px;min-width:118px;max-width:150px;box-shadow:1px 0 0 #ece9e1}
+:is(.golfer,#_) .sc-card thead th:first-child{position:sticky;left:0;z-index:2;text-align:left;padding-left:12px;box-shadow:1px 0 0 #ece9e1}
+:is(.golfer,#_) .sc-card tr.tee th>button{display:grid;gap:3px;width:100%;padding:0;background:none;text-align:left;min-height:0}
+:is(.golfer,#_) .sc-card .nm{display:flex;align-items:center;gap:6px;font:700 14px/1.15 var(--sans);color:#141815;white-space:normal}
+:is(.golfer,#_) .sc-card .nm .tm{width:12px;height:12px;flex:none}
+:is(.golfer,#_) .sc-card .rt{display:flex;gap:8px;font:600 12px/1 var(--num);color:#4f5851}
+:is(.golfer,#_) .sc-card .rt i{font-style:normal;color:#9aa39c;margin:0 1px}
+:is(.golfer,#_) .sc-card .rt .mine{text-decoration:underline;text-decoration-color:#b9c4bb;text-underline-offset:2px}
+:is(.golfer,#_) .sc-card .rt em{font:600 12px/1 var(--sans);font-style:normal;color:#9a5b2c}
+:is(.golfer,#_) .sc-card .sc-add{margin-top:5px;min-height:28px;padding:0 10px;border-radius:999px;background:#eef3ef;color:#1b4d3e;font:700 12px/1 var(--sans)}
+:is(.golfer,#_) .sc-card tr.tee.on th,:is(.golfer,#_) .sc-card tr.tee.on td{background:#eef5f0}
+:is(.golfer,#_) .sc-card tr.tee.on td.tot{background:#e2ede6}
+:is(.golfer,#_) .sc-card tr.hcp th,:is(.golfer,#_) .sc-card tr.hcp td{font:500 12.5px/1 var(--num);color:#5c665e;height:34px}
+:is(.golfer,#_) .sc-card tr.hcp th{font-family:var(--sans)}
+:is(.golfer,#_) .sc-card tr.par th,:is(.golfer,#_) .sc-card tr.par td{font:800 15px/1 var(--num);color:#141815;border-bottom:0;height:42px}
+:is(.golfer,#_) .sc-card tr.par th{font-family:var(--sans);border-bottom-left-radius:16px}
+:is(.golfer,#_) .sc-from{margin:12px 2px 0;font:500 12.5px/1.45 var(--sans);color:#5c665e}
+:is(.golfer,#_) .sc-rate{display:grid;gap:12px}
+:is(.golfer,#_) .sc-rate p{margin:0;font:500 14.5px/1.45 var(--sans);color:#3b423d}
+:is(.golfer,#_) .sc-rate label{display:grid;gap:6px;font:600 14px/1 var(--sans);color:#141815}
+:is(.golfer,#_) .sc-rate input{min-height:48px;padding:0 14px;border:1px solid #d8dcd5;border-radius:12px;font:600 18px/1 var(--num)}
+:is(.golfer,#_) .sc-rate .bad{color:#a03a27;font-weight:600}
+:is(.golfer,#_) .sc-who{display:flex;gap:6px}
+:is(.golfer,#_) .sc-who button{flex:1;min-height:42px;border-radius:999px;background:#eef1ec;font:650 14px/1 var(--sans);color:#141815}
+:is(.golfer,#_) .sc-who [aria-pressed=true]{background:#1b4d3e;color:#fff}
+/* Sideways: the whole card at a glance */
+@media (orientation:landscape) and (max-height:540px){
+  :is(.golfer,#_) .sc-turn{display:none}
+  :is(.golfer,#_) .sc-card th,:is(.golfer,#_) .sc-card td{height:32px;padding:0 3px}
+  :is(.golfer,#_) .sc-card td{min-width:26px;font-size:13px}
+  :is(.golfer,#_) .sc-card .tot{min-width:38px}
+  :is(.golfer,#_) .sc-card tbody th{min-width:104px;padding:4px 8px}
+}
+:is(.golfer,#_) .sc-card .rt{flex-direction:column;align-items:flex-start;gap:3px}
+@media (orientation:landscape) and (max-height:540px){
+  :is(.golfer,#_) .sc-over .fx-paper{padding:6px 14px 10px}
+  :is(.golfer,#_) .sc-over .fx-paper>header{padding:6px 0 4px}
+  :is(.golfer,#_) .sc-over .fx-paper>header h2{font-size:20px}
+  :is(.golfer,#_) .sc-over .fx-paper>header button{width:38px;height:38px;min-height:38px}
+  :is(.golfer,#_) .sc-over .sc-sum,:is(.golfer,#_) .sc-over .sc-from{display:none}
+  :is(.golfer,#_) .sc-card th,:is(.golfer,#_) .sc-card td{height:30px;padding:0 2px}
+  :is(.golfer,#_) .sc-card td{min-width:24px;font-size:12.5px}
+  :is(.golfer,#_) .sc-card .tot{min-width:36px}
+  :is(.golfer,#_) .sc-card tbody th{min-width:96px;padding:3px 6px}
+  :is(.golfer,#_) .sc-card .rt{flex-direction:row;gap:6px;font-size:11px}
+  :is(.golfer,#_) .sc-card .nm{font-size:13px}
+  :is(.golfer,#_) .sc-card tr.par th,:is(.golfer,#_) .sc-card tr.par td{height:32px}
+}
+@media (orientation:landscape) and (max-height:540px){
+  :is(.golfer,#_) .sc-card:not(.for-women) .rt .women.both,:is(.golfer,#_) .sc-card.for-women .rt .men.both{display:none}
+}
+/* Scorecard spacing: one left edge for every row, room around the totals, one line for an unrated tee */
+:is(.golfer,#_) .sc-card thead th:first-child,:is(.golfer,#_) .sc-card tbody th{padding-left:14px;padding-right:12px}
+:is(.golfer,#_) .sc-card td{padding:0 7px}
+:is(.golfer,#_) .sc-card .tot{padding:0 10px;min-width:48px}
+:is(.golfer,#_) .sc-card tr.tee th,:is(.golfer,#_) .sc-card tr.tee td{height:52px}
+:is(.golfer,#_) .sc-card tr.tee th{padding-top:8px;padding-bottom:8px}
+:is(.golfer,#_) .sc-card tr.tee th>button{gap:4px}
+:is(.golfer,#_) .sc-nr{display:flex;align-items:center;gap:8px;margin-top:4px}
+:is(.golfer,#_) .sc-nr em{font:600 12px/1 var(--sans);font-style:normal;color:#9a5b2c}
+:is(.golfer,#_) .sc-card .sc-nr .sc-add{margin:0;min-height:26px;padding:0 10px}
+:is(.golfer,#_) .sc-sum{margin-bottom:16px}
+:is(.golfer,#_) .sc-turn{margin-top:4px}
+:is(.golfer,#_) .sc-from{margin-top:16px}
+@media (orientation:landscape) and (max-height:540px){
+  :is(.golfer,#_) .sc-card thead th:first-child,:is(.golfer,#_) .sc-card tbody th{padding-left:12px;padding-right:8px}
+  :is(.golfer,#_) .sc-card td{padding:0 3px;min-width:25px}
+  :is(.golfer,#_) .sc-card .tot{padding:0 6px;min-width:40px}
+  :is(.golfer,#_) .sc-card tr.tee th,:is(.golfer,#_) .sc-card tr.tee td{height:38px}
+  :is(.golfer,#_) .sc-card tr.tee th{padding-top:3px;padding-bottom:3px}
+  :is(.golfer,#_) .sc-card tr.tee th>button{gap:2px}
+  :is(.golfer,#_) .sc-nr{margin-top:2px}
+}
+@media (orientation:landscape) and (max-height:540px){ :is(.golfer,#_) .sc-nr em{display:none} :is(.golfer,#_) .sc-card tbody th{min-width:0} }

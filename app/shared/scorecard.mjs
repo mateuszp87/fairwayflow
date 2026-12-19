@@ -60,6 +60,10 @@ export function withCard(map, card, from = {}) {
   return { ...map, holes: map.holes.map((h, i) => ({ ...h, par: card.holes[i]?.par || h.par, ...(card.holes[i]?.hcp ? { hcp: card.holes[i].hcp } : {}) })), tees: keep.map(({ name, color, yards, men, women, about }) => ({ name, ...(color ? { color } : {}), yards: yards.slice(0, n), ...(men ? { men } : {}), ...(women ? { women } : {}), ...(about ? { about } : {}) })), card: { by: CARD_BY, ...from } };
 }
 
+// Clubs with several courses tell them apart by a word: Black and Green at Bethpage, North and South, No. 2 and No. 4.
+// A card that names a different one of those than the map does is another course at the same club.
+const SIDE = /^(black|green|red|blue|yellow|white|gold|orange|silver|north|south|east|west|old|new|lakes?|hills?|links|dunes|ocean|valley|mountain|championship|executive|[1-9]|no[1-9])$/;
+export const otherCourse = (a, b) => { const tag = s => new Set(String(s || '').toLowerCase().replace(/no\.?\s*(\d)/g, 'no$1').replace(/#\s*(\d)/g, 'no$1').split(/[^a-z0-9]+/).filter(w => SIDE.test(w)).map(w => w.replace(/^no/, ''))), x = tag(a), y = tag(b); return x.size > 0 && y.size > 0 && ![...x].some(w => y.has(w)); };
 export async function findCard(map, { get = fetch, say } = {}) {
   const o = map.origin; if (!o) return null; const lat = o.lat - (map.h / 2 - o.pad) / o.my, lon = o.lon + (map.w / 2 - o.pad) / o.mx, ask = async u => { const r = await get(u); if (!r.ok) throw new Error(`card ${r.status}`); return r.json(); };
   const near = (await ask(`${API}/search?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius_mi=5&limit=50`)).courses || [], words = new Set(plain(map.name));
@@ -68,6 +72,7 @@ export async function findCard(map, { get = fetch, say } = {}) {
   if (words.size && !near.some(c => like(c) > 0.6 && far(c) < 4)) for (const c of (await ask(`${API}/search?q=${encodeURIComponent([...words].join(' '))}&limit=50`).catch(() => ({}))).courses || []) if (far(c) < 8 && !near.some(x => x.id === c.id)) near.push(c);
   const order = near.map(c => ({ c, score: like(c) * 3 - far(c) })).filter(x => x.score > -2.5).sort((a, b) => b.score - a.score).slice(0, 4); let best = null;
   for (const { c, score } of order) {
+    if (otherCourse(map.name, c.name)) { say?.(c.name, 'a different course at the same club'); continue; }
     const holes = await ask(`${API}/${c.id}/holes`).catch(() => null); if (!holes?.holes?.length) { say?.(c.name, 'no holes'); continue; }
     const bare = readCard(holes, null, map.holes.length); if (!bare) { say?.(c.name, 'holes do not line up'); continue; }
     const tees = await ask(`${API}/${c.id}/tees`).catch(() => null), card = readCard(holes, tees, map.holes.length); let fit = fits(map, card, like(c) > 0.9); if (!fit && like(c) > 0.6) { const order = reorder(map, card); if (order) { card.order = order; fit = 1; } } say?.(c.name, fit ? `fits ${fit.toFixed(2)}` : 'does not fit');

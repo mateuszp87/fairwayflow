@@ -3,7 +3,7 @@ import { html, useState, useMemo, useEffect } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { saved, useBack, Sheet, duration } from './ui.mjs';
 import { GolfMap, lengthOf, cupOf, pinAt } from './map.mjs';
-import { Tees, shapeOf } from './card.mjs';
+import { Tees, shapeOf, Marker } from './card.mjs';
 import { beside } from '../shared/walk.mjs';
 import { teeSpots } from '../shared/teebox.mjs';
 import { heightAt } from '../shared/ground.mjs';
@@ -34,12 +34,28 @@ function Walk({ map, T, setT, at, setAt, onClose, photo, grid, past, fixed, onGr
       <div class="fx-step"><button class="quiet" onClick=${() => go(-1)}><${Icon} name="chevron-left"/>Hole ${at === 1 ? map.holes.length : at - 1}</button><button class="quiet" onClick=${() => go(1)}>Hole ${at === map.holes.length ? 1 : at + 1}<${Icon} name="chevron-right"/></button></div><button class="cl-wrong" onClick=${onWrong}>Something wrong on this hole?</button></div></section>`;
 }
 
+// The whole paper card: every tee a row with its rating and slope, holes across, then handicap and par. Turned sideways it shows at a glance.
 function Scorecard({ map, T, setT, onClose, onHole }) {
-  useEffect(() => { document.querySelector('.fx-chips [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
-  const hs = map.holes, halves = hs.length > 9 ? [hs.slice(0, 9), hs.slice(9)] : [hs], box = (name, list) => html`<p><span>${name}</span><b>${far(sum(list.map(h => T.yards[h.hole - 1]))).toLocaleString('en-US')}</b><span>Par ${sum(list.map(h => h.par))}</span></p>`;
-  return html`<${Over} title="Scorecard" onClose=${onClose}><div class="fx-chips" role="group" aria-label="Tees">${map.tees.map(x => html`<button key=${x.name} aria-pressed=${x.name === T.name} onClick=${e => { setT(x.name); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }}>${x.name}</button>`)}</div>
-    <div class=${`fx-two ${halves.length < 2 ? 'one' : ''}`}>${halves.map((l, i) => html`<ol key=${i}>${l.map(h => html`<li key=${h.hole}><button onClick=${() => onHole(h.hole)} aria-label=${`Hole ${h.hole}, ${far(T.yards[h.hole - 1])} ${word()}, par ${h.par}`}><i>${h.hole}</i><span><b>${far(T.yards[h.hole - 1])}</b>${h.hcp ? html`<small>Hcp ${h.hcp}</small>` : ''}</span><strong>Par ${h.par}</strong></button></li>`)}</ol>`)}</div>
-    <div class="fx-total">${halves.length > 1 && html`${box('Front 9', halves[0])}${box('Back 9', halves[1])}`}${box(`All ${hs.length}`, hs)}</div></${Over}>`;
+  const [add, setAdd] = useState(null), [, again] = useState(0), hs = map.holes, halves = hs.length > 9 ? [hs.slice(0, 9), hs.slice(9)] : [hs], tees = map.tees, cols = halves.flatMap((l, i) => [...l.map(h => ({ h })), { total: l, label: halves.length > 1 ? (i ? 'In' : 'Out') : 'Total' }]).concat(halves.length > 1 ? [{ total: hs, label: 'Total' }] : []);
+  const rate = (t, who) => t[who] && html`<span class=${`${who} ${t.men && t.women ? 'both' : ''} ${t.mine?.[who] ? 'mine' : ''}`}>${who === 'women' && t.men ? 'W ' : ''}${t[who][0].toFixed(1)}<i>/</i>${t[who][1]}</span>`, par = l => sum(l.map(h => h.par));
+  const from = map.card ? (map.card.by === 'you' ? 'From the scorecard you typed in.' : (map.card.by === 'OpenGolfAPI' ? 'From the course scorecard on OpenGolfAPI, checked against the holes on the map.' : 'From the club’s own scorecard.')) : 'We don’t have this course’s card yet, so yards are measured from the map.';
+  return html`<${Over} title="Scorecard" cls="sc-over" onClose=${onClose}>
+    <p class="sc-sum"><b>${map.name}</b>Par ${par(hs)}, ${tees.length} tee${tees.length === 1 ? '' : 's'}<small class="sc-turn"><${Icon} name="smartphone"/>Turn your phone to see the whole card</small></p>
+    <div class="sc-wrap"><table class=${`sc-card ${saved.get('ff-rate') === 'women' ? 'for-women' : ''}`}><thead><tr><th scope="col">Hole</th>${cols.map((c, k) => (c.h ? html`<th key=${k} scope="col"><button aria-label=${`Walk hole ${c.h.hole}`} onClick=${() => onHole(c.h.hole)}>${c.h.hole}</button></th>` : html`<th key=${k} class="tot" scope="col">${c.label}</th>`))}</tr></thead><tbody>
+      ${tees.map(t => html`<tr key=${t.name} class=${`tee ${t.name === T.name ? 'on' : ''}`}><th scope="row"><button aria-pressed=${t.name === T.name} onClick=${() => setT(t.name)}><span class="nm"><${Marker} tee=${t}/>${t.name}</span>${t.men || t.women ? html`<span class="rt">${rate(t, 'men')}${rate(t, 'women')}</span>` : ''}</button>${!t.men && !t.women && html`<span class="sc-nr"><em>Not rated</em><button class="sc-add" aria-label=${`Add the rating for ${t.name}`} onClick=${() => setAdd(t)}>Add</button></span>`}</th>${cols.map((c, k) => (c.h ? html`<td key=${k}>${far(t.yards[c.h.hole - 1])}</td>` : html`<td key=${k} class="tot">${far(sum(c.total.map(h => t.yards[h.hole - 1])))}</td>`))}</tr>`)}
+      ${hs.every(h => h.hcp) && html`<tr class="hcp"><th scope="row">Handicap</th>${cols.map((c, k) => html`<td key=${k} class=${c.h ? '' : 'tot'}>${c.h ? c.h.hcp : ''}</td>`)}</tr>`}
+      <tr class="par"><th scope="row">Par</th>${cols.map((c, k) => html`<td key=${k} class=${c.h ? '' : 'tot'}>${c.h ? c.h.par : par(c.total)}</td>`)}</tr></tbody></table></div>
+    <p class="sc-from">${from}${tees.some(t => (t.men || t.women) && !t.mine) ? ' Ratings and slopes come with the card.' : ''}${tees.some(t => t.mine) ? ' Underlined ratings are ones you typed in.' : ''}</p>
+    ${add && html`<${AddRate} map=${map} tee=${add} onClose=${() => setAdd(null)} onSaved=${() => { setAdd(null); again(n => n + 1); }}/>`}</${Over}>`;
+}
+// Copy a tee's rating and slope off the paper card. Numbers outside what the USGA uses are caught before they are saved.
+function AddRate({ map, tee, onClose, onSaved }) {
+  const [who, setWho] = useState(saved.get('ff-rate') === 'women' ? 'women' : 'men'), [cr, setCr] = useState(''), [sl, setSl] = useState(''), [bad, setBad] = useState(''), par = sum(map.holes.map(h => h.par)), nine = map.holes.length <= 9;
+  const save = e => { e.preventDefault(); const c = +String(cr).replace(',', '.'), s = Math.round(+sl), lo = nine ? 25 : 55, hi = nine ? 42 : 80; if (!(c >= lo && c <= hi)) return setBad(`Course rating is usually between ${lo} and ${hi}, like ${nine ? '34.6' : '70.2'}.`); if (!(s >= 55 && s <= 155)) return setBad('Slope is a whole number from 55 to 155, like 118.'); R.saveRate(map, tee, who, c, s); onSaved(); };
+  return html`<${Sheet} title=${`Rating for ${tee.name}`} onClose=${onClose}><form class="sc-rate" onSubmit=${save}><p>Copy it from the paper scorecard. It’s usually printed next to the tee name, like “70.2/118”.</p>
+    <div class="sc-who" role="group" aria-label="Whose rating">${[['men', 'Men'], ['women', 'Women']].map(([k, l]) => html`<button key=${k} type="button" aria-pressed=${who === k} onClick=${() => setWho(k)}>${l}</button>`)}</div>
+    <label>Course rating<input inputmode="decimal" value=${cr} placeholder=${nine ? '34.6' : '70.2'} onInput=${e => setCr(e.target.value)}/></label><label>Slope<input inputmode="numeric" value=${sl} placeholder="118" onInput=${e => setSl(e.target.value.replace(/\D/g, '').slice(0, 3))}/></label>
+    ${bad && html`<p class="bad" role="alert">${bad}</p>`}<button class="main" type="submit">Save rating</button><p class="hint">It stays on this phone and counts toward your handicap. Par here is ${par}.</p></form></${Sheet}>`;
 }
 
 function History({ map, past, full, memory, onClose, onHole }) {

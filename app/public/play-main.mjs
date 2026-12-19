@@ -27,7 +27,7 @@ async function getCourse(c) {
   const map = await loadCourse(which ? { ...c, id, which: +which } : c).catch(e => { e.course = c; throw e; }); remember(map); R.write(`ff-map-${id}`, map); return map;
 }
 // The real scorecard arrives a moment after the course opens. Once a round has started its tees stay as they are.
-const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return map; };
+const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return R.withRates(map); };
 async function dress(map, tell) {
   if (map.card || !/^[wrnx]/.test(map.id) || !map.origin) return; const key = `ff-nocard-${map.id}`; if (Date.now() - R.read(key, 0) < 7 * 864e5) return;
   let found; try { found = await findCard(map); } catch { return; } // no signal, or today's share of lookups is used up: ask again next time
