@@ -53,7 +53,7 @@ export function Score({ map, hole, r, yards, pre = null, last, next, go, here, o
 
 // ---------- The card ----------
 const WAY = { left: ['←', 'left'], right: ['→', 'right'], short: ['↓', 'short'], long: ['↑', 'long'] };
-const Hit = ({ v }) => (v === 'hit' ? html`<i class="c-hit" role="img" aria-label="Hit"></i>` : WAY[v] ? html`<i class="c-miss" role="img" aria-label=${`Missed ${WAY[v][1]}`}>${WAY[v][0]}</i>` : v === 'miss' ? html`<i class="c-miss" role="img" aria-label="Missed">✕</i>` : '');
+export const Hit = ({ v }) => (v === 'hit' ? html`<i class="c-hit" role="img" aria-label="Hit"></i>` : WAY[v] ? html`<i class="c-miss" role="img" aria-label=${`Missed ${WAY[v][1]}`}>${WAY[v][0]}</i>` : v === 'miss' ? html`<i class="c-miss" role="img" aria-label="Missed">✕</i>` : '');
 
 export function CardTable({ map, r, holes, tee, label, onHole, at = null }) {
   const any = k => holes.some(h => r.scores[h]?.[k] !== undefined && r.scores[h]?.[k] !== null), cell = (h, inside, cls = '') => html`<td key=${h} class=${`${cls} ${h === at ? 'at' : ''}`} onClick=${() => onHole?.(h)}>${inside}</td>`, you = h => r.scores[h], greens = holes.some(h => R.girOf(you(h), R.parOf(map, h)) !== null);
