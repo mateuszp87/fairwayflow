@@ -701,3 +701,32 @@
 :is(.golfer,#_) .y-pin-do{display:flex;gap:8px;flex-wrap:wrap}
 :is(.golfer,#_) .y-pin-do .quiet{min-height:40px;padding:0 14px;font-size:14px}
 :is(.golfer,#_) .y-pin-do .quiet{display:inline-flex;align-items:center;gap:6px}
+
+/* Hole screen, cleaner (Dec 2026 audit): yardage in the title, one panel at a time, small words on the side buttons */
+:is(.golfer,#_) .g-bar .t-yds{display:inline-flex;align-items:baseline;gap:3px;font:500 13px/1 var(--sans);color:#a9b5ad}
+:is(.golfer,#_) .g-bar .t-yds strong{font:700 19px/1 var(--num);color:#fff;letter-spacing:-.01em}
+:is(.golfer,#_) .g-rail>button{height:auto;min-height:48px;padding:6px 0 5px;display:grid;justify-items:center;align-content:center;gap:2px}
+:is(.golfer,#_) .g-rail>button small{font:600 9.5px/1 var(--sans);letter-spacing:.01em;color:#ffffffc7}
+:is(.golfer,#_) .g-rail>button:is([aria-pressed=true],[aria-expanded=true]) small{color:inherit}
+:is(.golfer,#_) .y-four [data-k=pin]{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;row-gap:1px}
+:is(.golfer,#_) .y-four [data-k=pin] span{display:block;grid-column:1;grid-row:1;font-size:11px}
+:is(.golfer,#_) .y-four [data-k=pin] b{grid-column:1;grid-row:2/4}
+:is(.golfer,#_) .y-four [data-k=pin] em{grid-column:2;grid-row:2;align-self:end}
+:is(.golfer,#_) .y-four [data-k=pin] .fb{grid-column:2;grid-row:3;align-self:start}
+:is(.golfer,#_) .y-panel{margin:0 8px 8px;border-radius:24px;overflow:hidden;background:#121915f2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:is(.golfer,#_) .y-panel .y-open{margin:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(.golfer,#_) .y-switch{display:flex;align-items:center;gap:2px;padding:8px 8px 0 10px}
+:is(.golfer,#_) .y-switch button{min-height:36px;padding:0 12px;border-radius:999px;background:none;border:0;font:600 14px/1 var(--sans);color:#a9b5ad;box-shadow:none}
+:is(.golfer,#_) .y-switch button[aria-current=true]{background:#ffffff1f;color:#fff}
+:is(.golfer,#_) .y-switch .y-shut{margin-left:auto;width:44px;min-height:44px;padding:0;display:grid;place-items:center;color:#fff;font-size:20px}
+:is(.golfer,#_) details.y-caddie{margin:10px 0 0;border-radius:16px;background:#ffffff10;padding:0}
+:is(.golfer,#_) details.y-caddie summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;font:600 15px/1 var(--sans);color:#fff;cursor:pointer}
+:is(.golfer,#_) details.y-caddie summary::-webkit-details-marker{display:none}
+:is(.golfer,#_) details.y-caddie summary em{margin-left:auto;font-style:normal;color:#b7d3c2}
+:is(.golfer,#_) details.y-caddie>p,:is(.golfer,#_) details.y-caddie>button{margin:0 14px 12px}
+:is(.golfer,#_) .y-four [data-k=pin] .fb{display:flex;gap:7px;white-space:nowrap}
+:is(.golfer,#_) .y-plus{min-height:46px;padding:0 14px;border-radius:16px}
+:is(.golfer,#_) .y-plus span{display:flex;align-items:center;gap:8px;font:600 15px/1 var(--sans);color:#fff}
+:is(.golfer,#_) .y-plus span b{font:inherit}
+:is(.golfer,#_) .y-plus span br,:is(.golfer,#_) .y-plus span small{display:none}
+@media(max-width:380px){:is(.golfer,#_) .y-four [data-k=pin] b{font-size:44px}:is(.golfer,#_) .y-four [data-k=pin] .fb{gap:5px;font-size:11px}:is(.golfer,#_) .y-four [data-k=pin]{column-gap:7px;padding-left:10px}}

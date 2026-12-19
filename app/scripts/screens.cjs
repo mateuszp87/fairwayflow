@@ -43,7 +43,7 @@ const maybe = async (p, role, name) => { const l = p.getByRole(role, { name }); 
   await p.goto(BASE + '/play/?c=pine-ridge'); await p.waitForTimeout(2500); await shot(p, 'a03-course');
   await tab(p, 'hole'); await shot(p, 'a04-hole');
   const tiles = p.locator('.y-four button'), n = await tiles.count();
-  for (let i = 0; i < n; i++) { await tiles.nth(i).click(); await shot(p, `a05-hole-panel-${i + 1}`); await tiles.nth(i).click().catch(() => {}); }
+  for (let i = 0; i < n; i++) { await tiles.nth(i).click(); await shot(p, `a05-hole-panel-${i + 1}`); await maybe(p, 'button', 'Close details'); }
   await tap(p, 'button', 'See the green'); await p.waitForTimeout(1200); await shot(p, 'a06-green'); await tap(p, 'button', 'Back to the hole');
   await tap(p, 'button', 'Next hole'); await shot(p, 'a07-hole-2'); await tap(p, 'button', 'Hole before');
   await tab(p, 'card'); await shot(p, 'a08-card-before');
