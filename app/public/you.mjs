@@ -2,7 +2,7 @@
 import { html, useState, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { Sheet, duration, grip, saved } from './ui.mjs';
-import { RoundLine } from './pages.mjs';
+import { RoundLine, Recap } from './pages.mjs';
 import { Plus, Strokes } from './plus.mjs';
 import * as R from './round.mjs';
 import { Hero, HandicapSheet, Tags, CourseSheet, Records, Face, photoOf, pickPhoto } from './me.mjs';
@@ -38,14 +38,15 @@ function Home({ list, idx, go, memory, openPlus, setTag }) {
     <section><h3>Last round</h3><${RoundRow} r=${list[0]} onOpen=${() => go('rounds', list[0])}/></section><${Strokes} list=${list} openPlus=${openPlus} always=${memory}/>`;
 }
 const RoundRow = ({ r, onOpen, counts }) => html`<button class="u-round" onClick=${onOpen}><span><b>${r.name}</b><small>${day(r.when)}, ${r.holes} holes${r.minutes ? `, ${duration(r.minutes)}` : ''}</small></span>${r.line && html`<i aria-hidden="true">${r.line.filter(h => h[2]).map(([h, p, s]) => html`<u key=${h} class=${s < p ? 'birdie' : s === p ? 'par' : s === p + 1 ? 'bogey' : 'worse'} style=${`height:${Math.min(22, 6 + Math.max(0, s - p + 1) * 5)}px`}></u>`)}</i>`}<strong>${r.strokes}<em>${R.toPar(r.strokes - r.par)}</em></strong>${counts ? html`<mark>Counts</mark>` : ''}</button>`;
-function Rounds({ list, setList, first, memory }) {
-  const [course, setCourse] = useState('all'), [len, setLen] = useState('all'), [when, setWhen] = useState('all'), [sort, setSort] = useState('new'), [open, setOpen] = useState(first || null), [sure, setSure] = useState(null), names = [...new Set(list.map(r => r.name))], used = R.counting(list), from = { all: 0, d90: Date.now() - 90 * 864e5, year: new Date(new Date().getFullYear(), 0, 1).getTime() }[when];
+function Rounds({ list, setList, first, memory, map, photo }) {
+  const [course, setCourse] = useState('all'), [len, setLen] = useState('all'), [when, setWhen] = useState('all'), [sort, setSort] = useState('new'), [open, setOpen] = useState(first || null), [sure, setSure] = useState(null), [recap, setRecap] = useState(null), names = [...new Set(list.map(r => r.name))], used = R.counting(list), from = { all: 0, d90: Date.now() - 90 * 864e5, year: new Date(new Date().getFullYear(), 0, 1).getTime() }[when];
   const shown = list.filter(r => (course === 'all' || r.name === course) && (len === 'all' || (len === '18' ? r.holes === 18 : r.holes < 18)) && r.when >= from).sort((a, b) => (sort === 'new' ? b.when - a.when : (a.strokes - a.par) / a.holes - (b.strokes - b.par) / b.holes)), full = shown.filter(r => r.holes === 18), sel = (label, v, f, opts) => html`<label><span class="sr">${label}</span><select value=${v} onChange=${e => f(e.target.value)}>${opts.map(([k, t]) => html`<option key=${k} value=${k} selected=${k === v}>${t}</option>`)}</select></label>`;
   if (!list.length) return html`<${Empty} title="No rounds yet" text="Every round you finish is kept here with its card, its stats and how long it took."/>`;
   return html`<div class="u-filters">${sel('Course', course, setCourse, [['all', 'All courses'], ...names.map(n => [n, n])])}${sel('Holes', len, setLen, [['all', '9 and 18'], ['18', '18 holes'], ['9', 'Fewer than 18']])}${sel('When', when, setWhen, [['all', 'Any time'], ['d90', 'Last 90 days'], ['year', 'This year']])}${sel('Order', sort, setSort, [['new', 'Newest first'], ['best', 'Best first']])}</div>
     <p class="hint">${shown.length} round${shown.length === 1 ? '' : 's'}${full.length ? `, averaging ${Math.round(mean(full.map(r => r.strokes)))} for 18` : ''}</p>
+    ${recap && html`<${Recap} entry=${recap} map=${map} photo=${photo} onClose=${() => setRecap(null)}/>`}
     <ul class="u-list">${shown.map(r => html`<li key=${r.id}><${RoundRow} r=${r} counts=${used.has(r.id)} onOpen=${() => setOpen(r)}/></li>`)}</ul>${used.size > 0 && html`<p class="hint">“Counts” marks the rounds behind your handicap estimate.</p>`}
-    ${open && html`<${Sheet} title=${open.name} onClose=${() => { setSure(null); setOpen(null); }}><p class="why">${new Date(open.when).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${open.tee ? `, ${open.tee} tees` : ''}</p><div class="u-big"><b>${open.strokes}</b><em>${R.toPar(open.strokes - open.par)}</em></div>${open.line && html`<${RoundLine} holes=${open.line.map(([h, par, s]) => ({ h, par, s }))}/><${Mix} holes=${open.line.filter(h => h[2])}/>`}
+    ${open && html`<${Sheet} title=${open.name} onClose=${() => { setSure(null); setOpen(null); }}><p class="why">${new Date(open.when).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${open.tee ? `, ${open.tee} tees` : ''}</p><div class="u-big"><b>${open.strokes}</b><em>${R.toPar(open.strokes - open.par)}</em></div>${open.line && html`<button class="main u-recap" onClick=${() => setRecap(open)}>See the recap</button>`}${open.line && html`<${RoundLine} holes=${open.line.map(([h, par, s]) => ({ h, par, s }))}/><${Mix} holes=${open.line.filter(h => h[2])}/>`}
       <dl class="u-facts">${[['Putts', open.putts], ['Fairways', open.fairways && `${open.fairways[0]}/${open.fairways[1]}`], ['Greens', open.greens && `${open.greens[0]}/${open.greens[1]}`], ['Penalties', open.pen || null], ['Time', open.minutes && duration(open.minutes)], ['Against rating', typeof open.gap === 'number' ? one(open.gap) : null]].filter(x => x[1]).map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>${!memory && html`<button class="plain" onClick=${() => { if (sure !== open.id) return setSure(open.id); R.forget(open.id); setSure(null); setList(R.pastRounds()); setOpen(null); }}>${sure === open.id ? 'Tap again to delete it for good' : 'Delete this round'}</button>`}</${Sheet}>`}`;
 }
 const KINDS = { scoring: 'Scoring', tee: 'Off the tee', green: 'Greens', short: 'Short game', putt: 'Putting' };
@@ -93,7 +94,7 @@ function Settings({ redraw, memory, openPlus, photo, setPhoto, gps, setGps, canL
 export function You({ memory = false, map, redraw, start = 'home', photo, setPhoto, gps, setGps, canLocate }) {
   const [list, setList] = useState(() => (memory ? R.sampleRounds(map) : R.pastRounds())), [page, setPage] = useState(start), [first, setFirst] = useState(null), [pop, setPop] = useState(null), [, again] = useState(0), idx = memory ? { value: '13.1', from: 6 } : R.myIndex(list), name = memory ? 'Sam Golfer' : saved.get('ff-name') || '', user = memory ? 'samplays' : saved.get('ff-user') || '', top = useRef();
   const go = (p, r = null) => { setFirst(r); setPage(p); top.current?.closest('.g-page')?.scrollTo?.({ top: 0 }); };
-  const props = { list, setList, memory, redraw, go, idx, openPlus: () => setPop('plus') };
+  const props = { list, setList, memory, redraw, go, idx, map, photo, openPlus: () => setPop('plus') };
   const hc = useMemo(() => { const last = list.find(r => r.rate); return R.handicap(list, { rate: last?.rate, holes: last?.size || 18 }); }, [list]), own = !memory && saved.get('ff-hcp') ? saved.get('ff-hcp') : null, [tag, setTag] = useState(null), photo2 = memory ? null : photoOf();
   props.setTag = setTag;
   return html`<div class="u-page" ref=${top}><${Hero} name=${name} user=${user} photo=${photo2} memory=${memory} list=${list} hc=${hc} own=${own} onProfile=${() => !memory && setPop('profile')} onHandicap=${() => setPop('hc')}/>

@@ -866,3 +866,4 @@
 :is(.golfer,#_) .fx-end-do{display:grid;grid-template-columns:1fr auto;gap:8px}
 @keyframes rc-in{from{opacity:0}to{opacity:1}}@keyframes rc-dot{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rc,.rc-line i{animation:none;opacity:1}}
+:is(.golfer,#_) .u-recap{width:100%;min-height:48px;margin:10px 0 4px;border-radius:999px}

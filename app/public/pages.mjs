@@ -76,14 +76,15 @@ function Games({ map, r, put, view, me, over, setOpen }) {
 
 // ---------- The round, wrapped up ----------
 // Pops up when the round ends: the score counts up over the course, the holes fill in one by one, then the numbers that matter.
-export function Recap({ map, r, mins, onClose, onShare, photo = true }) {
-  const seq = R.seqOf(r), T = R.totals(map, r), s = R.stats(map, r), played = seq.filter(h => r.scores[h]?.strokes?.[0]), [shown, setShown] = useState(0), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function Recap({ map, r: live, mins: liveMins, onClose, onShare, photo = true, entry = null }) {
+  const r = entry ? { done: entry.when, photo: entry.photo || null, scores: Object.fromEntries((entry.line || []).filter(x => x[2]).map(([h, , n]) => [h, { strokes: [n] }])) } : live, mins = entry ? entry.minutes : liveMins, here = !entry || entry.course === map?.id;
+  const seq = entry ? (entry.line || []).map(x => x[0]) : R.seqOf(r), parAt = h => (entry ? entry.line.find(x => x[0] === h)[1] : R.parOf(map, h)), T = entry ? { strokes: entry.strokes, to: entry.strokes - entry.par, holes: entry.holes } : R.totals(map, r), s = entry ? { fairways: entry.fairways, greens: entry.greens } : R.stats(map, r), played = seq.filter(h => r.scores[h]?.strokes?.[0]), [shown, setShown] = useState(0), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   useEffect(() => { if (calm) return setShown(1); let raf, t0; const go = now => { t0 ??= now; const k = Math.min(1, (now - t0) / 1400); setShown(1 - (1 - k) ** 3); if (k < 1) raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); return () => cancelAnimationFrame(raf); }, []);
-  const strokes = Math.round(T.strokes * shown), d = h => { const n = r.scores[h]?.strokes?.[0]; return n ? n - R.parOf(map, h) : null; }, best = played.reduce((b, h) => (b === null || d(h) < d(b) ? h : b), null), birds = played.filter(h => d(h) < 0).length, pars = played.filter(h => d(h) === 0).length;
-  const pct = v => (v && v[1] ? `${Math.round((v[0] / v[1]) * 100)}%` : '–'), withPutts = played.filter(h => r.scores[h]?.putts !== undefined && r.scores[h]?.putts !== null), putts = sum(withPutts.map(h => r.scores[h].putts)), pic = r.photo || null;
+  const strokes = Math.round(T.strokes * shown), d = h => { const n = r.scores[h]?.strokes?.[0]; return n ? n - parAt(h) : null; }, best = played.reduce((b, h) => (b === null || d(h) < d(b) ? h : b), null), birds = played.filter(h => d(h) < 0).length, pars = played.filter(h => d(h) === 0).length;
+  const pct = v => (v && v[1] ? `${Math.round((v[0] / v[1]) * 100)}%` : '–'), withPutts = entry ? (entry.putts ? played.slice(0, entry.puttHoles ?? played.length) : []) : played.filter(h => r.scores[h]?.putts !== undefined && r.scores[h]?.putts !== null), putts = entry ? entry.putts || 0 : sum(withPutts.map(h => r.scores[h].putts)), pic = r.photo || null;
   return html`<div class="rc" role="dialog" aria-modal="true" aria-label="Your round"><div class="rc-in">
-    <header class="rc-top">${pic ? html`<img src=${pic} alt=""/>` : html`<${GolfMap} credit=${false} routes=${false} photo=${photo !== false} map=${map} touch=${false} pad=${{ top: 16, bottom: 90, left: 12, right: 12 }}/>`}<div class="fx-fade"></div>
-      <div class="rc-score"><p>${map.name}<span>${new Date(r.done || Date.now()).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span></p><b>${strokes}</b><em class=${T.to < 0 ? 'under' : ''}>${T.to === 0 ? 'Even par' : `${Math.abs(T.to)} ${T.to > 0 ? 'over' : 'under'} par`}</em></div></header>
+    <header class="rc-top">${pic ? html`<img src=${pic} alt=""/>` : here ? html`<${GolfMap} credit=${false} routes=${false} photo=${photo !== false} map=${map} touch=${false} pad=${{ top: 16, bottom: 90, left: 12, right: 12 }}/>` : ''}<div class="fx-fade"></div>
+      <div class="rc-score"><p>${entry ? entry.name : map.name}<span>${new Date(r.done || Date.now()).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span></p><b>${strokes}</b><em class=${T.to < 0 ? 'under' : ''}>${T.to === 0 ? 'Even par' : `${Math.abs(T.to)} ${T.to > 0 ? 'over' : 'under'} par`}</em></div></header>
     <div class="rc-line" aria-hidden="true">${seq.map((h, i) => html`<i key=${h} style=${`animation-delay:${calm ? 0 : 300 + i * 55}ms`} class=${d(h) === null ? '' : d(h) <= -2 ? 'e' : d(h) === -1 ? 'b' : d(h) === 0 ? 'p' : d(h) === 1 ? 'o' : 'd'}></i>`)}</div>
     <div class="rc-grid">
       <div><b>${withPutts.length ? putts : '–'}</b><span>Putts</span><small>${!withPutts.length ? 'None saved' : withPutts.length < played.length ? `on ${withPutts.length} of ${played.length} holes` : `${(putts / withPutts.length).toFixed(1)} a hole`}</small></div>
@@ -91,6 +92,6 @@ export function Recap({ map, r, mins, onClose, onShare, photo = true }) {
       <div><b>${pct(s.greens)}</b><span>Greens in regulation</span><small>${s.greens ? `${s.greens[0]} of ${s.greens[1]}` : 'None saved'}</small></div>
       <div><b>${birds}</b><span>${birds === 1 ? 'Birdie or better' : 'Birdies or better'}</span><small>${pars} par${pars === 1 ? '' : 's'}</small></div>
     </div>
-    ${best && d(best) <= 0 ? html`<p class="rc-best">Best hole: <b>${R.nameOf(r.scores[best].strokes[0], R.parOf(map, best))} on ${best}</b>${mins ? ` · ${duration(mins)} on the course` : ''}</p>` : mins ? html`<p class="rc-best">${duration(mins)} on the course</p>` : ''}
-    <div class="rc-do"><button class="main" onClick=${onShare}><${Icon} name="share-2"/>Share it</button><button class="quiet" onClick=${onClose}>Done</button></div></div></div>`;
+    ${best && d(best) <= 0 ? html`<p class="rc-best">Best hole: <b>${R.nameOf(r.scores[best].strokes[0], parAt(best))} on ${best}</b>${mins ? ` · ${duration(mins)} on the course` : ''}</p>` : mins ? html`<p class="rc-best">${duration(mins)} on the course</p>` : ''}
+    <div class="rc-do">${onShare && html`<button class="main" onClick=${onShare}><${Icon} name="share-2"/>Share it</button>`}<button class="quiet" onClick=${onClose}>${entry ? 'Close' : 'Done'}</button></div></div></div>`;
 }
