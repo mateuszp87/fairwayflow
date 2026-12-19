@@ -2,7 +2,7 @@
 export function startProductFilm(video){
  const button=video.parentElement.querySelector('[data-product-play]'),preference=matchMedia('(prefers-reduced-motion: reduce)');let visible=false,manualPause=false,requested=false;
  const label=()=>{const playing=!video.paused;button.textContent=playing?'Pause film':'Play film';button.setAttribute('aria-label',playing?'Pause the product film':'Play the product film');};
- const load=()=>{if(!video.getAttribute('src'))video.src=new URL('film/course-to-golfer.mp4',import.meta.url).href;};
+ const load=()=>{if(!video.getAttribute('src')){const source=new URL('film/course-to-golfer.mp4',import.meta.url);source.search=new URL(import.meta.url).search;video.src=source.href;}};
  const play=()=>{load();video.play().catch(()=>{requested=false;label();});};
  button.addEventListener('click',()=>{if(video.paused){manualPause=false;requested=true;play();}else{manualPause=true;requested=false;video.pause();}});
  video.addEventListener('play',label);video.addEventListener('pause',label);video.addEventListener('error',()=>{button.textContent='Retry film';button.setAttribute('aria-label','Retry the product film');video.removeAttribute('src');});
