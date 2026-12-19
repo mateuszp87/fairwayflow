@@ -129,7 +129,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   function whereOn(map, w) {
     if (!w || !map?.origin || !(Number.isFinite(+w.lat) && Number.isFinite(+w.lon)) || !(+w.acc <= 100)) return null;
     const o = map.origin, x = (+w.lon - o.lon) * o.mx + o.pad, y = (o.lat - +w.lat) * o.my + o.pad, edge = 150;
-    return x > -edge && y > -edge && x < map.w + edge && y < map.h + edge ? { lat: Math.round(+w.lat * 1e5) / 1e5, lon: Math.round(+w.lon * 1e5) / 1e5 } : null;
+    return x > -edge && y > -edge && x < map.w + edge && y < map.h + edge ? { lat: Math.round(+w.lat * 1e4) / 1e4, lon: Math.round(+w.lon * 1e4) / 1e4 } : null;
   }
   const meters = (a, b) => Math.hypot((a.lat - b.lat) * 111_320, (a.lon - b.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180));
 
