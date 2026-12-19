@@ -730,3 +730,4 @@
 :is(.golfer,#_) .y-plus span b{font:inherit}
 :is(.golfer,#_) .y-plus span br,:is(.golfer,#_) .y-plus span small{display:none}
 @media(max-width:380px){:is(.golfer,#_) .y-four [data-k=pin] b{font-size:44px}:is(.golfer,#_) .y-four [data-k=pin] .fb{gap:5px;font-size:11px}:is(.golfer,#_) .y-four [data-k=pin]{column-gap:7px;padding-left:10px}}
+:is(.golfer,#_) .y-four:has(>button:nth-child(3):last-child){grid-template-columns:minmax(0,2.4fr) repeat(2,minmax(0,1fr))}
