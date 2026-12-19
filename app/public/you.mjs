@@ -2,7 +2,7 @@
 import { html, useState, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { Sheet, duration, grip, saved } from './ui.mjs';
-import { RoundLine, Recap } from './pages.mjs';
+import { Recap, Nines } from './pages.mjs';
 import { Plus, Strokes } from './plus.mjs';
 import * as R from './round.mjs';
 import { Hero, HandicapSheet, Tags, CourseSheet, Records, Face, photoOf, pickPhoto } from './me.mjs';
@@ -46,7 +46,7 @@ function Rounds({ list, setList, first, memory, map, photo }) {
     <p class="hint">${shown.length} round${shown.length === 1 ? '' : 's'}${full.length ? `, averaging ${Math.round(mean(full.map(r => r.strokes)))} for 18` : ''}</p>
     ${recap && html`<${Recap} entry=${recap} map=${map} photo=${photo} onClose=${() => setRecap(null)}/>`}
     <ul class="u-list">${shown.map(r => html`<li key=${r.id}><${RoundRow} r=${r} counts=${used.has(r.id)} onOpen=${() => setOpen(r)}/></li>`)}</ul>${used.size > 0 && html`<p class="hint">“Counts” marks the rounds behind your handicap estimate.</p>`}
-    ${open && html`<${Sheet} title=${open.name} onClose=${() => { setSure(null); setOpen(null); }}><p class="why">${new Date(open.when).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${open.tee ? `, ${open.tee} tees` : ''}</p><div class="u-big"><b>${open.strokes}</b><em>${R.toPar(open.strokes - open.par)}</em></div>${open.line && html`<button class="main u-recap" onClick=${() => setRecap(open)}>See the recap</button>`}${open.line && html`<${RoundLine} holes=${open.line.map(([h, par, s]) => ({ h, par, s }))}/><${Mix} holes=${open.line.filter(h => h[2])}/>`}
+    ${open && html`<${Sheet} title=${open.name} onClose=${() => { setSure(null); setOpen(null); }}><p class="why">${new Date(open.when).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${open.tee ? `, ${open.tee} tees` : ''}</p><div class="u-big"><b>${open.strokes}</b><em>${R.toPar(open.strokes - open.par)}</em></div>${open.line && html`<button class="main u-recap" onClick=${() => setRecap(open)}>See the recap</button>`}${open.line && html`<${Nines} holes=${open.line.map(([h, par, s]) => ({ h, par, s }))}/><${Mix} holes=${open.line.filter(h => h[2])}/>`}
       <dl class="u-facts">${[['Putts', open.putts], ['Fairways', open.fairways && `${open.fairways[0]}/${open.fairways[1]}`], ['Greens', open.greens && `${open.greens[0]}/${open.greens[1]}`], ['Penalties', open.pen || null], ['Time', open.minutes && duration(open.minutes)], ['Against rating', typeof open.gap === 'number' ? one(open.gap) : null]].filter(x => x[1]).map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>${!memory && html`<button class="plain" onClick=${() => { if (sure !== open.id) return setSure(open.id); R.forget(open.id); setSure(null); setList(R.pastRounds()); setOpen(null); }}>${sure === open.id ? 'Tap again to delete it for good' : 'Delete this round'}</button>`}</${Sheet}>`}`;
 }
 const KINDS = { scoring: 'Scoring', tee: 'Off the tee', green: 'Greens', short: 'Short game', putt: 'Putting' };
