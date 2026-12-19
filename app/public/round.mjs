@@ -197,17 +197,58 @@ export function useRound(first, memory, map) {
   return [r, put, finish];
 }
 
+// The course name the way golfers say it: "Pine Ridge", not "Pine Ridge Golf Club".
+export const shortName = name => String(name || '').replace(/\s+(golf (club|course|links|resort)|country club|golf & country club|g\.?c\.?|c\.?c\.?)$/i, '').trim() || name;
+// One honest line about a round, from the player's own saved rounds only. Rounds after it never count.
+export function roundLine(x, { memory = false } = {}) {
+  if (!x?.holes || !x.strokes) return '';
+  const here = shortName(x.name), all = memory ? [] : pastRounds().filter(o => o.id !== x.id && o.holes === x.holes && (!x.when || o.when < x.when)), same = all.filter(o => o.course === x.course).sort((a, b) => b.when - a.when);
+  const shots = n => `${n} shot${n === 1 ? '' : 's'}`, avg = all.length >= 3 ? all.reduce((t, o) => t + o.strokes, 0) / all.length : null, vsAvg = avg === null ? 0 : Math.round(avg - x.strokes);
+  if (!same.length) return vsAvg >= 1 ? `Your first round at ${here}, and ${shots(vsAvg)} better than your average.` : `Your first round at ${here}.`;
+  const best = Math.min(...same.map(o => o.strokes)), last = same[0].strokes;
+  if (x.strokes < best) return `Your best round at ${here}, by ${shots(best - x.strokes)}.`;
+  if (x.strokes === best) return `You matched your best round at ${here}.`;
+  if (vsAvg >= 1) return `${shots(vsAvg)[0].toUpperCase()}${shots(vsAvg).slice(1)} better than your average.`;
+  if (x.strokes < last) return `${shots(last - x.strokes)[0].toUpperCase()}${shots(last - x.strokes).slice(1)} better than last time at ${here}.`;
+  return `Your best at ${here} is still ${best}.`;
+}
+
 // A picture of the finished card to share or keep.
-export async function cardPicture(map, r, minutesText) {
-  const c = document.createElement('canvas'), W = 1080, H = 1350; c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), head = '"Archivo Tight","Arial Narrow",sans-serif', body = '"Hanken Grotesk",system-ui,sans-serif';
-  await Promise.all([document.fonts?.load('800 80px "Archivo Tight"'), document.fonts?.ready]).catch(() => {}); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4d38'); g.addColorStop(1, '#12301f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.save(); x.globalAlpha = 0.16; x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; const k = Math.min(760 / map.w, 900 / map.h); x.translate(W - map.w * k - 10, 60); x.scale(k, k); x.lineWidth = 5 / k; for (const h of map.holes) { x.beginPath(); h.path.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.stroke(); } x.restore();
-  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `600 44px ${body}`; x.fillText(r.name, 80, 130, 900); x.fillStyle = '#cfe3d3'; x.font = `500 32px ${body}`; x.fillText([r.region, new Date(r.done || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join('  '), 80, 180, 900);
-  x.fillStyle = '#fff'; x.font = `700 330px ${head}`; x.fillText(String(t.strokes), 66, 520); x.font = `700 84px ${head}`; x.fillStyle = '#b7d3c2'; x.fillText(toPar(t.to), 80, 630); x.fillStyle = '#cfe3d3'; x.font = `500 34px ${body}`; x.fillText(`${t.holes} holes, par ${t.par}`, 250, 626);
-  const facts = [['Time', minutesText], ['Putts', s.putts], ['Fairways', s.fairways && `${s.fairways[0]} of ${s.fairways[1]}`], ['Greens', s.greens && `${s.greens[0]} of ${s.greens[1]}`]].filter(f => f[1] !== null && f[1] !== undefined && f[1] !== ''); facts.forEach(([a, b], i) => { const X = 80 + (i % 4) * 240; x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.fillText(a, X, 735); x.fillStyle = '#fff'; x.font = `650 46px ${body}`; x.fillText(String(b), X, 790); });
-  const seq = seqOf(r).filter(h => r.scores[h]?.strokes?.[0]); seq.forEach((h, i) => { const col = i % 9, row = Math.floor(i / 9), X = 80 + col * 104, Y = 870 + row * 170, n = r.scores[h].strokes[0], d = n - parOf(map, h); x.fillStyle = d < 0 ? '#b7d3c2' : d === 0 ? '#ffffff26' : '#ffffff12'; x.beginPath(); x.roundRect(X, Y, 88, 88, d < 0 ? 44 : 18); x.fill(); x.fillStyle = d < 0 ? '#1b211d' : '#fff'; x.font = `650 42px ${body}`; x.textAlign = 'center'; x.fillText(String(n), X + 44, Y + 59); x.fillStyle = '#cfe3d3'; x.font = `500 26px ${body}`; x.fillText(String(h), X + 44, Y + 124); x.textAlign = 'left'; });
-  x.fillStyle = '#fff'; x.font = `700 40px ${head}`; x.fillText('Fairway Flow', 80, H - 70); x.fillStyle = '#cfe3d3'; x.font = `500 30px ${body}`; x.textAlign = 'right'; x.fillText('playfairwayflow.com', W - 80, H - 70);
-  return new Promise(ok => c.toBlob(ok, 'image/png'));
+export async function cardPicture(map, r, minutesText, { from = null, line = '' } = {}) {
+  await Promise.all([document.fonts?.load('800 200px "Gabarito"'), document.fonts?.load('600 40px "DM Sans"'), document.fonts?.load('500 40px "DM Sans"'), document.fonts?.ready]).catch(() => {});
+  try { return await drawCard(map, r, minutesText, from, line); } catch { return drawCard(map, r, minutesText, null, line); } /* a map that can't be copied falls back to the drawn course */
+}
+// 1080 x 1350, the recap card as a picture: the course behind the score, the round as a scorecard, four numbers, the name.
+function drawCard(map, r, minutesText, from, line) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), num = '"Gabarito",system-ui,sans-serif', body = '"DM Sans",system-ui,sans-serif';
+  const ink = '#181c19', soft = '#5c665e', rule = '#e2e0d8', red = '#b0442f', box = '#7d8a81', P = { x: 40, y: 40, w: 1000, h: 640 }, L = 90, R2 = 990;
+  x.fillStyle = '#f6f5f0'; x.fillRect(0, 0, W, H);
+  // the picture: whatever is behind the score on screen (photo or course map), else the course drawn in lines
+  x.save(); x.beginPath(); x.roundRect(P.x, P.y, P.w, P.h, 56); x.clip(); const g0 = x.createLinearGradient(0, P.y, 0, P.y + P.h); g0.addColorStop(0, '#23452f'); g0.addColorStop(1, '#12301f'); x.fillStyle = g0; x.fillRect(P.x, P.y, P.w, P.h);
+  const fr = from?.getBoundingClientRect?.(); let drew = false, aerial = false;
+  if (fr && fr.width && fr.height) { const k = Math.max(P.w / fr.width, P.h / fr.height), ox = P.x + (P.w - fr.width * k) / 2, oy = P.y + (P.h - fr.height * k) / 2; for (const el of from.querySelectorAll('canvas, img')) { const b = el.getBoundingClientRect(); if (!b.width || !b.height || (el.tagName === 'IMG' && !el.complete)) continue; x.drawImage(el, ox + (b.left - fr.left) * k, oy + (b.top - fr.top) * k, b.width * k, b.height * k); drew = true; if (el.tagName === 'CANVAS') aerial = true; } }
+  if (!drew) { x.globalAlpha = 0.18; x.strokeStyle = '#fff'; x.lineJoin = x.lineCap = 'round'; const k = Math.min((P.w - 120) / map.w, (P.h - 120) / map.h); x.translate(P.x + (P.w - map.w * k) / 2, P.y + (P.h - map.h * k) / 2); x.scale(k, k); x.lineWidth = 6 / k; for (const h of map.holes) { x.beginPath(); h.path.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.stroke(); } x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; }
+  const fade = x.createLinearGradient(0, P.y, 0, P.y + P.h); fade.addColorStop(0, '#0b1a1426'); fade.addColorStop(0.3, '#0b1a1400'); fade.addColorStop(0.62, '#0b1a1480'); fade.addColorStop(1, '#0b1a14ee'); x.fillStyle = fade; x.fillRect(P.x, P.y, P.w, P.h); if (aerial) { x.fillStyle = '#ffffffa6'; x.font = `500 18px ${body}`; x.textAlign = 'right'; x.fillText('Photo: USDA, USGS', P.x + P.w - 28, P.y + P.h - 24); x.textAlign = 'left'; } x.restore();
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.shadowColor = '#0b1a1499'; x.shadowBlur = 24;
+  x.fillStyle = '#fff'; x.font = `700 40px ${body}`; x.fillText(r.name || map.name, L, 352, 880); x.font = `500 30px ${body}`; x.fillStyle = '#ffffffe6'; x.fillText(`${new Date(r.done || Date.now()).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${minutesText ? `, ${minutesText} on the course` : ''}`, L, 396, 880);
+  x.fillStyle = '#fff'; x.font = `800 236px ${num}`; x.fillText(String(t.strokes), L - 8, 596); x.font = `700 44px ${body}`; x.fillStyle = t.to < 0 ? '#b7e3c4' : '#f0a487'; x.fillText(t.to === 0 ? 'Even par' : `${Math.abs(t.to)} ${t.to > 0 ? 'over' : 'under'} par`, L, 652); x.shadowBlur = 0;
+  if (line) { x.fillStyle = '#3b423d'; x.font = `500 32px ${body}`; x.fillText(line, L, 746, R2 - L); }
+  // the scorecard: front nine over back nine, scores in their scorecard shapes
+  const seq = seqOf(r), rows = seq.length > 9 ? [seq.slice(0, 9), seq.slice(9)] : [seq], cw = (R2 - L - 110) / 9;
+  rows.forEach((hs, k) => { const top = 800 + k * 160, cy = top + 62;
+    if (k) { x.fillStyle = rule; x.fillRect(L, top - 26, R2 - L, 2); }
+    hs.forEach((h, i) => { const cx = L + cw * (i + 0.5), n = r.scores[h]?.strokes?.[0], d = n ? n - parOf(map, h) : null; x.textAlign = 'center'; x.fillStyle = soft; x.font = `600 24px ${body}`; x.fillText(String(h), cx, top);
+      if (!n) { x.fillStyle = '#c4c7be'; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); return; }
+      x.lineWidth = 3.5; if (d < 0) { x.strokeStyle = red; x.beginPath(); x.arc(cx, cy, 30, 0, 7); x.stroke(); if (d <= -2) { x.beginPath(); x.arc(cx, cy, 38, 0, 7); x.stroke(); } } else if (d > 0) { x.strokeStyle = box; x.lineWidth = 3; x.beginPath(); x.roundRect(cx - 30, cy - 30, 60, 60, 8); x.stroke(); if (d > 1) { x.beginPath(); x.roundRect(cx - 38, cy - 38, 76, 76, 11); x.stroke(); } }
+      x.fillStyle = d < 0 ? red : ink; x.font = `800 36px ${num}`; x.fillText(String(n), cx, cy + 13); });
+    x.textAlign = 'right'; x.fillStyle = soft; x.font = `600 24px ${body}`; x.fillText(rows.length > 1 ? (k ? 'In' : 'Out') : 'Total', R2, top); x.fillStyle = ink; x.font = `800 50px ${num}`; const tot = hs.reduce((a, h) => a + (r.scores[h]?.strokes?.[0] || 0), 0); x.fillText(tot ? String(tot) : '', R2, cy + 18); });
+  // four numbers between hairlines
+  const played = seq.filter(h => r.scores[h]?.strokes?.[0]), birds = played.filter(h => r.scores[h].strokes[0] < parOf(map, h)).length, pars = played.filter(h => r.scores[h].strokes[0] === parOf(map, h)).length, pct = v => (v && v[1] ? `${Math.round((v[0] / v[1]) * 100)}%` : '–');
+  const cells = [[s.putts ?? '–', 'Putts', s.puttHoles && s.puttHoles < played.length ? `on ${s.puttHoles} of ${played.length} holes` : s.putts ? `${(s.putts / (s.puttHoles || played.length)).toFixed(1)} a hole` : 'None saved'], [pct(s.fairways), 'Fairways', s.fairways ? `${s.fairways[0]} of ${s.fairways[1]}` : 'None saved'], [pct(s.greens), 'Greens', s.greens ? `${s.greens[0]} of ${s.greens[1]}` : 'None saved'], [birds, birds === 1 ? 'Birdie' : 'Birdies', `${pars} par${pars === 1 ? '' : 's'}`]];
+  const y0 = 1096, cwS = (R2 - L) / 4; x.fillStyle = rule; x.fillRect(L, y0, R2 - L, 2); x.fillRect(L, y0 + 150, R2 - L, 2);
+  cells.forEach(([v, a, b], i) => { const X = L + i * cwS + (i ? 26 : 0); if (i) { x.fillStyle = rule; x.fillRect(L + i * cwS, y0 + 24, 2, 102); } x.textAlign = 'left'; x.fillStyle = ink; x.font = `800 56px ${num}`; x.fillText(String(v), X, y0 + 70); x.font = `600 25px ${body}`; x.fillText(a, X, y0 + 106, cwS - 34); x.fillStyle = soft; x.font = `500 22px ${body}`; x.fillText(b, X, y0 + 134, cwS - 34); });
+  x.fillStyle = '#1b4d3e'; x.font = `800 36px ${num}`; x.textAlign = 'left'; x.fillText('Fairway Flow', L, 1300); x.fillStyle = soft; x.font = `500 26px ${body}`; x.textAlign = 'right'; x.fillText('playfairwayflow.com', R2, 1300);
+  return new Promise((ok, no) => { try { c.toBlob(b => (b ? ok(b) : no(new Error('empty'))), 'image/png'); } catch (e) { no(e); } });
 }
 // Where a tee shot started: the spot closest to the markers they play from, if they were ever within about 16 yards of them.
 export const teedFrom = (was, at, markers) => { const far = p => Math.hypot(p[0] - markers[0], p[1] - markers[1]); return far(at) < 15 && (!was || far(at) < far(was)) ? at : was; };

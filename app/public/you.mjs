@@ -3,6 +3,7 @@ import { html, useState, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { Sheet, duration, grip, saved } from './ui.mjs';
 import { Recap, Nines } from './pages.mjs';
+import { GolfMap } from './map.mjs';
 import { Plus, Strokes } from './plus.mjs';
 import * as R from './round.mjs';
 import { Hero, HandicapSheet, Tags, CourseSheet, Records, Face, photoOf, pickPhoto } from './me.mjs';
@@ -18,7 +19,7 @@ function Line({ pts, fmt = String, goal = null, label }) {
   return html`<figure class="v-line"><figcaption><b>${fmt(p.v)}</b><span>${p.note}</span></figcaption><svg ref=${el} viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${label}: ${pts.map(q => fmt(q.v)).join(', ')}`} onPointerDown=${e => { grip(e.currentTarget, e.pointerId); slide(e); }} onPointerMove=${slide}>${goal !== null && html`<g class="goal"><line x1="0" x2=${W} y1=${y(goal)} y2=${y(goal)}/><text x=${W} y=${y(goal) - 5}>${`average ${fmt(goal)}`}</text></g>`}<path class="fill" d=${`${d}L${x(pts.length - 1)} ${H - 18}L${x(0)} ${H - 18}Z`}/><path class="ln" d=${d}/><line class="at" x1=${x(i)} x2=${x(i)} y1="10" y2=${H - 18}/>${pts.map((q, j) => html`<circle key=${j} class=${j === i ? 'on' : ''} cx=${x(j)} cy=${y(q.v)} r=${j === i ? 5.5 : 3}/>`)}<text class="d" x="2" y=${H - 3}>${pts[0].when}</text>${pts.length > 1 && html`<text class="d e" x=${W - 2} y=${H - 3}>${pts.at(-1).when}</text>`}</svg></figure>`;
 }
 const MIX = [['birdie', 'Birdie or better', d => d < 0], ['par', 'Par', d => d === 0], ['bogey', 'Bogey', d => d === 1], ['worse', 'Double or worse', d => d > 1]];
-function Mix({ holes }) { const n = holes.length || 1, parts = MIX.map(([k, label, is]) => ({ k, label, c: holes.filter(h => is(h[2] - h[1])).length })); return html`<div class="v-mix"><div role="img" aria-label=${parts.map(p => `${p.label} ${pct(p.c / n)}`).join(', ')}>${parts.map(p => p.c > 0 && html`<i key=${p.k} class=${p.k} style=${`flex:${p.c}`}></i>`)}</div><ul>${parts.map(p => html`<li key=${p.k}><i class=${p.k}></i><b>${pct(p.c / n)}</b>${p.label}</li>`)}</ul></div>`; }
+function Mix({ holes }) { const n = holes.length || 1, parts = MIX.map(([k, label, is]) => ({ k, label, c: holes.filter(h => is(h[2] - h[1])).length })); return html`<ul class="v-count">${parts.map(p => html`<li key=${p.k}><b>${p.c}</b><span>${p.label}</span><small>${pct(p.c / n)}</small></li>`)}</ul>`; }
 // Where a club's shots finish: left and right of the line, short and long of its usual distance.
 function Pattern({ list }) {
   const pts = list.filter(s => typeof s.side === 'number'); if (pts.length < 4) return html`<p class="why">Track four shots with this club and its pattern shows up here.</p>`; const m = mean(pts.map(s => s.yards)), W = 366, H = 210, k = 2.1, cx = W / 2, cy = H / 2, sx = Math.sqrt(mean(pts.map(s => s.side ** 2))) || 4, sy = Math.sqrt(mean(pts.map(s => (s.yards - m) ** 2))) || 4, lean = mean(pts.map(s => s.side));
@@ -27,15 +28,18 @@ function Pattern({ list }) {
 
 // ---------- Pages ----------
 const Empty = ({ title, text }) => html`<div class="u-empty"><b>${title}</b><p>${text}</p></div>`;
-function Home({ list, idx, go, memory, openPlus, setTag }) {
+function Home({ list, idx, go, memory, openPlus, setTag, map, photo }) {
+  const [recap, setRecap] = useState(null);
   const g = R.season(list), full = list.filter(r => r.holes === 18), holes = list.flatMap(r => r.line || []).filter(h => h[2]), shots = memory ? sampleShots() : R.shotsHit(), drive = Math.max(0, ...shots.filter(s => s.club === 'Driver').map(s => s.yards)), birdies = list.map(r => (r.line || []).filter(h => h[2] && h[2] < h[1]).length), year = list.filter(r => new Date(r.when).getFullYear() === new Date().getFullYear()).length;
   if (!list.length) return html`<${Empty} title="Your golf starts here" text="Finish a round and this page fills in: your scoring trend, your handicap estimate, your best days and what to work on next."/><section><h3>Worth doing first</h3><div class="u-sets">${[['clubs', 'Set how far you hit each club', 'The app uses it to pick clubs and tees'], ['practice', 'Log a practice drill', 'Six to choose from, five minutes each'], ['settings', 'Choose yards or metres', 'And how holes look when they open']].map(([k, t, d]) => html`<button class="u-row two" key=${k} onClick=${() => go(k)}><b>${t}<small>${d}</small></b><${Icon} name="chevron-right"/></button>`)}</div></section>`;
   const pts = full.slice(0, 12).reverse().map(r => ({ v: r.strokes, note: `${r.name}, ${day(r.when)}`, when: day(r.when) }));
-  return html`${pts.length > 1 && html`<section><h3>Your scores</h3><${Line} pts=${pts} goal=${Math.round(mean(pts.map(p => p.v)))} label="Scores"/></section>`}
+  const last = list[0], here = map && last.course === map.id, said = memory ? '' : R.roundLine(last);
+  return html`<section class="u-last"><h3>Last round</h3><button class="u-lastcard" onClick=${() => setRecap(last)}><div class="u-lastpic">${here && html`<${GolfMap} credit=${false} routes=${false} photo=${photo !== false} map=${map} touch=${false} pad=${{ top: 10, bottom: 50, left: 10, right: 10 }}/>`}<div class="fx-fade"></div><span><b>${last.name}</b><small>${new Date(last.when).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</small></span><strong>${last.strokes}<em>${last.strokes === last.par ? 'Even' : R.toPar(last.strokes - last.par)}</em></strong></div>${last.line && html`<${Nines} holes=${last.line.map(([h, par, s]) => ({ h, par, s }))}/>`}${said && html`<p class="u-said">${said}</p>`}<span class="u-open">See the recap<${Icon} name="chevron-right"/></span></button></section>${recap && html`<${Recap} entry=${recap} map=${map} photo=${photo} onClose=${() => setRecap(null)}/>`}
+    ${pts.length > 1 && html`<section><h3>Your scores</h3><${Line} pts=${pts} goal=${Math.round(mean(pts.map(p => p.v)))} label="Scores"/></section>`}
     ${g.miss && html`<section class="u-focus"><span>Work on this next</span><b>${g.miss.what === 'greens' ? `You miss most greens ${g.miss.side}` : `Your drives miss ${g.miss.side}`}</b><p>${g.miss.side === 'short' ? 'Take one more club than you think and swing easy.' : g.miss.side === 'long' ? 'Take one less club and aim for the front half.' : `Aim a few ${word()} ${g.miss.side === 'left' ? 'right' : 'left'} of where you normally do.`} ${g.miss.n} of your last ${g.miss.of} misses went that way.</p><button class="quiet" onClick=${() => go('practice')}>Practice it</button></section>`}
     <${Tags} list=${list} onOpen=${setTag}/><${Records} list=${list} shots=${shots}/>
     ${holes.length > 8 && html`<section><h3>Every hole you have played</h3><${Mix} holes=${holes}/></section>`}
-    <section><h3>Last round</h3><${RoundRow} r=${list[0]} onOpen=${() => go('rounds', list[0])}/></section><${Strokes} list=${list} openPlus=${openPlus} always=${memory}/>`;
+    <${Strokes} list=${list} openPlus=${openPlus} always=${memory}/>`;
 }
 const RoundRow = ({ r, onOpen, counts }) => html`<button class="u-round" onClick=${onOpen}><span><b>${r.name}</b><small>${day(r.when)}, ${r.holes} holes${r.minutes ? `, ${duration(r.minutes)}` : ''}</small></span>${r.line && html`<i aria-hidden="true">${r.line.filter(h => h[2]).map(([h, p, s]) => html`<u key=${h} class=${s < p ? 'birdie' : s === p ? 'par' : s === p + 1 ? 'bogey' : 'worse'} style=${`height:${Math.min(22, 6 + Math.max(0, s - p + 1) * 5)}px`}></u>`)}</i>`}<strong>${r.strokes}<em>${R.toPar(r.strokes - r.par)}</em></strong>${counts ? html`<mark>Counts</mark>` : ''}</button>`;
 function Rounds({ list, setList, first, memory, map, photo }) {

@@ -918,3 +918,68 @@
 :is(.golfer,#_) .cline>span{margin-top:12px}
 :is(.golfer,#_) .nr{align-items:start}:is(.golfer,#_) .nr>b small{line-height:11px}
 :is(.golfer,#_) .nr .sc.none::after{content:"";width:4px;height:4px;border-radius:50%;background:#c4c7be}
+/* Score menu, short: each counter is label over  −  n  + , one row for all three */
+:is(.golfer,#_) .s-count{grid-template-columns:42px minmax(0,1fr) 42px;justify-items:stretch;align-items:center;row-gap:6px;column-gap:0;padding:9px 6px 6px;border-radius:14px}
+:is(.golfer,#_) .s-count p{grid-column:1/-1;justify-self:center;font-size:13.5px;gap:5px}
+:is(.golfer,#_) .s-count .ic{font-size:16px}
+:is(.golfer,#_) .s-count>div{display:contents}
+:is(.golfer,#_) .s-count>div>button{min-height:42px;width:42px;border-radius:999px;grid-row:2}
+:is(.golfer,#_) .s-count>div>button:first-child{grid-column:1}
+:is(.golfer,#_) .s-count>div>button:last-child{grid-column:3}
+:is(.golfer,#_) .s-count output{grid-column:2;grid-row:2;text-align:center;font:800 24px/1 var(--num)}
+/* Double in the score picker: a double square like everywhere else */
+:is(.golfer,#_) .s-tiles .sc.double{background:none!important;outline:1.5px solid #7d8a81;outline-offset:2px}
+:is(.golfer,#_) .s-tiles [aria-pressed=true] .sc.double{outline-color:#fff}
+/* Card: tee name in the heading; Your game as one ruled panel; hole by hole folds */
+:is(.golfer,#_) .cgroup h3{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+:is(.golfer,#_) .cgroup h3 small{font:500 13.5px/1.2 var(--sans);color:#5c665e;letter-spacing:0;text-transform:none}
+:is(.golfer,#_) .cstats{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 18px;border-top:1px solid #e4e1d8;border-bottom:1px solid #e4e1d8}
+:is(.golfer,#_) .cstats>div{background:none;border-radius:0;box-shadow:none;padding:15px 0 14px;min-height:0}
+:is(.golfer,#_) .cstats>div:nth-child(even){padding-left:18px;border-left:1px solid #e4e1d8}
+:is(.golfer,#_) .cstats>div:nth-child(n+3){border-top:1px solid #e4e1d8}
+:is(.golfer,#_) .cstats b{display:block;font:800 30px/1 var(--num);color:#141815}
+:is(.golfer,#_) .cstats b small{font:700 17px/1 var(--num);color:#5c665e}
+:is(.golfer,#_) .cstats span{display:block;margin-top:7px;font:600 13.5px/1.2 var(--sans);color:#141815}
+:is(.golfer,#_) .cstats em{display:block;margin-top:3px;font:600 12.5px/1.25 var(--sans);font-style:normal;color:#b0442f}
+:is(.golfer,#_) .cstats em.cq{color:#4f5851;font-weight:500}
+:is(.golfer,#_) .hbh{margin:0 0 16px}
+:is(.golfer,#_) .hbh>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px 18px;background:#fff;border-radius:18px;cursor:pointer;box-shadow:0 1px 0 #e2dfd5}
+:is(.golfer,#_) .hbh>summary::-webkit-details-marker{display:none}
+:is(.golfer,#_) .hbh>summary span{display:grid;gap:3px;font:700 16px/1.2 var(--sans);color:#141815}
+:is(.golfer,#_) .hbh>summary small{font:500 13px/1.25 var(--sans);color:#5c665e}
+:is(.golfer,#_) .hbh>summary .ic{transition:transform .2s}
+:is(.golfer,#_) .hbh[open]>summary{margin-bottom:10px}
+:is(.golfer,#_) .hbh[open]>summary .ic{transform:rotate(180deg)}
+/* Recap: the line about the round */
+.rc .rc-line{margin:18px 18px 0;font:500 15.5px/1.4 var(--sans);color:#3b423d;display:block;opacity:1;animation:none}
+.rc .rc-line+.rc-body .nines{margin-top:16px}
+/* You: the last round leads Overview */
+:is(.golfer,#_) .u-lastcard{display:block;width:100%;padding:8px 8px 14px;background:#fff;border-radius:24px;text-align:left;box-shadow:0 1px 0 #e2dfd5}
+:is(.golfer,#_) .u-lastpic{position:relative;height:150px;border-radius:18px;overflow:hidden;background:#23352a}
+:is(.golfer,#_) .u-lastpic .gmap{position:absolute;inset:0}
+:is(.golfer,#_) .u-lastpic .fx-fade{position:absolute;inset:0;background:linear-gradient(180deg,#0b1a1400 20%,#0b1a14cc)}
+:is(.golfer,#_) .u-lastpic>span{position:absolute;left:14px;bottom:13px;right:110px;display:grid;gap:2px;color:#fff;text-shadow:0 1px 10px #0b1a1499}
+:is(.golfer,#_) .u-lastpic>span b{font:700 15px/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.golfer,#_) .u-lastpic>span small{font:500 12.5px/1.2 var(--sans);opacity:.9}
+:is(.golfer,#_) .u-lastpic>strong{position:absolute;right:14px;bottom:10px;display:flex;align-items:baseline;gap:6px;color:#fff;font:800 46px/1 var(--num);text-shadow:0 1px 12px #0b1a1499}
+:is(.golfer,#_) .u-lastpic>strong em{font:700 17px/1 var(--sans);font-style:normal;color:#f0a487}
+:is(.golfer,#_) .u-lastcard .nines{margin:14px 10px 0}
+:is(.golfer,#_) .u-said{margin:12px 10px 0;font:500 14px/1.35 var(--sans);color:#3b423d}
+:is(.golfer,#_) .u-open{display:flex;align-items:center;justify-content:space-between;margin:12px 10px 0;padding-top:12px;border-top:1px solid #e4e1d8;font:700 14.5px/1 var(--sans);color:#1b4d3e}
+/* Counts instead of a colour bar */
+:is(.golfer,#_) .v-count{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #e4e1d8;border-bottom:1px solid #e4e1d8}
+:is(.golfer,#_) .v-count li{padding:12px 0 11px 10px;display:grid;gap:4px;align-content:start}
+:is(.golfer,#_) .v-count li:first-child{padding-left:0}
+:is(.golfer,#_) .v-count li+li{border-left:1px solid #e4e1d8}
+:is(.golfer,#_) .v-count b{font:800 24px/1 var(--num);color:#141815}
+:is(.golfer,#_) .v-count span{font:600 12.5px/1.2 var(--sans);color:#141815}
+:is(.golfer,#_) .v-count small{font:500 12px/1 var(--sans);color:#5c665e}
+/* Recap fits one phone screen with the line about the round */
+.rc-top{height:204px}
+.rc .rc-line{margin:16px 18px 0;font-size:14.5px;line-height:1.35}
+.rc .rc-line+.rc-body .nines{margin-top:14px}
+.rc-grid>div{padding:13px 0 12px}
+.rc-body>*+*{margin-top:18px}
+.rc-facts{margin-top:16px}
+.rc-do{margin-top:18px}
+.rc .rc-line{text-wrap:balance}
