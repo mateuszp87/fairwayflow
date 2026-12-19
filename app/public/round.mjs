@@ -210,7 +210,7 @@ export function roundLine(x, { memory = false } = {}) {
   if (x.strokes === best) return `You matched your best round at ${here}.`;
   if (vsAvg >= 1) return `${shots(vsAvg)[0].toUpperCase()}${shots(vsAvg).slice(1)} better than your average.`;
   if (x.strokes < last) return `${shots(last - x.strokes)[0].toUpperCase()}${shots(last - x.strokes).slice(1)} better than last time at ${here}.`;
-  return `Your best at ${here} is still ${best}.`;
+  return ''; /* a worse day gets no line: nothing here should sting */
 }
 
 // A picture of the finished card to share or keep.
