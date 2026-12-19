@@ -22,7 +22,7 @@ The tests check rules 2, 3 and 4. If one fails, fix the code and not the test.
 
 - No build step and no framework to install. The browser files are what you edit.
 - Colours and type are at the top of `app/public/app.css`. Use those names and don't add new colours in other files. Green is for actions, amber for waiting, clay for a problem, and everything else is white or grey-green.
-- Hanken Grotesk is for everything people read. Libre Caslon Condensed is only for page headlines.
+- Gabarito is for titles, primary actions and numbers. DM Sans is for body text, labels and quiet controls. The shared app/website tokens are in `app/public/app.css`; see `docs/DESIGN.md`.
 - Keep screens quiet: thin borders, one filled button per group of buttons, and no all-caps labels.
 - Write for someone standing in the sun with one hand free: short words, big buttons, dark text.
 - The logo rules are in [BRAND.md](BRAND.md).
