@@ -16,8 +16,8 @@ async function phone(browser, { w = 393, h = 852, app = true, locate = false } =
   if (app) await c.addInitScript(() => { globalThis.FF_NATIVE = {}; });
   await c.route(u => !/localhost|127\.0\.0\.1/.test(new URL(u).host), async route => {
     const u = route.request().url(), f = path.join(FIX, u.replace(/[^a-z0-9]+/gi, '_').slice(0, 180) + '.json');
-    if (fs.existsSync(f)) { const s = JSON.parse(fs.readFileSync(f, 'utf8')); return route.fulfill({ status: s.status, contentType: s.type, body: s.body }); }
-    try { const r = await route.fetch(); const body = await r.text(); fs.writeFileSync(f, JSON.stringify({ status: r.status(), type: r.headers()['content-type'] || 'application/json', body })); return route.fulfill({ status: r.status(), contentType: r.headers()['content-type'], body }); }
+    if (fs.existsSync(f)) { const s = JSON.parse(fs.readFileSync(f, 'utf8')); return route.fulfill({ status: s.status, contentType: s.type, body: Buffer.from(s.b64, 'base64') }); }
+    try { const r = await route.fetch(); const body = await r.body(); fs.writeFileSync(f, JSON.stringify({ status: r.status(), type: r.headers()['content-type'] || 'application/json', b64: body.toString('base64') })); return route.fulfill({ status: r.status(), contentType: r.headers()['content-type'], body }); }
     catch { return route.abort(); }
   });
   const p = await c.newPage(); await p.clock.setFixedTime(WHEN);
