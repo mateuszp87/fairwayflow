@@ -45,7 +45,7 @@ export function putt(g, ball, cup, stimp = 9.5) {
 // In words a person would use. Never more exact than the survey is.
 export function puttWords(p) {
   const inch = Math.round(Math.abs(p.rise) * 39.37), hill = inch < 2 ? 'Flat' : `${p.rise > 0 ? 'Uphill' : 'Downhill'} ${inch < 12 ? `${inch} in` : `${(inch / 12).toFixed(1).replace(/\.0$/, '')} ft`}`; if (p.steep || p.aim === null) return { hill, line: 'A lot of break here' };
-  const ft = Math.abs(p.aim) * 3.28084, way = p.aim > 0 ? 'right' : 'left'; return { hill, line: ft < 0.35 ? 'Nearly straight' : `Aim ${ft < 0.75 ? 'half a foot' : ft < 1.25 ? 'a foot' : ft < 1.75 ? 'a foot and a half' : `${Math.round(ft)} feet`} ${way}` };
+  const ft = Math.abs(p.aim) * 3.28084, way = p.aim > 0 ? 'right' : 'left'; return { hill, ...(ft < 0.35 ? {} : { brk: p.aim > 0 ? 'Breaks right to left' : 'Breaks left to right' }), line: ft < 0.35 ? 'Nearly straight' : `Aim ${ft < 0.75 ? 'half a foot' : ft < 1.25 ? 'a foot' : ft < 1.75 ? 'a foot and a half' : `${Math.round(ft)} feet`} ${way}` };
 }
 
 // ---------- What a shot plays like ----------
