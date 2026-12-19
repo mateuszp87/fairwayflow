@@ -810,3 +810,17 @@
 :is(.golfer,#_) .fx-fold .tp{color:#b0442f;font:800 15px/1 var(--num)}:is(.golfer,#_) .fx-fold b{font:800 18px/1 var(--num);text-align:center}
 :is(.golfer,#_) .fx-card .fx-cols{display:none}
 :is(.golfer,#_) .cr.sum .tp.under,:is(.golfer,#_) .fx-fold .tp.under{color:#24704a}
+/* the photo sits in its own rounded frame, and the score reads like a scoreboard */
+:is(.golfer,#_) .fx-card .fx-shot{margin:calc(10px + var(--sat,0px)) 12px 0;height:224px;border-radius:26px;box-shadow:0 14px 30px -18px #0b1a14aa}
+:is(.golfer,#_) .fx-card .fx-shot+.fx-sheet{margin-top:0;border-radius:0;padding-top:14px;background:none}
+:is(.golfer,#_) .fx-card .fx-cam{top:12px}
+:is(.golfer,#_) .fx-card .fx-score{bottom:18px;left:18px;right:18px}
+:is(.golfer,#_) .fx-card .fx-score .big{display:flex;align-items:flex-start;font:700 68px/.82 var(--sans);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+:is(.golfer,#_) .fx-card .fx-score .big .sg{font:500 40px/1 var(--sans);margin:4px 3px 0 0;letter-spacing:0;opacity:.92}
+:is(.golfer,#_) .fx-card .fx-score .big .ev{font:700 46px/1 var(--sans);letter-spacing:-.03em}
+:is(.golfer,#_) .fx-card .fx-score .side b{font:700 21px/1 var(--sans);letter-spacing:-.01em}
+:is(.golfer,#_) .cline{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 2px 14px}
+:is(.golfer,#_) .cline i{width:14px;height:14px;border-radius:4px;background:#e2dfd5}
+:is(.golfer,#_) .cline i.p{background:#b9cdbf}:is(.golfer,#_) .cline i.b{background:#24704a;border-radius:50%}:is(.golfer,#_) .cline i.e{background:#24704a;border-radius:50%;box-shadow:0 0 0 2px #f6f5f0,0 0 0 3.5px #24704a}
+:is(.golfer,#_) .cline i.o{background:#d9a77a}:is(.golfer,#_) .cline i.d{background:#b0442f}
+:is(.golfer,#_) .cline span{flex-basis:100%;font:600 13px/1.3 var(--sans);color:#4f5851;margin-top:4px}
