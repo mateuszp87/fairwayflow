@@ -22,7 +22,7 @@ export const PAGES = {
   '/courses': ['courses', 'For courses, Fairway Flow', 'See every group on one screen, with a to-do list for the pro shop, rangers, grounds crew and kitchen.'],
   '/golfers': ['golfers', 'For golfers, Fairway Flow', 'Scan a code at the first tee to see the wait ahead, yards to the green and when you will finish. No account.'],
   '/tools': ['tools', 'All the tools, Fairway Flow', 'Every tool in Fairway Flow for golfers and course staff, and a link to try each one.'],
-  '/compare': ['compare', 'How we compare, Fairway Flow', 'Fairway Flow next to GPS units, yardage apps and a ranger with a radio, including where each of them is better.'],
+  '/compare': ['compare', 'Why Fairway Flow: your round, connected to the course', 'Yardages, scoring and pace for golfers, with a shared course picture and staff tools for partner courses. Explore what Fairway Flow adds to your round.'],
   '/guides': ['guides', 'Guides, Fairway Flow', 'Short reads on pace of play, getting golfers to check in, and how finish times are worked out.'],
   ...Object.fromEntries(GUIDES.map(g => [`/guides/${g.slug}`, [`guides/${g.slug}`, `${g.title}, Fairway Flow`, g.about]])),
   '/whats-new': ['whats-new', 'What is new, Fairway Flow', 'What we have built lately.'],
