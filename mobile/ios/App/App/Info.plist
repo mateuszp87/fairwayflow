@@ -21,9 +21,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Shows yards to the green and checks your group in at each tee. The course gets your hole, never your exact location.</string>
+	<string>Shows yards to the green and where you are on the hole. Your group shows as a dot on the hole you are playing, so others and the course can see the pace. It is never shared off the course.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Checks your group in at each tee while your phone is locked or in your pocket. It only runs during a round, and you can turn it off at any time.</string>
+	<string>Keeps your group checked in at each tee while your phone is locked or in your pocket. It only runs during a round you started, and you can turn it off at any time.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

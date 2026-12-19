@@ -46,7 +46,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const cookies = req => Object.fromEntries((req.headers.get('cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x[0] && x[1]));
   const staffOf = async req => { const f = await read(cookies(req).ff_staff, 's'); return f && +f[2] > Date.now() ? { course: f[0] || null, role: f[1] || null } : null; };
   // What each job may change. Managers and the pro shop can do everything.
-  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
+  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
   const allowed = (who, course, action) => !!who && (!who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history');
   // Browsers use a cookie. The iPhone and Android apps send the same pass in a header.
   const golferPass = (req, id) => (req.headers.get('authorization') || '').match(/^Bearer ([\w.~-]{20,200})$/)?.[1] || cookies(req)[`ff_${id}`];
@@ -129,7 +129,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   function whereOn(map, w) {
     if (!w || !map?.origin || !(Number.isFinite(+w.lat) && Number.isFinite(+w.lon)) || !(+w.acc <= 100)) return null;
     const o = map.origin, x = (+w.lon - o.lon) * o.mx + o.pad, y = (o.lat - +w.lat) * o.my + o.pad, edge = 150;
-    return x > -edge && y > -edge && x < map.w + edge && y < map.h + edge ? { lat: Math.round(+w.lat * 1e5) / 1e5, lon: Math.round(+w.lon * 1e5) / 1e5 } : null;
+    return x > -edge && y > -edge && x < map.w + edge && y < map.h + edge ? { lat: Math.round(+w.lat * 1e4) / 1e4, lon: Math.round(+w.lon * 1e4) / 1e4 } : null;
   }
   const meters = (a, b) => Math.hypot((a.lat - b.lat) * 111_320, (a.lon - b.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180));
 
@@ -192,6 +192,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async plan(c, b, who) { E.setPlan(c.today(), needGroup(who).group, b.holes, b.start); return {}; },
     async stop(c, b, who) { E.stopRound(c.today(), needGroup(who).group, c.now()); return {}; },
     async report(c, b, who) { E.report(c.today(), needGroup(who).group, b.kind, c.now(), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
+    async pin(c, b, who) { E.reportPin(c.today(), needGroup(who).group, b.hole, b.at, c.now()); return {}; },
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
     async badge(c, b, who) { E.badge(c.today(), needGroup(who).group, b.t, b.hue); return {}; },
     async order(c, b, who) { E.order(c.today(), c.settings, needGroup(who).group, b.items, c.now(), b.after === 9 ? 9 : 18); return {}; },
@@ -212,7 +213,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async teesheet(c, b) { if(connectionFor(c.id))stop(409,'This tee sheet is managed by its booking connection.');const day = c.today(); if (!Array.isArray(b.rows)) stop(400, 'Add at least one tee time.'); E.setTeeSheet(day, b.rows.map(r => ({ tee: Number.isInteger(r?.minutes) && r.minutes >= 0 && r.minutes < 1440 ? atLocal(day.date, r.minutes, c.course.tz) : NaN, size: r?.size, start: r?.start, holes: r?.holes }))); return {}; },
     async bookingreview(c,b) {const g=E.findGroup(c.today(),b.group);if(!g.bookingReview||g.bookingReviewVersion!==b.version)stop(409,'The booking changed again. Review the latest update.');g.bookingReviewedVersion=b.version;delete g.bookingReview;return {};},
     async bookingstatus(c) { return {configured:!!connectionFor(c.id),status:syncSummary(c.syncState?.date===c.today().date?c.syncState:null),reviews:c.today().groups.filter(g=>g.bookingReview).map(g=>({group:g.id,tee:g.tee,note:g.bookingReview,version:g.bookingReviewVersion}))}; },
-    async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side); return {}; },
+    async pin(c, b) { E.setPin(c.settings, b.hole, b.depth, b.side, { area: b.area, at: b.at, on: c.today().date }); return {}; },
+    async pinareas(c, b) { E.setPinAreas(c.settings, b.hole, b.areas); return {}; },
     async food(c, b) { E.setFood(c.settings, b.on, b.menu); return {}; },
     async phones(c, b) { E.setPhones(c.settings, b.shop, b.kitchen); return {}; },
     async anywhere(c, b) { c.settings.anywhere = !!b.on; return {}; },

@@ -39,7 +39,8 @@ export const DONE = 19; // the "hole" a group checks in on when they walk off th
 
 // Choices a course makes once and keeps from day to day. Everything optional starts switched off.
 export const newSettings = () => ({
-  pins: {}, // hole number -> { depth: 'front' | 'middle' | 'back', side: 'left' | 'center' | 'right' }
+  pins: {}, // hole number -> { depth, side } or { area } or { at: [x, y] }, with `on`, the date the course set it
+  pinAreas: {}, // hole number -> [{ n, at: [x, y] }]: a course's numbered pin spots on each green, like Pine Ridge's 1 to 6
   phones: { shop: null, kitchen: null }, // numbers golfers can ring from the app
   anywhere: false, // for testing: groups count even when their phones are not on the course
   food: { on: false, menu: ['Hot dog', 'Turkey sandwich', 'Breakfast burrito', 'Water', 'Sports drink'] },
@@ -160,9 +161,37 @@ export function orderState(day, id, state) {
   o.state = state;
 }
 
-export function setPin(settings, hole, depth, side) {
-  if (!Number.isInteger(hole) || hole < 1 || hole > 18 || !['front', 'middle', 'back'].includes(depth) || !['left', 'center', 'right'].includes(side)) fail('Pick a spot on the green.');
-  settings.pins[hole] = { depth, side };
+const spotOk = at => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite);
+// The course says where today's pin is: a zone, one of its numbered spots, or an exact spot on the green. `on` is the day it was set, so golfers can tell a stale one.
+export function setPin(settings, hole, depth, side, { area, at, on } = {}) {
+  if (!Number.isInteger(hole) || hole < 1 || hole > 18) fail('Pick a spot on the green.');
+  if (area !== undefined && area !== null) { const spot = (settings.pinAreas?.[hole] || []).find(a => a.n === area); if (!spot) fail(`Hole ${hole} has no pin spot ${area}.`); settings.pins[hole] = { area, at: spot.at, on: on || null }; return; }
+  if (at !== undefined && at !== null) { if (!spotOk(at)) fail('Pick a spot on the green.'); settings.pins[hole] = { at: at.map(v => Math.round(v * 10) / 10), on: on || null }; return; }
+  if (!['front', 'middle', 'back'].includes(depth) || !['left', 'center', 'right'].includes(side)) fail('Pick a spot on the green.');
+  settings.pins[hole] = { depth, side, on: on || null };
+}
+// The numbered spots a course rotates its pins through. Set once, used every morning.
+export function setPinAreas(settings, hole, areas) {
+  if (!Number.isInteger(hole) || hole < 1 || hole > 18 || !Array.isArray(areas) || areas.length > 12) fail('Add up to 12 pin spots for a hole.');
+  const seen = new Set(); for (const a of areas) { if (!Number.isInteger(a?.n) || a.n < 1 || a.n > 99 || seen.has(a.n) || !spotOk(a.at)) fail('Each pin spot needs its own number and a place on the green.'); seen.add(a.n); }
+  settings.pinAreas = { ...(settings.pinAreas || {}), [hole]: areas.map(a => ({ n: a.n, at: a.at.map(v => Math.round(v * 10) / 10) })) };
+}
+// A golfer on the green says where the pin really is. One report per group per hole; the newest counts.
+export const AGREE = 4; // metres: two reports this close are the same pin
+export function reportPin(day, groupId, hole, at, clock) {
+  if (!Number.isInteger(hole) || hole < 1 || hole > (day.size || 18) || !spotOk(at)) fail('Pick a spot on the green.');
+  day.pinReports ||= {}; const list = (day.pinReports[hole] ||= []).filter(r => r.g !== groupId);
+  list.push({ g: groupId, at: at.map(v => Math.round(v * 10) / 10), t: clock }); day.pinReports[hole] = list.slice(-30);
+}
+// Where golfers agree the pin is: the biggest cluster of reports within AGREE metres, once two or more groups put it there.
+export function crowdPins(day) {
+  const out = {};
+  for (const [hole, list] of Object.entries(day.pinReports || {})) {
+    let best = null;
+    for (const r of list) { const near = list.filter(o => Math.hypot(o.at[0] - r.at[0], o.at[1] - r.at[1]) <= AGREE); if (!best || near.length > best.length || (near.length === best.length && Math.max(...near.map(o => o.t)) > Math.max(...best.map(o => o.t)))) best = near; }
+    if (best && best.length >= 2) out[hole] = { at: [best.reduce((n, o) => n + o.at[0], 0) / best.length, best.reduce((n, o) => n + o.at[1], 0) / best.length].map(v => Math.round(v * 10) / 10), n: best.length, t: Math.max(...best.map(o => o.t)) };
+  }
+  return out;
 }
 export function setPhones(settings, shop, kitchen) {
   const read = (v, what) => { if (!String(v || '').trim()) return null; return tidyPhone(v) || fail(`That ${what} number does not look right. Write it like 541 555 0100.`); };
@@ -568,7 +597,7 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
   if (!me.finished) for (let k = me.at + 1; k < me.n && upcoming.length < 4; k++) { const h = me.order[k]; upcoming.push({ hole: h + 1, par: course.holes[h].par, at: me.real(me.arrive[k]), wait: Math.round(me.waits[k]) }); }
   return {
     role: 'player', now: clock, seen: counts(mine, clock), hold: hold && { from: hold.from, why: hold.why }, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0, target: Math.round(course.holes[h.hole - 1].target) })),
-    pins: settings.pins,
+    pins: settings.pins, pinAreas: settings.pinAreas || {}, pinsCrowd: crowdPins(day), today: day.date,
     me: {
       id: me.id, tee: me.tee, size: me.size, start: me.start, plan: me.n, next: me.finished ? null : nextTee(me), order: me.order.map(h => h + 1), place: me.at + 1, took: me.order.slice(0, Math.min(me.at + (me.finished ? 1 : 0), me.n)).map((h, k) => ({ hole: h + 1, min: Math.max(1, Math.round(((k + 1 < me.n && me.arr[k + 1] ? me.arr[k + 1] : me.finish) - me.arr[k]) / MIN)) })), stopped: me.stopped, undo: !me.finished && mine.checks.length > 1 && clock - mine.checks.at(-1).at < 6 * MIN, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
       here: Math.round(me.here), holeTarget: Math.round(course.holes[me.hole - 1].target), waiting: Math.ceil(me.waitingNow), waited: Math.round(me.waited), behind: Math.round(me.behind), gapOpen: Math.round(me.gapOpen), finish: range(me), elapsed: me.started ? Math.round(((me.finished ? me.finish : now) - me.arr[0]) / MIN) : 0,
@@ -658,7 +687,7 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
   return {
     role: 'staff', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, date: day.date, key: day.key, holes: load, todo: open, unseen: day.groups.filter(g => !g.finished && !counts(g, clock)).length,
     groups: groups.map(g => ({ id: g.id, tee: g.tee, size: g.size, joined: g.joined, status: g.status, hole: g.hole, frac: g.frac, side: g.side, phase: phase(g), dots: g.dots, apart: g.aheadId ? Math.round(g.gapOpen) : 0, here: Math.round(g.here), seenAt: g.spotAt, start: g.start, plan: g.n, place: g.at + 1, stopped: g.stopped, times: g.started ? g.order.slice(0, g.finished ? g.n : g.at).map((h, k) => ({ hole: h + 1, took: Math.round((g.done[k] - g.arr[k]) / MIN), waited: Math.round(g.waits[k]), target: Math.round(course.holes[h].target) })) : [], behind: Math.round(g.behind), waited: Math.round(g.waited), gapOpen: Math.round(g.gapOpen), waiting: Math.ceil(g.waitingNow), finish: range(g), lastHole: g.lastHole, lastAt: g.lastAt, started: g.started, finished: g.finished })),
-    grounds: groundsView(course, groups, now, real), orders, settings,
+    grounds: groundsView(course, groups, now, real), orders, settings, pinsCrowd: crowdPins(day),
     checking: groups.filter(g => active(g) && g.status !== 'unseen').length, onCourse: groups.filter(active).length,
     feed: (day.feed || []).slice(0, 60), pace: average(course, groups), log: day.log.slice(0, 40), messages: day.messages.slice(-20).reverse().map(m => ({ ...m, seen: m.seen.length })), learned: { ...learned(course, groups, now, time), said: said(day) },
   };

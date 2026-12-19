@@ -1,6 +1,7 @@
 // What the phone apps do that a web page cannot. Runs before the golfer app, which looks for FF_NATIVE.
 import { CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
 const Geo = registerPlugin('BackgroundGeolocation');
 
@@ -17,6 +18,10 @@ globalThis.FF_NATIVE = {
     })().catch(() => onError({ code: 2 }));
     return () => { stopped = true; if (id) Geo.removeWatcher({ id }); };
   },
+  // Opens this app's own page in the phone's Settings, for when location or alerts are turned off.
+  settings() { return Geo.openSettings().catch(() => {}); },
+  // A tap you can feel: a light one for a saved score, a happy one for a birdie or better.
+  buzz(kind) { (kind === 'win' ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Light })).catch(() => {}); },
   // Waits, messages and food, when the app is in a pocket.
   notify({ title, text }) { LocalNotifications.schedule({ notifications: [{ id: Date.now() % 2147483647, title, body: text }] }).catch(() => {}); },
   async send(url, headers, data) {
