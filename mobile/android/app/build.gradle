@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.fairwayflow.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // The release workflow passes the build number and version; a plain build is 1 and 1.0.
+        versionCode((project.findProperty("ffBuild") ?: "1") as Integer)
+        versionName((project.findProperty("ffVersion") ?: "1.0") as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +23,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Signs the store build only when the release workflow hands over the upload key (kept in GitHub secrets, never in this repo).
+    signingConfigs {
+        release {
+            if (System.getenv("FF_KEYSTORE")) {
+                storeFile file(System.getenv("FF_KEYSTORE"))
+                storePassword System.getenv("FF_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("FF_KEY_ALIAS")
+                keyPassword System.getenv("FF_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("FF_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

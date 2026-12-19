@@ -1,0 +1,66 @@
+# Builds the store versions of the phone apps when you press "Run workflow" under Actions > Release.
+# iPhone: signs with your Apple team and sends the build to TestFlight. Android: makes a signed .aab to upload to Google Play.
+# Needs these repository secrets, added by the account owner (never committed):
+#   Apple:  APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the App Store Connect API key, the whole .p8 text)
+#   Google: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# And the repository variable FAIRWAY_SERVER, the live server the apps talk to.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Version people see, like 1.0', required: true, default: '1.0' }
+      ios: { description: 'Build the iPhone app', type: boolean, default: true }
+      android: { description: 'Build the Android app', type: boolean, default: true }
+permissions:
+  contents: read
+env:
+  FAIRWAY_SERVER: ${{ vars.FAIRWAY_SERVER }}
+jobs:
+  ios:
+    if: ${{ inputs.ios }}
+    runs-on: macos-latest
+    steps:
+      - name: Check the secrets are there
+        env: { A: '${{ secrets.APPLE_TEAM_ID }}', B: '${{ secrets.ASC_KEY_ID }}', C: '${{ secrets.ASC_ISSUER_ID }}', D: '${{ secrets.ASC_KEY_P8 }}', S: '${{ vars.FAIRWAY_SERVER }}' }
+        run: '[ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] && [ -n "$D" ] && [ -n "$S" ] || { echo "Add APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and the FAIRWAY_SERVER variable first. See docs/APP_STORE.md."; exit 1; }'
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci && npm run build && npx cap sync ios
+        working-directory: mobile
+      - name: Archive and send to TestFlight
+        working-directory: mobile/ios/App
+        env: { ASC_KEY_P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"; printf '%s' "$ASC_KEY_P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" CODE_SIGN_STYLE=Automatic MARKETING_VERSION="${{ inputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${AUTH[@]}" archive
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist release/ExportOptions.plist -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}"
+          rm -f "$KEY"
+  android:
+    if: ${{ inputs.android }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the secrets are there
+        env: { A: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', S: '${{ vars.FAIRWAY_SERVER }}' }
+        run: '[ -n "$A" ] && [ -n "$S" ] || { echo "Add ANDROID_KEYSTORE_BASE64 and the passwords, and the FAIRWAY_SERVER variable first. See docs/APP_STORE.md."; exit 1; }'
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run build && npx cap sync android
+        working-directory: mobile
+      - name: Build the signed app bundle
+        working-directory: mobile/android
+        env:
+          FF_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export FF_KEYSTORE="$RUNNER_TEMP/upload.jks"; printf '%s' "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$FF_KEYSTORE"
+          ./gradlew bundleRelease --no-daemon -PffBuild=${{ github.run_number }} -PffVersion=${{ inputs.version }}
+          rm -f "$FF_KEYSTORE"
+      - uses: actions/upload-artifact@v4
+        with: { name: fairway-flow-android-release, path: mobile/android/app/build/outputs/bundle/release/app-release.aab }
