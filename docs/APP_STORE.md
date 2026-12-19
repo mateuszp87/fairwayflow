@@ -18,7 +18,7 @@ The phone apps live in `mobile/`. They are the golfer app from `app/public`, wra
 
 ## Store listing (draft)
 
-- **Name:** Fairway Flow
+- **Store name:** Fairway Flow: Golf GPS & Pace (another app already uses plain "Fairway Flow"). The name under the icon stays Fairway Flow.
 - **Subtitle (30):** Golf GPS, scores and pace
 - **Keywords (100):** golf,gps,yardage,rangefinder,scorecard,handicap,pace of play,greens,caddie,course map,tee times
 - **Promotional text:** Yards to the pin, a real look at the green, and the group ahead before you hit.
