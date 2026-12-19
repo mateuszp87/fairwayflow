@@ -24,6 +24,8 @@ export function demoSettings() {
   const s = newSettings();
   s.food.on = true; s.phones = { shop: '(503) 555-0142', kitchen: '(503) 555-0143' };
   s.pins = { 6: { depth: 'back', side: 'left' }, 7: { depth: 'front', side: 'center' }, 8: { depth: 'middle', side: 'right' } };
+  s.rules = ['Cart path only on holes 3 and 7 today', 'Fix your ball mark and one more', 'Rake the bunker after you play out'];
+  s.spots = [{ k: 'restroom', at: [300, 1050] }, { k: 'water', at: [225, 1390] }, { k: 'restroom', at: [380, 125] }, { k: 'water', at: [380, 125] }];
   return s;
 }
 

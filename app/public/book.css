@@ -983,3 +983,51 @@
 .rc-facts{margin-top:16px}
 .rc-do{margin-top:18px}
 .rc .rc-line{text-wrap:balance}
+/* Clubhouse, round 2 */
+:is(.golfer,#_) .cl-top{position:relative;overflow:hidden;background:#23352a !important}
+:is(.golfer,#_) .cl-top>img,:is(.golfer,#_) .cl-top>.gmap{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+:is(.golfer,#_) .cl-top .cl-fade{position:absolute;inset:0;background:linear-gradient(180deg,#07140e40,#07140e00 35%,#07140ecc)}
+:is(.golfer,#_) .cl-top h2,:is(.golfer,#_) .cl-top p{position:relative;text-shadow:0 1px 14px #07140e99}
+:is(.golfer,#_) .cl-storm{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin:0 0 14px;border-radius:18px;background:#fbeae5;color:#5a1d12}
+:is(.golfer,#_) .cl-storm>.ic{font-size:22px;color:#b0442f;flex:none;margin-top:1px}
+:is(.golfer,#_) .cl-storm p{margin:0;font:500 14px/1.4 var(--sans)}
+:is(.golfer,#_) .cl-storm b{display:block;font:700 15.5px/1.3 var(--sans);color:#5a1d12;margin-bottom:3px}
+:is(.golfer,#_) .cl-call.two{flex-direction:row;gap:0;background:#fff;border-radius:20px;box-shadow:0 1px 0 #e2dfd5;overflow:hidden}
+:is(.golfer,#_) .fx .cl-call.two a{border-radius:0;background:none;box-shadow:none;color:#141815;justify-content:flex-start}
+:is(.golfer,#_) .fx .cl-call.two a+a{border-left:1px solid #e4e1d8}
+:is(.golfer,#_) .fx .cl-call.two a .ic{color:#1b4d3e}
+:is(.golfer,#_) .cl-call.two small{color:#5c665e}
+:is(.golfer,#_) .cl-hint{margin:10px 4px 0;font:500 13.5px/1.4 var(--sans);color:#4f5851}
+:is(.golfer,#_) .cl-list{list-style:none;margin:0;padding:0 16px;background:#fff;border-radius:20px;box-shadow:0 1px 0 #e2dfd5}
+:is(.golfer,#_) .cl-list li+li{border-top:1px solid #ece9e1}
+:is(.golfer,#_) .cl-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0;background:none;border-radius:0;text-align:left;font:600 15px/1.25 var(--sans);color:#141815}
+:is(.golfer,#_) .cl-list button span{flex:1}
+:is(.golfer,#_) .cl-list button>.ic:first-child{font-size:19px;color:#1b4d3e}
+:is(.golfer,#_) .cl-list button>.ic:last-child{color:#9aa39c}
+:is(.golfer,#_) .cl-sky>div{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px}
+:is(.golfer,#_) .cl-sky span{display:grid;gap:3px;font:500 13.5px/1.3 var(--sans);color:#5c665e}
+:is(.golfer,#_) .cl-sky b{font:650 15.5px/1.25 var(--sans);color:#141815}
+:is(.golfer,#_) .cl-again{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:14px;background:none;border:1px solid #e7c9c1;border-radius:999px;color:#a03a27;font:650 14.5px/1 var(--sans)}
+:is(.golfer,#_) .cl-pins{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+:is(.golfer,#_) .cl-pins li{display:grid;justify-items:center;gap:4px;text-align:center}
+:is(.golfer,#_) .cl-pins svg{width:72px;height:72px}
+:is(.golfer,#_) .cl-pins svg path,:is(.golfer,#_) .cl-pins svg circle:not(.cup){fill:#7fae6a;stroke:#5f8f4c;stroke-width:1}
+:is(.golfer,#_) .cl-pins svg .cup{fill:#fff;stroke:#141815;stroke-width:2}
+:is(.golfer,#_) .cl-pins li.none svg path,:is(.golfer,#_) .cl-pins li.none svg circle{fill:#d9ddd4;stroke:#c4c9bf}
+:is(.golfer,#_) .cl-pins b{font:800 17px/1 var(--num);color:#141815}
+:is(.golfer,#_) .cl-pins small{font:500 12px/1.25 var(--sans);color:#5c665e}
+:is(.golfer,#_) .cl-spots{list-style:none;margin:0;padding:0}
+:is(.golfer,#_) .cl-spots li{display:flex;align-items:center;gap:12px;min-height:60px}
+:is(.golfer,#_) .cl-spots li+li{border-top:1px solid #ece9e1}
+:is(.golfer,#_) .cl-spots i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e8efe9;color:#1b4d3e;font-size:19px;font-style:normal;flex:none}
+:is(.golfer,#_) .cl-spots i.water{background:#e4eef6;color:#1f5d8a}
+:is(.golfer,#_) .cl-spots span{flex:1;display:grid;gap:2px;font:500 13.5px/1.3 var(--sans);color:#5c665e}
+:is(.golfer,#_) .cl-spots b{font:650 15.5px/1.25 var(--sans);color:#141815}
+:is(.golfer,#_) .cl-spots em{font:700 15px/1 var(--num);font-style:normal;color:#141815}
+:is(.golfer,#_) .cl-rules{margin:0;padding:0 0 0 18px;display:grid;gap:10px;font:500 15.5px/1.4 var(--sans);color:#141815}
+:is(.golfer,#_) .turn{display:grid;gap:8px}
+:is(.golfer,#_) .turn p{margin:0 0 8px;font:500 15.5px/1.45 var(--sans);color:#3b423d}
+:is(.golfer,#_) .turn a.main{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:999px;text-decoration:none}
+:is(.golfer,#_) .fx .cl-list button{display:flex;justify-content:flex-start;text-align:left;width:100%}
+:is(.golfer,#_) .fx .cl-list button>span{flex:1 1 auto;min-width:0;text-align:left}
+:is(.golfer,#_) .fx .cl-list button>.ic{flex:none}

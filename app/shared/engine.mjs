@@ -42,6 +42,9 @@ export const newSettings = () => ({
   pins: {}, // hole number -> { depth, side } or { area } or { at: [x, y] }, with `on`, the date the course set it
   pinAreas: {}, // hole number -> [{ n, at: [x, y] }]: a course's numbered pin spots on each green, like Pine Ridge's 1 to 6
   phones: { shop: null, kitchen: null }, // numbers golfers can ring from the app
+  photo: null, // the course's own photo for the top of the golfer's Clubhouse (a web address); without one golfers see the course from above
+  rules: [], // short lines golfers see in the Clubhouse, like "Cart path only on 3 and 7 today"
+  spots: [], // [{ k: 'restroom' | 'water', at: [x, y] }] in course-map metres, added to what the open map lists
   anywhere: false, // for testing: groups count even when their phones are not on the course
   food: { on: false, menu: ['Hot dog', 'Turkey sandwich', 'Breakfast burrito', 'Water', 'Sports drink'] },
   flagAfter: FLAG, // minutes of a group's own delay before staff are told
@@ -597,7 +600,7 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
   if (!me.finished) for (let k = me.at + 1; k < me.n && upcoming.length < 4; k++) { const h = me.order[k]; upcoming.push({ hole: h + 1, par: course.holes[h].par, at: me.real(me.arrive[k]), wait: Math.round(me.waits[k]) }); }
   return {
     role: 'player', now: clock, seen: counts(mine, clock), hold: hold && { from: hold.from, why: hold.why }, course: course.id, holes: holeLoad(course, groups, now).map(h => ({ hole: h.hole, busy: h.waiting ? 2 : h.groups ? 1 : 0, wait: h.waiting ? h.wait : 0, target: Math.round(course.holes[h.hole - 1].target) })),
-    pins: settings.pins, pinAreas: settings.pinAreas || {}, pinsCrowd: crowdPins(day), today: day.date,
+    pins: settings.pins, pinAreas: settings.pinAreas || {}, photo: settings.photo || null, rules: settings.rules?.length ? settings.rules.slice(0, 8) : null, spots: settings.spots?.length ? settings.spots : null, pinsCrowd: crowdPins(day), today: day.date,
     me: {
       id: me.id, tee: me.tee, size: me.size, start: me.start, plan: me.n, next: me.finished ? null : nextTee(me), order: me.order.map(h => h + 1), place: me.at + 1, took: me.order.slice(0, Math.min(me.at + (me.finished ? 1 : 0), me.n)).map((h, k) => ({ hole: h + 1, min: Math.max(1, Math.round(((k + 1 < me.n && me.arr[k + 1] ? me.arr[k + 1] : me.finish) - me.arr[k]) / MIN)) })), stopped: me.stopped, undo: !me.finished && mine.checks.length > 1 && clock - mine.checks.at(-1).at < 6 * MIN, status: me.status, hole: me.hole, frac: me.frac, phase: phase(me), started: me.started, finished: me.finished,
       here: Math.round(me.here), holeTarget: Math.round(course.holes[me.hole - 1].target), waiting: Math.ceil(me.waitingNow), waited: Math.round(me.waited), behind: Math.round(me.behind), gapOpen: Math.round(me.gapOpen), finish: range(me), elapsed: me.started ? Math.round(((me.finished ? me.finish : now) - me.arr[0]) / MIN) : 0,

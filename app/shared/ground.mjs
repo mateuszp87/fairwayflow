@@ -61,15 +61,18 @@ export const headingOf = (a, b) => ((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180)
 // The wind and temperature right now, from the National Weather Service. Asked for by the course's place, never the golfer's.
 const SIDES = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 export const WEATHER = 'https://api.weather.gov';
-export function readWeather(j) { const p = j?.properties?.periods?.[0]; if (!p) return null; const n = String(p.windSpeed || '').match(/\d+/g)?.map(Number) || [0]; return { mph: Math.round(n.reduce((a, b) => a + b, 0) / n.length), from: Math.max(0, SIDES.indexOf(p.windDirection)) * 22.5, side: p.windDirection || '', f: p.temperatureUnit === 'C' ? Math.round(p.temperature * 1.8 + 32) : p.temperature }; }
+export function readWeather(j) { const p = j?.properties?.periods?.[0]; if (!p) return null; const n = String(p.windSpeed || '').match(/\d+/g)?.map(Number) || [0]; return { mph: Math.round(n.reduce((a, b) => a + b, 0) / n.length), from: Math.max(0, SIDES.indexOf(p.windDirection)) * 22.5, side: p.windDirection || '', f: p.temperatureUnit === 'C' ? Math.round(p.temperature * 1.8 + 32) : p.temperature, rain: p.probabilityOfPrecipitation?.value ?? null, words: p.shortForecast || '' }; }
+// Storm warnings in force where the course is, from the National Weather Service. Only the ones about storms, lightning, tornadoes or hail.
+export function readAlerts(j, now = Date.now()) { return (j?.features || []).map(f => f.properties || {}).filter(a => /thunder|lightning|tornado|hail|severe/i.test(`${a.event} ${a.headline || ''}`) && !(Date.parse(a.ends || a.expires) < now)).map(a => ({ event: a.event, until: Date.parse(a.ends || a.expires) || null, words: a.headline || a.event })).slice(0, 3); }
 // What the nearest station measured. Stations report about once an hour; anything over 90 minutes old is not "now" any more.
 export function readObservation(j, now = Date.now()) { const p = j?.properties; if (!p || p.windSpeed?.value == null) return null; const at = Date.parse(p.timestamp); if (!(at > now - 90 * 60e3)) return null; const kmh = v => (v == null ? null : Math.round(v * 0.621371)), deg = p.windDirection?.value ?? 0, c = p.temperature?.value; return { mph: kmh(p.windSpeed.value), gust: kmh(p.windGust?.value), from: deg, side: SIDES[Math.round(deg / 22.5) % 16], f: c == null ? null : Math.round(c * 1.8 + 32), at, by: 'station' }; }
 // The nearest station's last reading when it is recent, the hourly forecast when it is not. Either way it says which, and when.
 export async function weather(map, get = fetch) { if (!map.origin) return null; const [lon, lat] = toLonLat(map, [map.w / 2, map.h / 2]), ask = async u => { const r = await get(u, { headers: { Accept: 'application/geo+json' } }); if (!r.ok) throw new Error('No weather'); return r.json(); };
   const pt = (await ask(`${WEATHER}/points/${lat.toFixed(2)},${lon.toFixed(2)}`)).properties;
   const [cast, seen] = await Promise.all([ask(pt.forecastHourly).then(readWeather).catch(() => null), pt.observationStations ? ask(pt.observationStations).then(l => l?.features?.[0]?.id ? ask(`${l.features[0].id}/observations/latest`) : null).then(j => readObservation(j)).catch(() => null) : null]);
-  if (seen) return { ...seen, f: seen.f ?? cast?.f ?? null };
-  return cast && { ...cast, at: Date.now(), by: 'forecast' }; }
+  const alerts = await ask(`${WEATHER}/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`).then(j => readAlerts(j)).catch(() => null), soon = cast ? { rain: cast.rain, words: cast.words } : {};
+  if (seen) return { ...seen, ...soon, f: seen.f ?? cast?.f ?? null, alerts };
+  return cast && { ...cast, at: Date.now(), by: 'forecast', alerts }; }
 
 // ---------- Getting it ----------
 const KEEP = 'ff-ground-1', pause = ms => new Promise(r => setTimeout(r, ms));
