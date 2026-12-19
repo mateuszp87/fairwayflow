@@ -1,3 +1,4 @@
+import { startProductFilm } from './product-film.mjs';
 import { startCourseMotion } from './course-motion.mjs';
 import { bindInquiryForm } from './contact.mjs';
 // Menus, forms and the live screens on the public site.
@@ -142,3 +143,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register(globalThis.FF
 
 // Motion belongs to the course introduction only; embedded apps keep their geometry.
 if(document.querySelector('[data-course-page]'))startCourseMotion();
+
+const productFilm=document.querySelector('[data-product-film]');if(productFilm)startProductFilm(productFilm);
