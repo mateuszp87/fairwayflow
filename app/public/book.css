@@ -731,3 +731,11 @@
 :is(.golfer,#_) .y-plus span br,:is(.golfer,#_) .y-plus span small{display:none}
 @media(max-width:380px){:is(.golfer,#_) .y-four [data-k=pin] b{font-size:44px}:is(.golfer,#_) .y-four [data-k=pin] .fb{gap:5px;font-size:11px}:is(.golfer,#_) .y-four [data-k=pin]{column-gap:7px;padding-left:10px}}
 :is(.golfer,#_) .y-four:has(>button:nth-child(3):last-child){grid-template-columns:minmax(0,2.4fr) repeat(2,minmax(0,1fr))}
+/* First open: one honest ask for location, then courses you know and courses near you */
+.a-home .h-loc{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;margin:18px 0 6px;padding:16px;border-radius:20px;background:#fff;border:1px solid #e2e0d8}
+.a-home .h-loc>svg{width:22px;height:22px;margin-top:2px;color:#1b4d3e}
+.a-home .h-loc b{display:block;font:700 17px/1.2 var(--head,var(--sans));color:#181c19}
+.a-home .h-loc p{margin:4px 0 12px;font-size:15px;line-height:1.4;color:#5c665e}
+.a-home .h-loc-do{display:flex;align-items:center;gap:6px}
+.a-home .h-loc-do .main{min-height:44px;padding:0 18px;border-radius:999px;background:#1b4d3e;color:#fff;border:0;font:600 15px/1 var(--sans)}
+.a-home .h-loc-do .word{min-height:44px;padding:0 12px;background:none;border:0;color:#5c665e;font:600 15px/1 var(--sans)}
