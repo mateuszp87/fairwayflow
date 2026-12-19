@@ -739,3 +739,8 @@
 .a-home .h-loc-do{display:flex;align-items:center;gap:6px}
 .a-home .h-loc-do .main{min-height:44px;padding:0 18px;border-radius:999px;background:#1b4d3e;color:#fff;border:0;font:600 15px/1 var(--sans)}
 .a-home .h-loc-do .word{min-height:44px;padding:0 12px;background:none;border:0;color:#5c665e;font:600 15px/1 var(--sans)}
+.v-green .v-key .v-heat{min-height:36px;padding:0 14px;border-radius:999px;background:#ffffff14;border:0;color:#fff;font:600 13px/1 var(--sans)}
+.v-green .v-key .v-heat[aria-pressed=true]{background:#fff;color:#121915}
+.v-green .v-key .v-heat{white-space:nowrap}
+.v-green .v-key,.v-green .v-key .v-heat{pointer-events:auto}
+.v-green .v-key{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.v-green .v-key .v-heat{flex-shrink:0}.v-green .v-key em{flex:1 1 100%;text-align:left}

@@ -28,6 +28,8 @@ Staff actions (grounds and managers):
 
 Golfer action: `pin` `{ hole, at }` — a report from a joined group.
 
+**Pins for more than one day (golfer side reads this already):** a pin may carry `until: 'YYYY-MM-DD'`. The golfer app treats it as current from `on` through `until`, so a course that leaves its pins for three days sets them once. The staff `pin` action and the engine's `setPin` still need to accept and store `until`; that's the course side's to add.
+
 ## What the course side builds
 
 1. **Pin spots setup (once per course).** For each green, the green drawing with taps to drop numbered spots 1 to 6 (or however the course numbers them). Saves with `pinareas`.

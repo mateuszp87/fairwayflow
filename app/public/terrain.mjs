@@ -14,7 +14,7 @@ void main(){
   vec3 c=texture(art,T).rgb, n=normalize(N); float g=texture(mask,T).r, s=length(N.xy/N.z)/lift, l=dot(n,sun);
   c*=mix(.62,1.22,clamp(l*1.15-.05,0.,1.));
   vec3 r=ramp(s)*mix(.72,1.14,clamp(l*1.2-.08,0.,1.)); c=mix(c,r,g*.78*show);
-  float h=P.z/lift/gap, f=abs(fract(h-.5)-.5)/max(fwidth(h),1e-5); c=mix(c,vec3(1.,1.,.94),g*show*.5*(1.-smoothstep(.5,1.5,f)));
+  float h=P.z/lift/gap, f=abs(fract(h-.5)-.5)/max(fwidth(h),1e-5); c=mix(c,vec3(1.,1.,.94),g*step(.01,show)*mix(.3,.5,show)*(1.-smoothstep(.5,1.5,f)));
   o=vec4(c,1.);
 }`;
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
