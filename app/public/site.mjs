@@ -1,4 +1,4 @@
-import { startProductFilm } from './product-film.mjs';
+import { startProductWalkthrough } from './product-walkthrough.mjs';
 import { startCourseMotion } from './course-motion.mjs';
 import { bindInquiryForm } from './contact.mjs';
 // Menus, forms and the live screens on the public site.
@@ -77,7 +77,7 @@ if (spots.length || tourBox) {
   fetch(new URL('maps/pine-ridge.json', import.meta.url)).then(r => r.json()).then(map => {
     map.name = 'Your course'; map.region = ''; // the demo map is only an example
     if (tourBox) startTour(tourBox, map);
-    const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 23, speed: lab ? 6 : 5 };
+    const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 23, speed: lab ? 6 : document.querySelector('[data-product-walk]') ? 1 : 5 };
     let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (o?.tee) { const near = day.view('staff').groups.filter(g => g.started && !g.finished && g.lastHole && g.lastHole < o.tee && g.size > 2).sort((a, b) => b.lastHole - a.lastHole)[0]; if (near) day.follow(near.id); day.toTee([o.tee]); } else if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
       const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day) start();
@@ -144,4 +144,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register(globalThis.FF
 // Motion belongs to the course introduction only; embedded apps keep their geometry.
 if(document.querySelector('[data-course-page]'))startCourseMotion();
 
-const productFilm=document.querySelector('[data-product-film]');if(productFilm)startProductFilm(productFilm);
+const productWalk=document.querySelector('[data-product-walk]');if(productWalk)startProductWalkthrough(productWalk);
