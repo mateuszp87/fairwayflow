@@ -76,11 +76,11 @@ export function useToast() {
 }
 
 // Slides up inside whatever is showing the app: the whole phone, or a phone drawn on a web page.
-export function Sheet({ title, onClose, children }) {
+export function Sheet({ title, onClose, children, modal = true }) {
   const ref = useRef();
   useEffect(() => { const back = document.activeElement; ref.current.querySelector('.sheet-in').focus({ preventScroll: true }); return () => back?.focus?.({ preventScroll: true }); }, []);
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } if (e.key !== 'Tab') return; const all = [...ref.current.querySelectorAll('button:not(:disabled),input,select,textarea,a[href]')]; if (!all.length) return; const first = all[0], last = all.at(-1); if (e.shiftKey && (document.activeElement === first || !all.includes(document.activeElement))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } };
-  return html`<div class="sheet" ref=${ref} role="dialog" aria-modal="true" aria-label=${title} onKeyDown=${key} onClick=${e => e.target === ref.current && onClose()}>
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return; } if (!modal || e.key !== 'Tab') return; const all = [...ref.current.querySelectorAll('button:not(:disabled),input,select,textarea,a[href]')]; if (!all.length) return; const first = all[0], last = all.at(-1); if (e.shiftKey && (document.activeElement === first || !all.includes(document.activeElement))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } };
+  return html`<div class="sheet" ref=${ref} role="dialog" aria-modal=${modal ? 'true' : null} aria-label=${title} onKeyDown=${key} onClick=${e => e.target === ref.current && onClose()}>
     <div class="sheet-in" tabindex="-1"><header><h2>${title}</h2><button class="round-b" aria-label="Close" onClick=${onClose}><span class="ic" dangerouslySetInnerHTML=${{ __html: icon('x') }}/></button></header>${children}</div></div>`;
 }
 

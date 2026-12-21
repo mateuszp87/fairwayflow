@@ -21,25 +21,28 @@ const ready=async(test,ms=12000)=>{const end=performance.now()+ms;while(!test())
 export function startProductWalkthrough(trigger) {
   trigger.setAttribute('role','button');trigger.setAttribute('aria-haspopup','dialog');
   trigger.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();trigger.click();}});
-  let dialog,day,map,step=0,busy=false,run=0,timer,load,courseVersion=0,paused=[],pausedVideos=[];
+  let dialog,day,map,step=0,busy=false,detailsOpen=true,run=0,timer,load,courseVersion=0,golferVersion=0,paused=[],pausedVideos=[];
   const $=q=>dialog.querySelector(q), motion=matchMedia('(prefers-reduced-motion: reduce)');
   function build() {
     dialog=document.createElement('dialog');dialog.className='product-walk';dialog.setAttribute('aria-labelledby','walk-title');
     dialog.innerHTML=`<div class="walk-head"><div><span class="status-chip">A guided look</span><h2 id="walk-title">One course. Both sides of the round.</h2></div><button class="walk-close" type="button" aria-label="Close walkthrough">✕</button></div>
-      <div class="walk-audience" role="group" aria-label="Walkthrough perspective"><button type="button" data-walk-side="course" aria-pressed="true">For the courses</button><span aria-hidden="true">→</span><button type="button" data-walk-side="golfer" aria-pressed="false">Also for the golfers</button><p data-walk-status role="status">Opening the course…</p></div>
+      <div class="walk-audience" role="group" aria-label="Walkthrough perspective"><button type="button" data-walk-side="course" aria-pressed="true">For the courses</button><span aria-hidden="true">→</span><button type="button" data-walk-side="golfer" aria-pressed="false">Also for the golfers</button><div class="walk-state"><p data-walk-status role="status">Opening the course…</p><button type="button" class="walk-details-toggle" data-walk-details aria-expanded="true" aria-controls="walk-details">Hide details</button></div></div>
       <div class="walk-visual"><div class="walk-stage" data-side="course"><div class="walk-moving" aria-hidden="true"><div class="app"></div></div><div class="walk-course" inert aria-hidden="true"><div class="app"></div></div><div class="walk-phone" inert aria-hidden="true"><div class="walk-phone-in"><div class="app"></div></div></div><div class="walk-ring" aria-hidden="true"><span>1</span></div></div>
-      <aside class="walk-note" aria-live="polite" aria-atomic="true"><p class="walk-count">For the courses · <span data-walk-count>1 of 4</span></p><h3 data-walk-title>Your whole course, at a glance</h3><p data-walk-copy>Loading the real Fairway Flow screens…</p><div class="walk-dots" role="group" aria-label="Walkthrough steps"></div></aside></div>
+      <aside class="walk-note" id="walk-details" aria-live="polite" aria-atomic="true"><div class="walk-note-head"><p class="walk-count">For the courses · <span data-walk-count>1 of 4</span></p><button type="button" class="walk-note-close" aria-label="Hide step details">✕</button></div><h3 data-walk-title>Your whole course, at a glance</h3><p data-walk-copy>Loading the real Fairway Flow screens…</p><div class="walk-dots" role="group" aria-label="Walkthrough steps"></div></aside></div>
       <div class="walk-bottom"><button class="btn ghost" type="button" data-walk-back>Back</button><p>Product walkthrough · simulated groups and pace</p><button class="btn" type="button" data-walk-next>Next: hole by hole →</button></div>
       <p class="walk-credit">Course imagery: Oregon Statewide Imagery Program · Map © OpenStreetMap contributors</p>
       <div class="walk-error" hidden role="alert"><p></p><a class="btn" href="${new URL('demo/',import.meta.url).pathname}">Open the full demo</a></div>`;
     document.body.append(dialog);
     $('.walk-close').addEventListener('click',()=>dialog.close());
+    $('.walk-note-close').addEventListener('click',()=>showDetails(false,true));
+    $('[data-walk-details]').addEventListener('click',()=>showDetails(!detailsOpen));
+    dialog.addEventListener('cancel',e=>{const close=$(STEPS[step].side==='course'?'.walk-course .sheet [aria-label="Close"]':'.walk-phone .sheet [aria-label="Close"]');if(close&&!busy){e.preventDefault();close.click();}});
     dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
     dialog.addEventListener('close',()=>{run++;clearInterval(timer);day?.stop();render(null,$('.walk-course .app'));render(null,$('.walk-phone .app'));render(null,$('.walk-moving .app'));day=null;paused.forEach(s=>s.pause(false));paused=[];pausedVideos.forEach(v=>v.play().catch(()=>{}));pausedVideos=[];document.documentElement.style.overflow='';trigger.focus({preventScroll:true});});
     $('[data-walk-next]').addEventListener('click',()=>step===STEPS.length-1?dialog.close():go(step+1));
     $('[data-walk-back]').addEventListener('click',()=>go(step-1));
     dialog.querySelectorAll('[data-walk-side]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.walkSide==='course'?0:4)));
-    dialog.addEventListener('keydown',e=>{if(busy||!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft'&&step>0)go(step-1);if(e.key==='ArrowRight'&&step<STEPS.length-1)go(step+1);});
+    dialog.addEventListener('keydown',e=>{if(busy||e.target.closest('.walk-stage')||!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft'&&step>0)go(step-1);if(e.key==='ArrowRight'&&step<STEPS.length-1)go(step+1);});
     new ResizeObserver(()=>{const s=$('.walk-stage').getBoundingClientRect();$('.walk-phone').style.setProperty('--phone-scale',Math.min(1,(s.height-30)/684,(s.width-28)/334));if(!busy)place();}).observe($('.walk-stage'));
     addEventListener('pagehide',()=>{if(dialog.open)dialog.close();});
   }
@@ -47,19 +50,24 @@ export function startProductWalkthrough(trigger) {
     busy=locked;dialog.dataset.busy=String(locked);
     dialog.querySelectorAll('[data-walk-next],[data-walk-back],[data-walk-side],.walk-dots button').forEach(b=>b.disabled=locked);
     $('[data-walk-back]').disabled=locked||step===0;
+    for(const side of ['course','golfer']){const host=$(side==='course'?'.walk-course':'.walk-phone'),inactive=locked||STEPS[step].side!==side;host.inert=inactive;host.setAttribute('aria-hidden',String(inactive));}
   }
-  function course() {render(html`<${Manage} key=${++courseVersion} api=${day.api('staff')} map=${map} name="Course team" only="live" canPrint=${false}/>`,$('.walk-course .app'));}
-  function golfer(tab='hole') {render(html`<${Golfer} key=${run+'-'+tab} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet start=${tab}/>`,$('.walk-phone .app'));}
+  function showDetails(open,focus=false) {
+    detailsOpen=open;$('.walk-note').hidden=!open;$('.walk-visual').dataset.details=String(open);
+    const toggle=$('[data-walk-details]');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Hide details':'Show details';
+    if(!open)$('.walk-ring').hidden=true;else place();
+    if(focus)toggle.focus({preventScroll:true});
+  }
+  function course() {render(html`<${Manage} key=${++courseVersion} api=${day.api('staff')} map=${map} name="Course team" only="live" canPrint=${false} dialogsModal=${false}/>`,$('.walk-course .app'));}
+  function golfer(tab='hole') {render(html`<${Golfer} key=${++golferVersion} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet start=${tab}/>`,$('.walk-phone .app'));}
   function visibleMaps(side) {sceneOf($('.walk-course'))?.pause(side!=='course');sceneOf($('.walk-phone'))?.pause(side!=='golfer');sceneOf($('.walk-moving'))?.pause(true);}
   function place() {
-    if(!day||!dialog.open||busy)return;
-    const s=STEPS[step],host=$(s.side==='course'?'.walk-course':'.walk-phone'),el=host.querySelector(s.target),ring=$('.walk-ring'),stage=$('.walk-stage').getBoundingClientRect();
+    if(!day||!dialog.open||busy||!detailsOpen)return;
+    const s=STEPS[step],host=$(s.side==='course'?'.walk-course':'.walk-phone'),el=host.querySelector(s.target)||(s.message?host.querySelector('.todo .full'):null),ring=$('.walk-ring'),stage=$('.walk-stage').getBoundingClientRect();
     if(!el){ring.hidden=true;return;}
     const r=el.getBoundingClientRect(),left=Math.max(stage.left+4,r.left-5),top=Math.max(stage.top+4,r.top-5),right=Math.min(stage.right-4,r.right+5),bottom=Math.min(stage.bottom-4,r.bottom+5);
     ring.hidden=bottom-top<10||right-left<10;
     Object.assign(ring.style,{left:`${left-stage.left}px`,top:`${top-stage.top}px`,width:`${right-left}px`,height:`${bottom-top}px`});
-    $('.walk-visual').dataset.noteSide='left';
-    $('.walk-visual').dataset.noteTop=String(s.target==='.l-holes');
   }
   function words() {
     const s=STEPS[step],part=step%4;
@@ -75,6 +83,7 @@ export function startProductWalkthrough(trigger) {
   async function transition(to,token) {
     const stage=$('.walk-stage'),desktop=$('.walk-course'),phone=$('.walk-phone'),layer=$('.walk-moving'),forward=to==='golfer';
     // Reset to the native hole/whole-course cameras before measuring either endpoint.
+    render(html`<${GolfMap} map=${map} hole=${day.where().hole} touch=${false} credit=${false}/>`,$('.walk-moving .app'));
     course();golfer();await frame();await frame();sceneOf(desktop)?.pause(false);sceneOf(phone)?.pause(false);await ready(()=>sceneOf(desktop)?.read()?.ready&&sceneOf(phone)?.read()?.ready);await frame();await frame();
     const source=sceneOf(forward?desktop:phone),target=sceneOf(forward?phone:desktop),moving=sceneOf(layer);
     await ready(()=>!!moving?.read());
@@ -115,7 +124,7 @@ export function startProductWalkthrough(trigger) {
   function fail(e) {if(!dialog.open)return;dialog.dataset.loading='false';controls(true);$('.walk-error').hidden=false;$('.walk-error p').textContent=e.message;$('.walk-ring').hidden=true;$('[data-walk-status]').textContent='The walkthrough could not open.';}
   trigger.addEventListener('click',async e=>{
     e.preventDefault();if(!dialog)build();if(dialog.open)return;
-    step=0;run++;const token=run;dialog.showModal();document.documentElement.style.overflow='hidden';controls(true);dialog.dataset.loading='true';$('.walk-close').focus();$('.walk-error').hidden=true;$('.walk-note').style.opacity='1';$('.walk-stage').dataset.side='course';$('.walk-course').style.opacity='1';$('.walk-phone').style.opacity='0';$('[data-walk-status]').textContent='Opening the course…';
+    step=0;run++;const token=run;dialog.showModal();document.documentElement.style.overflow='hidden';controls(true);showDetails(true);dialog.dataset.loading='true';$('.walk-close').focus();$('.walk-error').hidden=true;$('.walk-note').style.opacity='1';$('.walk-stage').dataset.side='course';$('.walk-course').style.opacity='1';$('.walk-phone').style.opacity='0';$('[data-walk-status]').textContent='Opening the course…';
     paused=[...document.querySelectorAll('.gmap')].filter(e=>!dialog.contains(e)).map(sceneOf).filter(Boolean);paused.forEach(s=>s.pause(true));pausedVideos=[...document.querySelectorAll('video')].filter(v=>!v.paused);pausedVideos.forEach(v=>v.pause());
     try {
       map=await(load||=(fetch(new URL('maps/pine-ridge.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('The example course could not load.');return r.json();}).catch(e=>{load=null;throw e;})));
