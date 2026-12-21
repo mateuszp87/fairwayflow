@@ -15,7 +15,7 @@ const FEED = { in: 'flag', slow: 'triangle-alert', good: 'check', unseen: 'wifi-
 const size = n => `${n} player${n === 1 ? '' : 's'}`;
 
 // `only` locks it to one screen, which the public site uses to show real screens.
-export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, only, start, role: given, locked = false }) {
+export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, only, start, role: given, locked = false, dialogsModal = true }) {
   const [view, linked] = useLive(api), [say, toast] = useToast(), [role, setRole] = useState(given || (only ? 'manager' : saved.get('ff-role')) || 'manager'), mine = ROLES[role]?.[1] || ROLES.manager[1], [chosen, setTab] = useState(start || mine[0]), [group, setGroup] = useState(null), [write, setWrite] = useState(null), [hold, setHold] = useState(false), tab = only || (mine.includes(chosen) ? chosen : mine[0]);
   const known = useRef(null);
   useEffect(() => { // Pop up on this computer when something new needs doing. Only while this page is open.
@@ -29,7 +29,7 @@ export function Manage({ api, map, name, link, qr, onLogout, canPrint = true, on
   const turnBell = async on => { if (on) { wake(); setTimeout(ring, 150); if (globalThis.Notification?.permission === 'default') Notification.requestPermission().catch(() => {}); } saved.set(BELL, on ? 'on' : null); setBell(on); };
   if (!view) return html`<${Root()} class="manage"><p class="loading">Opening the course…</p></${Root()}>`;
   const t = ms => (ms ? clockText(ms, view.tz) : ''), act = async (action, body, done) => { try { await api.post(`staff/${action}`, { name, ...body }); if (done) say(done); return true; } catch (e) { say(e.message, true); return false; } };
-  const shared = { view, t, act, setGroup, setWrite, setHold, say, map, api, group, role, bell, turnBell }, count = { live: view.todo.filter(x => x.kind !== 'quiet').length, food: view.orders.filter(o => o.state === 'new').length };
+  const shared = { view, t, act, setGroup, setWrite, setHold, say, map, api, group, role, bell, turnBell, dialogsModal }, count = { live: view.todo.filter(x => x.kind !== 'quiet').length, food: view.orders.filter(o => o.state === 'new').length };
   const Screen = { live: Live, ranger: Ranger, grounds: Grounds, food: Kitchen, sheet: TeeSheet, reports: Reports, settings: Settings }[tab];
   return html`<${Root()} class="manage ${only ? 'only' : ''} on-${tab}">
     ${!only && html`<nav class="a-rail" aria-label="Sections"><img src=${new URL('icon-192.png', import.meta.url).href} alt="Fairway Flow" width="40" height="40"/>${TABS.filter(([k]) => mine.includes(k)).map(([k, label, pic]) => html`<button key=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => setTab(k)}><${Icon} name=${pic}/><span>${label}</span>${count[k] ? html`<i aria-label=${`${count[k]} waiting`}>${count[k]}</i>` : ''}</button>`)}
@@ -96,16 +96,16 @@ function Group({ g, t, act, setWrite, onClose, view, api }) {
       : html`<div class="stack"><button class="main" onClick=${() => setWrite({ to: g.id, text: '' })}>Message them</button>${!g.finished && html`<button class="quiet" onClick=${() => setMove(true)}>Set their hole</button>`}${g.lastAt && html`<button class="quiet" onClick=${() => act('undo', { group: g.id }, 'Last check-in removed.')}>Undo last check-in</button>`}${!g.started && html`<button class="quiet" onClick=${async () => { if (await act('remove', { group: g.id }, 'Taken off the sheet.')) onClose(); }}>Take off the sheet</button>`}</div>`}</section>`;
 }
 
-function Write({ to, text = '', todo, t, view, act, onClose }) {
+function Write({ to, text = '', todo, t, view, act, onClose, dialogsModal }) {
   const [value, set] = useState(text), g = view.groups.find(g => g.id === to);
   const ready = to === 'all' ? ['Please keep up with the group in front. Thank you for a great day!', 'The cart on hole 9 has cold drinks.', 'Weather is close. Please head to the clubhouse now.'] : ['You have open holes ahead. Please pick up the pace when you can. Thank you!', 'Please wave up the group behind you on the next par 3.', 'Please check in at your next tee.'];
-  return html`<${Sheet} title=${to === 'all' ? 'Message every group' : `Message the ${t(g?.tee)} group`} onClose=${onClose}><form onSubmit=${async e => { e.preventDefault(); if (await act('message', { to, text: value }, 'Sent.')) { if (todo) act('handle', { key: todo, did: 'Sent a message' }); onClose(); } }}>
+  return html`<${Sheet} title=${to === 'all' ? 'Message every group' : `Message the ${t(g?.tee)} group`} onClose=${onClose} modal=${dialogsModal}><form onSubmit=${async e => { e.preventDefault(); if (await act('message', { to, text: value }, 'Sent.')) { if (todo) act('handle', { key: todo, did: 'Sent a message' }); onClose(); } }}>
       <label for="msg">Message</label><textarea id="msg" maxlength="160" rows="3" value=${value} onInput=${e => set(e.target.value)} required></textarea><div class="choices a-small">${ready.map(r => html`<button type="button" key=${r} onClick=${() => set(r)}>${r}</button>`)}</div>
       ${g && !g.joined && html`<p class="error">Nobody in this group has joined on a phone, so they may not see it.</p>`}<button class="main a-big">Send</button></form></${Sheet}>`;
 }
-function Hold({ act, onClose }) {
+function Hold({ act, onClose, dialogsModal }) {
   const go = async why => { if (await act('course', { on: true, why }, 'Play is on hold. Everyone has been told.')) onClose(); };
-  return html`<${Sheet} title="Put play on hold?" onClose=${onClose}><p>Every group gets a message, every clock stops, and nobody is marked as slow. Use your siren as well, since some phones will be in a bag.</p><div class="choices">${[['lightning nearby', 'cloud-lightning'], ['frost on the greens', 'sprout'], ['a hole is blocked', 'triangle-alert'], ['', 'circle-pause']].map(([w, pic]) => html`<button key=${w} onClick=${() => go(w)}><${Icon} name=${pic}/>${w ? w[0].toUpperCase() + w.slice(1) : 'Another reason'}</button>`)}</div></${Sheet}>`;
+  return html`<${Sheet} title="Put play on hold?" onClose=${onClose} modal=${dialogsModal}><p>Every group gets a message, every clock stops, and nobody is marked as slow. Use your siren as well, since some phones will be in a bag.</p><div class="choices">${[['lightning nearby', 'cloud-lightning'], ['frost on the greens', 'sprout'], ['a hole is blocked', 'triangle-alert'], ['', 'circle-pause']].map(([w, pic]) => html`<button key=${w} onClick=${() => go(w)}><${Icon} name=${pic}/>${w ? w[0].toUpperCase() + w.slice(1) : 'Another reason'}</button>`)}</div></${Sheet}>`;
 }
 
 // ---------- Ranger: big buttons, one hand, in a cart ----------
