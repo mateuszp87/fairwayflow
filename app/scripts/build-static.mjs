@@ -23,7 +23,7 @@ const pagePaths = new Set([...Object.keys(PAGES), '/play', '/manage']);
 const address = link => { const [, p, rest] = link.match(/^([^?#]*)(.*)$/); return base + p.slice(1) + (pagePaths.has(p) && p !== '/' ? '/' : '') + rest; };
 const at = p => site + (p === '/' ? '/' : `${p}/`);
 const tagged = (html, p) => (site ? html.replace('</title>', () => `</title>\n<link rel="canonical" href="${at(p)}">\n<meta property="og:url" content="${at(p)}">\n<meta property="og:image" content="${site}/icon-512.png">`) : html);
-const fix = html => html.replace(/(href|src|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace('</head>', () => `${flags}\n</head>`);
+const fix = html => html.replace(/(href|src|poster|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace('</head>', () => `${flags}\n</head>`);
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|\/_[a-z]\./.test(f) });
@@ -41,10 +41,12 @@ for (const a of ['"/logo.png"', '"/demo"', '"/courses"', '"/play"']) swap('manag
 // Hosts tell browsers to keep scripts and styles for a while. Adding a version to each address, worked out from the files themselves, means a refresh always gets the newest ones.
 const code = fs.readdirSync(out, { recursive: true }).map(f => f.replaceAll(path.sep, '/')).filter(f => /\.(mjs|js|css|html)$/.test(f)).sort(), hash = createHash('sha256');
 for (const f of code) hash.update(f).update(fs.readFileSync(path.join(out, f)));
+// The product-film loader shares this version with its media URL.
+for (const f of ['film/course-to-golfer.mp4','film/course-to-golfer.webp']) if (fs.existsSync(path.join(out,f))) hash.update(f).update(fs.readFileSync(path.join(out,f)));
 const version = hash.digest('hex').slice(0, 10);
 for (const f of code) {
   const file = path.join(out, f), text = fs.readFileSync(file, 'utf8');
-  if (f.endsWith('.html')) fs.writeFileSync(file, text.replace(/((?:href|src)="[^"]+\.(?:css|mjs))"/g, `$1?v=${version}"`));
+  if (f.endsWith('.html')) fs.writeFileSync(file, text.replace(/((?:href|src)="[^"]+\.(?:css|mjs))"/g, `$1?v=${version}"`).replace(/(poster="[^"]*\/film\/course-to-golfer\.webp)"/g, `$1?v=${version}"`));
   else if (!f.endsWith('.css')) fs.writeFileSync(file, text.replace(/(\bfrom\s*|\bimport\s*\(?\s*)'(\.{1,2}\/[^'?]+\.m?js)'/g, `$1'$2?v=${version}'`));
 }
 put('.nojekyll', '');
