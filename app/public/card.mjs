@@ -30,14 +30,14 @@ function Where({ map, hole, kind, title, value, set, note }) {
 }
 const Count = ({ label, pic, value, set }) => html`<div class="s-count ${value ? 'on' : ''}"><p><${Icon} name=${pic}/>${label}</p><output aria-live="polite">${value || 0}</output><div><button type="button" aria-label=${`One less: ${label}`} disabled=${!value} onClick=${() => { tick(); set(value - 1 || null); }}><${Icon} name="minus"/></button><button type="button" aria-label=${`One more: ${label}`} onClick=${() => { tick(); set((value || 0) + 1); }}><${Icon} name="plus"/></button></div></div>`;
 
-export function Score({ map, hole, r, yards, pre = null, last, next, go, here, onJump, onClose, onSave, onSkip, onClear }) {
+export function Score({ map, hole, r, yards, pre = null, last, next, go, here, onJump, onClose, onSave, onSkip, onClear, modal = true }) {
   const H = map.holes[hole - 1], par = H.par, was = r.scores[hole], [s, put] = useState(() => { const base = was || { strokes: r.players.map(() => null) }; if (!pre) return base; const { lies, strokes, ...rest } = pre; return { ...base, ...rest, strokes: r.players.map((_, i) => (i ? base.strokes[i] ?? null : strokes)) }; }), set = x => put(o => ({ ...o, ...x })), [more, setMore] = useState(saved.get('ff-more') !== 'no'), box = useRef();
   const n = s.strokes[0], one = n === 1, gir = R.girOf(s, par), used = (s.putts || 0) + (s.chips || 0) + (s.sand || 0) + (s.pen || 0), off = n && used > (one ? 0 : n - 1);
   const extra = i => { const g = R.given(map, r, i, hole); return g ? html`<small>${g > 0 ? `gets ${g}` : `gives ${-g}`}</small>` : ''; };
   // Once everyone has a score, move down to the extras. Never before, or it would jump past your friends.
   const pick = (i, v) => { const now = r.players.map((_, j) => (j === i ? v : s.strokes[j] ?? null)), done = now.every(Boolean) && !s.strokes.every(Boolean); set({ strokes: now }); if (done && more) setTimeout(() => { const el = box.current, page = el?.closest('.sheet-in'); if (page) page.scrollTo({ top: Math.max(0, el.offsetTop - page.clientHeight * 0.3), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60); };
   const full = () => ({ ...s, ...(one ? { putts: 0, green: 'hit' } : {}) }), save = () => { tick(); onSave(full()); };
-  return html`<${Sheet} title=${`Hole ${hole}`} onClose=${onClose}><div class="a-score">
+  return html`<${Sheet} title=${`Hole ${hole}`} onClose=${onClose} modal=${modal}><div class="a-score">
     <p class="s-hole"><span>Par <b>${par}</b></span>${yards ? html`<span><b>${yards}</b> yards</span>` : ''}</p>${pre && html`<p class="s-hint">Added up from the shots you tracked. Change anything that is off.</p>`}
     ${(r.players.length > 1 || R.given(map, r, 0, hole) !== 0) && html`<p class="s-name">${r.players[0]}${extra(0)}</p>`}<${Pick} name=${r.players[0]} par=${par} value=${n} onPick=${v => pick(0, v)}/>
     ${r.players.slice(1).map((name, i) => html`<div class="s-mate" key=${i}><p class="s-name">${name}${extra(i + 1)}</p><${Pick} small name=${name} par=${par} value=${s.strokes[i + 1]} onPick=${v => pick(i + 1, v)}/></div>`)}

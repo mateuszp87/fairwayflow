@@ -13,7 +13,7 @@ const STEPS=[
   {side:'golfer',title:'The same hole. Your view.',text:'Now you are with one group on the very same course. The rest of the course steps back, leaving your hole, today’s pin and the group ahead in focus.',target:'.g-title',short:'Your hole'},
   {side:'golfer',title:'Plan your next shot',text:'See yardages to the pin and your target, with plays-like distance when available. In the app, drag the target to compare landing spots and open the green for a closer look.',target:'.y-four',short:'Yardages & shots'},
   {side:'golfer',title:'Understand the round ahead',text:'See your expected finish window and the waits ahead. The estimate follows the round, and the app distinguishes waiting from your own playing time.',target:'.fx-hero, .fx-pill, .fx-track',short:'Pace & finish',tab:'pace'},
-  {side:'golfer',title:'Keep your round in one place',text:'Keep a score for the group and review the round hole by hole. Yardages, shot tracking, pace and your card live together, so there is less switching between apps.',target:'.g-tabs',short:'Your round',tab:'card'},
+  {side:'golfer',title:'Keep your round in one place',text:'Record a score for everyone in your group and add putting and shot details. Your card, tracked shots and pace stay together. Close the scoring window to explore the phone.',target:'.sheet-in',fallback:'.y-do .main',short:'Your round',score:true},
 ];
 const frame=()=>new Promise(requestAnimationFrame);
 const ready=async(test,ms=12000)=>{const end=performance.now()+ms;while(!test()){if(performance.now()>end)throw Error('The walkthrough is taking too long to load.');await new Promise(r=>setTimeout(r,50));}};
@@ -59,11 +59,11 @@ export function startProductWalkthrough(trigger) {
     if(focus)toggle.focus({preventScroll:true});
   }
   function course() {render(html`<${Manage} key=${++courseVersion} api=${day.api('staff')} map=${map} name="Course team" only="live" canPrint=${false} dialogsModal=${false}/>`,$('.walk-course .app'));}
-  function golfer(tab='hole') {render(html`<${Golfer} key=${++golferVersion} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet start=${tab}/>`,$('.walk-phone .app'));}
+  function golfer(tab='hole') {render(html`<${Golfer} key=${++golferVersion} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet start=${tab} scoreModal=${false}/>`,$('.walk-phone .app'));}
   function visibleMaps(side) {sceneOf($('.walk-course'))?.pause(side!=='course');sceneOf($('.walk-phone'))?.pause(side!=='golfer');sceneOf($('.walk-moving'))?.pause(true);}
   function place() {
     if(!day||!dialog.open||busy||!detailsOpen)return;
-    const s=STEPS[step],host=$(s.side==='course'?'.walk-course':'.walk-phone'),el=host.querySelector(s.target)||(s.message?host.querySelector('.todo .full'):null),ring=$('.walk-ring'),stage=$('.walk-stage').getBoundingClientRect();
+    const s=STEPS[step],host=$(s.side==='course'?'.walk-course':'.walk-phone'),el=host.querySelector(s.target)||(s.message?host.querySelector('.todo .full'):s.fallback?host.querySelector(s.fallback):null),ring=$('.walk-ring'),stage=$('.walk-stage').getBoundingClientRect();
     if(!el){ring.hidden=true;return;}
     const r=el.getBoundingClientRect(),left=Math.max(stage.left+4,r.left-5),top=Math.max(stage.top+4,r.top-5),right=Math.min(stage.right-4,r.right+5),bottom=Math.min(stage.bottom-4,r.bottom+5);
     ring.hidden=bottom-top<10||right-left<10;
@@ -113,7 +113,7 @@ export function startProductWalkthrough(trigger) {
       if(!dialog.open||run!==token)return;
       step=next;
       if(to==='course'){course();await frame();await frame();if(STEPS[step].message){await ready(()=>!!$('.walk-course .todo .full'));$('.walk-course .todo .full').click();await frame();await frame();}}
-      else {golfer(STEPS[step].tab||'hole');await frame();await frame();}
+      else {golfer(STEPS[step].tab||'hole');await frame();await frame();if(STEPS[step].score){await ready(()=>!!$('.walk-phone .y-do .main'));$('.walk-phone .y-do .main').click();await frame();await frame();}}
       await ready(()=>{const el=$(to==='course'?'.walk-course':'.walk-phone').querySelector(STEPS[step].target);return el&&el.getBoundingClientRect().height>0;});
       const cue=$(to==='course'?'.walk-course':'.walk-phone').querySelector(STEPS[step].target);
       await Promise.all(cue.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));await frame();
