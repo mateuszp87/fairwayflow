@@ -7,11 +7,11 @@ import {stageCamera,stageBounds,blendCamera,blendBounds,smooth} from './walk-cam
 
 const STEPS=[
   {side:'course',title:'Your whole course, at a glance',text:'See how many groups are out, how long the round is taking, and how many groups are waiting. One live picture for the pro shop.',target:'.l-top',short:'Course overview'},
-  {side:'course',title:'Find where the wait builds',text:'Compare every hole with its target. See how long it is taking and which holes have groups waiting, before you decide where to look closer.',target:'.l-holes',short:'Hole by hole'},
-  {side:'course',title:'Know what needs attention',text:'The Needs you list brings issues to staff. Review the context, contact the group or send someone out, and record the response. Waiting on others is kept separate from slow play.',target:'.todo',short:'Staff alerts'},
+  {side:'course',title:'Find where the wait builds',text:'Compare every hole with its target. See how long it is taking and which holes have groups waiting, before you decide where to look closer.',target:'.l-holes',short:'Hole by hole',hole:true},
+  {side:'course',title:'Know what needs attention',text:'Open a group to review its time on this hole, minutes spent waiting, and expected finish. Staff can message them or correct their hole. Waiting on others is kept separate from slow play.',target:'.grp',short:'Staff alerts',group:true},
   {side:'course',title:'Reach golfers from the pro shop',text:'Send a course-wide update, or open a group to message just them. Staff can write their own note or use a suggested message. This example stays inside the demo.',target:'.sheet-in',short:'Communication',message:true},
   {side:'golfer',title:'The same hole. Your view.',text:'Now you are with one group on the very same course. The rest of the course steps back, leaving your hole, today’s pin and the group ahead in focus.',target:'.g-title',short:'Your hole'},
-  {side:'golfer',title:'Plan your next shot',text:'See yardages to the pin and your target, with plays-like distance when available. In the app, drag the target to compare landing spots and open the green for a closer look.',target:'.y-four',short:'Yardages & shots'},
+  {side:'golfer',title:'Plan your next shot',text:'The shot-planning panel is open. Compare your target with the pin, see the hole profile and choose a club. Try dragging the target on the map to compare landing spots.',target:'.y-open',short:'Yardages & shots',aim:true},
   {side:'golfer',title:'Understand the round ahead',text:'See your expected finish window and the waits ahead. The estimate follows the round, and the app distinguishes waiting from your own playing time.',target:'.fx-hero, .fx-pill, .fx-track',short:'Pace & finish',tab:'pace'},
   {side:'golfer',title:'Keep your round in one place',text:'Record a score for everyone in your group and add putting and shot details. Your card, tracked shots and pace stay together. Close the scoring window to explore the phone.',target:'.sheet-in',fallback:'.y-do .main',short:'Your round',score:true},
 ];
@@ -78,13 +78,15 @@ export function startProductWalkthrough(trigger) {
     $('[data-walk-next]').textContent=step===3?'Switch to the golfer’s perspective →':step===7?'Finish walkthrough':`Next: ${STEPS[step+1].short.toLowerCase()} →`;
     dialog.querySelectorAll('[data-walk-side]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.walkSide===s.side)));
     const dots=$('.walk-dots');dots.replaceChildren();
-    STEPS.forEach((x,i)=>{if(x.side!==s.side)return;const b=document.createElement('button');b.type='button';b.textContent=String(i%4+1);b.setAttribute('aria-label',x.short);if(i===step)b.setAttribute('aria-current','step');b.addEventListener('click',()=>go(i));dots.append(b);});
+    STEPS.forEach((x,i)=>{if(x.side!==s.side)return;const b=document.createElement('button');b.type='button';b.textContent=`${i%4+1}. ${x.short}`;b.setAttribute('aria-label',x.short);if(i===step)b.setAttribute('aria-current','step');b.addEventListener('click',()=>go(i));dots.append(b);});
   }
   async function transition(to,token) {
     const stage=$('.walk-stage'),desktop=$('.walk-course'),phone=$('.walk-phone'),layer=$('.walk-moving'),forward=to==='golfer';
     // Reset to the native hole/whole-course cameras before measuring either endpoint.
     render(html`<${GolfMap} map=${map} hole=${day.where().hole} touch=${false} credit=${false}/>`,$('.walk-moving .app'));
-    course();golfer();await frame();await frame();sceneOf(desktop)?.pause(false);sceneOf(phone)?.pause(false);await ready(()=>sceneOf(desktop)?.read()?.ready&&sceneOf(phone)?.read()?.ready);await frame();await frame();
+    if(forward)golfer();else course();await frame();await frame();sceneOf(desktop)?.pause(false);sceneOf(phone)?.pause(false);await ready(()=>sceneOf(desktop)?.read()?.ready&&sceneOf(phone)?.read()?.ready);
+    // Let the destination's native camera settle before freezing the projection.
+    let previous=null,stable=0;const until=performance.now()+2400;while(stable<4&&performance.now()<until){await new Promise(r=>setTimeout(r,60));const camera=sceneOf(forward?phone:desktop)?.read()?.camera;stable=camera&&previous&&Object.keys(camera).every(k=>Math.abs(camera[k]-previous[k])<0.01)?stable+1:0;previous=camera;}await frame();
     const source=sceneOf(forward?desktop:phone),target=sceneOf(forward?phone:desktop),moving=sceneOf(layer);
     await ready(()=>!!moving?.read());
     const saved=[];moving.pause(false);source.pause(true);target.pause(true);
@@ -95,14 +97,14 @@ export function startProductWalkthrough(trigger) {
     try {
       for(;;){if(!dialog.open||run!==token)return;const p=duration?Math.min(1,(performance.now()-start)/duration):1,t=smooth(p),r=stage.getBoundingClientRect(),a=stageCamera(source.read(),r),b=stageCamera(target.read(),r),camera=blendCamera(a,b,t),bounds=blendBounds(stageBounds(source.read().element,r),stageBounds(target.read().element,r),t);
         moving.present(camera,forward?smooth(Math.min(1,Math.max(0,(p-.12)/.7))):1-smooth(Math.min(1,Math.max(0,(p-.12)/.7))));
-        layer.style.clipPath=`inset(${bounds.top}px ${r.width-bounds.right}px ${r.height-bounds.bottom}px ${bounds.left}px round 12px)`;
+        layer.style.clipPath=`inset(${bounds.top}px ${r.width-bounds.right}px ${r.height-bounds.bottom}px ${bounds.left}px round ${12+24*(forward?t:1-t)}px)`;
         (forward?desktop:phone).style.opacity=String(1-smooth(Math.min(1,p/.22)));
         (forward?phone:desktop).style.opacity='0';await frame();if(p===1)break;
       }
       // Reveal controls over the settled projection; the map never moves under the phone frame.
       target.pause(false);await frame();await frame();const revealStart=performance.now(),reveal=motion.matches?0:420;
       for(;;){if(!dialog.open||run!==token)return;const p=reveal?Math.min(1,(performance.now()-revealStart)/reveal):1;(forward?phone:desktop).style.opacity=String(smooth(p));await frame();if(p===1)break;}
-    } finally {for(const [el,key,value] of saved)el.style[key]=value;layer.style.opacity='0';moving.present(null);moving.pause(true);}
+    } finally {for(const [el,key,value] of saved)el.style[key]=value;target.pause(false);await frame();await frame();layer.style.opacity='0';moving.present(null);moving.pause(true);}
     stage.dataset.side=to;
   }
   async function go(next) {
@@ -112,8 +114,11 @@ export function startProductWalkthrough(trigger) {
       if(old!==to)await transition(to,token);
       if(!dialog.open||run!==token)return;
       step=next;
-      if(to==='course'){course();await frame();await frame();if(STEPS[step].message){await ready(()=>!!$('.walk-course .todo .full'));$('.walk-course .todo .full').click();await frame();await frame();}}
-      else {golfer(STEPS[step].tab||'hole');await frame();await frame();if(STEPS[step].score){await ready(()=>!!$('.walk-phone .y-do .main'));$('.walk-phone .y-do .main').click();await frame();await frame();}}
+      if(to==='course'){if(old===to)course();await frame();await frame();
+        if(STEPS[step].hole){await ready(()=>!!$('.walk-course .l-holes button'));const holes=[...dialog.querySelectorAll('.walk-course .l-holes button')];(holes.find(b=>b.classList.contains('jam')||b.classList.contains('slow'))||holes[day.where().hole-1]).click();}
+        if(STEPS[step].group){await ready(()=>!!$('.walk-course .a-seg button'));dialog.querySelectorAll('.walk-course .a-seg button')[1].click();await frame();await frame();await ready(()=>!!$('.walk-course .grouplist button'));const slow=day.view('staff').todo.find(t=>t.kind==='slow');const index=day.view('staff').groups.findIndex(g=>g.id===slow?.group);dialog.querySelectorAll('.walk-course .grouplist button')[Math.max(0,index)].click();}
+        if(STEPS[step].message){await ready(()=>!!$('.walk-course .todo .full'));$('.walk-course .todo .full').click();await frame();await frame();}}
+      else {if(old===to||STEPS[step].tab||STEPS[step].score||STEPS[step].aim)golfer(STEPS[step].tab||'hole');await frame();await frame();if(STEPS[step].aim){await ready(()=>!!$('.walk-phone .y-four [data-k=aim]'));$('.walk-phone .y-four [data-k=aim]').click();await frame();await frame();}if(STEPS[step].score){await ready(()=>!!$('.walk-phone .y-do .main'));$('.walk-phone .y-do .main').click();await frame();await frame();}}
       await ready(()=>{const el=$(to==='course'?'.walk-course':'.walk-phone').querySelector(STEPS[step].target);return el&&el.getBoundingClientRect().height>0;});
       const cue=$(to==='course'?'.walk-course':'.walk-phone').querySelector(STEPS[step].target);
       await Promise.all(cue.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));await frame();
