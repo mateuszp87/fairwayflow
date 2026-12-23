@@ -9,6 +9,7 @@ import { Day } from './day.mjs';
 import { startTour } from './tour.mjs';
 import { startWorth } from './split.mjs';
 import { qr as makeQr } from './qr.mjs';
+import { mountPreview, previewFailed } from './preview-ready.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
 globalThis.FF_PREVIEW = true; // these screens are a demo, so never ask for location
@@ -80,14 +81,13 @@ if (spots.length || tourBox) {
     const lab = document.querySelector('[data-lab]'), home = { scene: asked.get('scene') || lab?.dataset.scene || 'normal', seed: lab ? undefined : 23, speed: lab ? 6 : document.querySelector('[data-product-walk]') ? 1 : 5 };
     let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (o?.tee) { const near = day.view('staff').groups.filter(g => g.started && !g.finished && g.lastHole && g.lastHole < o.tee && g.size > 2).sort((a, b) => b.lastHole - a.lastHole)[0]; if (near) day.follow(near.id); day.toTee([o.tee]); } else if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
-      const kind = el.dataset.live, box = el.querySelector(':scope > .app') || el.appendChild(Object.assign(document.createElement('div'), { className: 'app', tabIndex: -1 })); if (!day) start();
-      render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet=${!!lab && lab.dataset.mode === 'play'} start=${el.dataset.tab || 'hole'}/>`
-        : html`<${Manage} key=${kind === 'role' ? `${round}-${el.dataset.only}` : round} api=${day.api('staff')} map=${map} name="You" role="manager" canPrint=${false} qr=${makeQr} link=${() => new URL('play', new URL('.', import.meta.url)).href} only=${kind === 'role' ? screenOf(el.dataset.only) : undefined} start=${screenOf(kind === 'staff-full' ? asked.get('view') : 'live')}/>`, box);
-      el.classList.add('ready');
+      const kind = el.dataset.live; if (!day) start();
+      mountPreview(el,box=>render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet=${!!lab && lab.dataset.mode === 'play'} start=${el.dataset.tab || 'hole'}/>`
+        : html`<${Manage} key=${kind === 'role' ? `${round}-${el.dataset.only}` : round} api=${day.api('staff')} map=${map} name="You" role="manager" canPrint=${false} qr=${makeQr} link=${() => new URL('play', new URL('.', import.meta.url)).href} only=${kind === 'role' ? screenOf(el.dataset.only) : undefined} start=${screenOf(kind === 'staff-full' ? asked.get('view') : 'live')}/>`, box));
     };
     // Start each screen when it is about to be seen.
-    const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); e.target.dataset.on = '1'; draw(e.target); } }), { rootMargin: '300px' });
-    const again = () => spots.filter(s => s.dataset.on).forEach(draw); (globalThis.requestIdleCallback || setTimeout)(() => spots.forEach(el => seen.observe(el)));
+    const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); e.target.dataset.on = '1'; draw(e.target); } }), { rootMargin: '1000px' });
+    const again = () => spots.filter(s => s.dataset.on).forEach(draw); spots.forEach(el => seen.observe(el));
 
     for (const group of $$('[data-tabs]')) {
       const panel = document.getElementById(group.dataset.tabs), tabs = $$('[role=tab]', group);
@@ -96,7 +96,7 @@ if (spots.length || tourBox) {
       panel.setAttribute('aria-label', tabs[0].querySelector('b')?.textContent || tabs[0].textContent);
     }
     if (lab) runLab(lab, { get day() { return day; }, start: o => { start(o); again(); } });
-  }).catch(e => { console.error(e); spots.forEach(el => { el.textContent = 'The live screen could not load. Reload to try again.'; }); });
+  }).catch(e => { console.error(e); spots.forEach(previewFailed); });
 }
 
 // ---------- The demo: pick a day, pick a side, and things to try ----------

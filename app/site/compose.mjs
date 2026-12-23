@@ -8,6 +8,7 @@
 //   {{guides}} {{news:3}}  cards from guides.mjs and news.mjs
 //   {{contact}}...{{else}}...{{/contact}}   the first part shows where forms can be sent, the second where they cannot
 import { tour } from './tours.mjs';
+import { addPreviewCovers } from './previews.mjs';
 import fs from 'node:fs';
 import { icon } from '../public/icons.mjs';
 import { TOOLS, WHO } from './tools.mjs';
@@ -46,7 +47,7 @@ export function compose(route, { contact = true, mail = '' } = {}) {
   const [file, title, about] = PAGES[route];
   const availability = ['/','/courses','/golfers','/product','/get-app','/demo'].includes(route) ? `<section class="availability" aria-label="Product availability"><div class="wrap"><h2 class="t2">What you can use today</h2><div class="availability-grid"><article><span class="status-chip">Available in this browser</span><h3>Your own round</h3><p>Course search, supported maps and yardages, local scoring and round tools. Availability depends on course data.</p></article><article><span class="status-chip">Interactive demo</span><h3>Both sides of the course</h3><p>Traffic, staff actions and example forecasts use a simulated day. No real course is being monitored in these demonstrations.</p></article><article><span class="status-chip">Partner pilot</span><h3>Connected course operations</h3><p>Shared group progress and staff communication require an enrolled course and a configured live backend. Field accuracy is not yet validated; native background tracking is still in development.</p></article></div></div></section>` : '';
   const page = read(`pages/${file}.html`).replace('</section>', '</section>'+availability);
-  return read('layout.html').replace('{{main}}', () => page).replace(/{{tour:(\w+)}}/, (_, name) => tour(name)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
+  return addPreviewCovers(read('layout.html').replace('{{main}}', () => page).replace(/{{tour:(\w+)}}/, (_, name) => tour(name)).replaceAll('{{title}}', title).replaceAll('{{about}}', about)
     .replace(/{{mail}}([\s\S]*?){{\/mail}}/g, (_, text) => (mail ? text.replaceAll('{{address}}', mail) : ''))
     .replace(/{{contact}}([\s\S]*?)(?:{{else}}([\s\S]*?))?{{\/contact}}/g, (_, yes, no = '') => (contact ? yes : no))
     .replace(/{{pic:(\w+):(\d+):(\d+)}}/g, (_, id, x, y) => pic(id, x, y))
@@ -57,5 +58,5 @@ export function compose(route, { contact = true, mail = '' } = {}) {
     .replace(/{{news(?::(\d+))?}}/g, (_, n) => NEWS.slice(0, n ? +n : 99).map(newsCard).join(''))
     .replace('{{newslist}}', () => NEWS.map(n => `<li id="${n.id}"><time datetime="${n.date}">${n.when}</time><div><h2 class="t3">${n.title}</h2><p>${n.text}</p>${(n.list || []).map(([head, items]) => `<h3 class="t2">${head}</h3><ul class="newslist">${items.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ul>`).join('')}${n.href ? `<p><a class="link" href="${n.href}">${n.link}</a></p>` : ''}</div></li>`).join(''))
     .replace(/{{i:([\w-]+)}}/g, (_, n) => icon(n))
-    .replace(new RegExp(`(<a class="top" href="${route}")`), '$1 aria-current="page"');
+    .replace(new RegExp(`(<a class="top" href="${route}")`), '$1 aria-current="page"'),route);
 }

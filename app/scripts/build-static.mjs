@@ -23,7 +23,7 @@ const pagePaths = new Set([...Object.keys(PAGES), '/play', '/manage']);
 const address = link => { const [, p, rest] = link.match(/^([^?#]*)(.*)$/); return base + p.slice(1) + (pagePaths.has(p) && p !== '/' ? '/' : '') + rest; };
 const at = p => site + (p === '/' ? '/' : `${p}/`);
 const tagged = (html, p) => (site ? html.replace('</title>', () => `</title>\n<link rel="canonical" href="${at(p)}">\n<meta property="og:url" content="${at(p)}">\n<meta property="og:image" content="${site}/icon-512.png">`) : html);
-const fix = html => html.replace(/(href|src|poster|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace('</head>', () => `${flags}\n</head>`);
+const fix = html => html.replace(/(href|src|poster|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace(/srcset="([^"]+)"/g,(_,list)=>`srcset="${list.split(',').map(part=>part.trim().replace(/^(\/\S+)/,link=>address(link))).join(', ')}"`).replace('</head>', () => `${flags}\n</head>`);
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|\/_[a-z]\./.test(f) });
