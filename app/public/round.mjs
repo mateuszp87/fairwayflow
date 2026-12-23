@@ -76,7 +76,7 @@ export function aim(hole, from, clubs = bag(), like = null) {
 
 // ---------- The card ----------
 export const seqOf = r => Array.from({ length: r.plan }, (_, k) => ((r.start - 1 + k) % r.size) + 1);
-export const newRound = (map, { plan, start = 1, tee, players = ['You'], type = 'casual', game = 'strokes', net = false, hcps = [], ride = 'cart' } = {}) => ({ type, game, net, hcps, ride, id: Date.now(), course: map.id, name: map.name, region: map.region, size: map.holes.length, plan: Math.min(map.holes.length, plan || map.holes.length), start, tee: tee || map.tees[Math.floor((map.tees.length - 1) / 2)].name, players, scores: {}, at: null, hole: start, began: null, marks: {}, done: null });
+export const newRound = (map, { plan, start = 1, tee, players = ['You'], type = 'casual', game = 'strokes', net = false, hcps = [], links = [], ride = 'cart' } = {}) => ({ type, game, net, hcps, ...(links.some(Boolean) ? { links } : {}), ride, id: Date.now(), course: map.id, name: map.name, region: map.region, size: map.holes.length, plan: Math.min(map.holes.length, plan || map.holes.length), start, tee: tee || map.tees[Math.floor((map.tees.length - 1) / 2)].name, players, scores: {}, at: null, hole: start, began: null, marks: {}, done: null });
 export const parOf = (map, hole) => map.holes[hole - 1].par;
 export function totals(map, r, who = 0, holes = seqOf(r)) {
   const in_ = holes.filter(h => r.scores[h]?.strokes?.[who]), strokes = in_.reduce((n, h) => n + r.scores[h].strokes[who], 0), par = in_.reduce((n, h) => n + parOf(map, h), 0);
@@ -183,9 +183,20 @@ export function season(list) {
   return { average: full.length ? Math.round(full.reduce((n, r) => n + r.strokes, 0) / full.length) : null, best: full.length ? Math.min(...full.map(r => r.strokes)) : null, putts: putt.length ? Math.round((putt.reduce((n, r) => n + r.putts, 0) / putt.reduce((n, r) => n + r.puttHoles, 0)) * 18) : null, fairways: rate('fairways'), greens: rate('greens'), miss: worst(ways, 'greens') || worst(off, 'fairways') };
 }
 // A round as it is kept in Rounds: the totals and every hole, without the shots.
-export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, size: map.holes.length, rate: rateFor(map, v.tee), line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0, map.holes[h - 1]?.hcp || 0]), took: seqOf(v).map((h, i, a) => { const s = v.marks?.[h], e = v.marks?.[a[i + 1]] || (i === a.length - 1 ? v.done : null); return s && e && e > s ? Math.round((e - s) / 60000) : null; }) }; };
+export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, ...(v.group?.length > 1 ? { group: v.group } : {}), ...(v.by ? { by: v.by } : {}), course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, size: map.holes.length, rate: rateFor(map, v.tee), line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0, map.holes[h - 1]?.hcp || 0]), took: seqOf(v).map((h, i, a) => { const s = v.marks?.[h], e = v.marks?.[a[i + 1]] || (i === a.length - 1 ? v.done : null); return s && e && e > s ? Math.round((e - s) / 60000) : null; }) }; };
 // The rating and slope of the tees, kept with the round so the handicap can be worked out again later without the map.
 const rateFor = (map, tee) => { const r = rateOf(map.tees.find(t => t.name === tee)); return r ? { cr: r[0], slope: r[1], par: map.holes.reduce((n, h) => n + h.par, 0) } : null; };
+// The whole group at the end: everyone on this phone and everyone who shared a card from theirs. Net uses each golfer's
+// own Fairway Flow handicap, turned into strokes for these tees the same way the games do.
+export function groupOf(map, r, cards = []) {
+  const holes = seqOf(r), row = (name, scores, hi, mine) => { const hs = holes.filter(h => scores[h]), strokes = hs.reduce((n, h) => n + scores[h], 0), par = hs.reduce((n, h) => n + parOf(map, h), 0); const net = Number.isFinite(hi) && hs.length ? Math.round(strokes - playing(map, { ...r, hcps: [hi], net: true, game: 'strokes' }, 0) * (hs.length / holes.length)) : null; return { name, strokes, par, holes: hs.length, hi: Number.isFinite(hi) ? hi : null, net, mine }; };
+  const hiOf = i => { if (r.net) { const v = r.hcps?.[i]; return v === '' || v == null ? NaN : Number(v); } if (i) return NaN; const own = myIndex(pastRounds().filter(x => x.id !== r.id))?.value; return own == null || own === '' ? NaN : Number(own); }; // typed handicaps count only with 'Use handicaps' on
+  const own = r.players.map((name, i) => row(name, Object.fromEntries(holes.map(h => [h, r.scores[h]?.strokes?.[i] || 0])), hiOf(i), true));
+  const theirs = cards.filter(c => !c.mine).map(c => row(c.name, c.scores || {}, c.hi == null ? NaN : Number(c.hi), false));
+  return [...own, ...theirs].filter(x => x.holes);
+}
+// One golfer's share of a round this phone scored, to send to that friend's own history.
+export const entryFor = (map, v, i) => entry(map, { ...v, id: `${v.id}-p${i}`, players: [v.players[i]], hcps: [v.hcps?.[i]], links: undefined, scores: Object.fromEntries(Object.entries(v.scores).map(([h, x]) => [h, { strokes: [x?.strokes?.[i] ?? null] }])) });
 const archive = (map, v) => { const rest = pastRounds().filter(x => x.id !== v.id); return write(PAST, totals(map, v).holes ? [entry(map, v), ...rest].sort((a, b) => b.when - a.when).slice(0, 200) : rest); };
 // Starting somewhere new must never wipe a round that is still open. It goes to Rounds with the holes it has.
 export const shelve = (map, v) => archive(map, { ...v, done: v.done || Date.now() });
@@ -198,7 +209,7 @@ export function useRound(first, memory, map) {
   // The same round open in two windows: each one picks up what the other saved.
   useEffect(() => { if (memory || !globalThis.addEventListener) return; const f = e => { if (e.key !== OPEN || !now.current) return; const v = openRound(); if (v && v.course === at.current.id) { now.current = v; set(v); } }; addEventListener('storage', f); return () => removeEventListener('storage', f); }, [memory]);
   const put = next => { const v = typeof next === 'function' ? next(now.current) : next; now.current = v; set(v); if (!memory) { if (!keepOpen(v)) globalThis.dispatchEvent?.(new Event('ff-full')); if (v?.done && v.course === at.current.id && pastRounds().some(x => x.id === v.id)) archive(at.current, v); /* a score put right after the round */ globalThis.dispatchEvent?.(new Event('ff-round')); } return v; };
-  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) archive(map, v); put(v); };
+  const finish = map => { const v = { ...now.current, done: Date.now() }; if (!memory) { archive(map, v); globalThis.dispatchEvent?.(new CustomEvent('ff-finished', { detail: { map, v } })); } put(v); };
   return [r, put, finish];
 }
 

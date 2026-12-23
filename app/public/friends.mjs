@@ -16,7 +16,9 @@ export const spaced = c => (c ? `${c.slice(0, 4)} ${c.slice(4)}` : '');
 // ---------- One shared state for the whole app ----------
 let state = { cfg: null, me: R.read('ff-me', null), session: saved.get('ff-session'), busy: false, error: '' };
 const subs = new Set(), set = x => { state = { ...state, ...x }; for (const f of subs) f(state); };
-export function useAccount() { const [s, put] = useState(state); useEffect(() => { subs.add(put); put(state); config(); return () => subs.delete(put); }, []); return s; }
+// Once per visit, a signed-in phone backs up and picks up any round a friend scored for it.
+let opened = false;
+export function useAccount() { const [s, put] = useState(state); useEffect(() => { subs.add(put); put(state); config().then(cfg => { if (cfg && state.session && !opened) { opened = true; setTimeout(sync, 1200); } }); return () => subs.delete(put); }, []); return s; }
 export const canSignIn = cfg => !!(cfg && (cfg.google || cfg.apple || cfg.dev));
 
 async function call(method, path, body) {
@@ -72,20 +74,25 @@ export function sync() {
   if (!state.session) return Promise.resolve(false);
   running ||= (async () => {
     try {
-      const gone = new Set(R.read('ff-gone', [])), theirs = (await call('GET', '/api/me/rounds')).rounds || [], all = new Map();
-      for (const r of [...theirs, ...R.pastRounds()]) if (r?.id && !gone.has(r.id)) all.set(r.id, r);
+      await flush();
+      const gone = new Set(R.read('ff-gone', [])), got = await call('GET', '/api/me/rounds'), theirs = got.rounds || [], inbox = (got.inbox || []).map(x => x.round).filter(r => r?.id), all = new Map();
+      for (const r of [...inbox, ...theirs, ...R.pastRounds()]) if (r?.id && !gone.has(r.id)) all.set(r.id, r);
       const list = [...all.values()].sort((a, b) => b.when - a.when).slice(0, 400);
       if (JSON.stringify(list) !== JSON.stringify(R.pastRounds())) R.write('ff-rounds', list, { quiet: true });
-      const done = await call('PUT', '/api/me/rounds', { rounds: list, summary: summary(list) }); keepMe({ ...state.me, backedUp: done.backedUp }); return true;
+      const done = await call('PUT', '/api/me/rounds', { rounds: list, summary: summary(list), took: inbox.map(r => r.id) }); keepMe({ ...state.me, backedUp: done.backedUp }); return true;
     } catch (e) { set({ error: e.message }); return false; } finally { running = null; }
   })();
   return running;
 }
 let wait; globalThis.addEventListener?.('ff-rounds', () => { if (!state.session) return; clearTimeout(wait); wait = setTimeout(sync, 2500); });
+// A round this phone scored for friends who have accounts: each of them gets their own share in their history.
+// Kept on the phone until it sends, so a round finished with no signal still gets there.
+async function flush() { const list = R.read('ff-send', []); if (!list.length || !state.session) return; const left = []; for (const x of list) { try { await call('POST', '/api/friends/round', x); } catch (e) { if (/signal|connection/i.test(e.message)) left.push(x); } } R.write('ff-send', left.length ? left : null); }
+globalThis.addEventListener?.('ff-finished', e => { const { map, v } = e.detail || {}; if (!v?.links) return; const out = v.links.map((to, i) => (to && i ? { to, round: R.entryFor(map, v, i) } : null)).filter(Boolean); if (!out.length) return; R.write('ff-send', [...R.read('ff-send', []), ...out].slice(-20)); flush().catch(() => {}); });
 
 // ---------- Friends ----------
 export const friendsApi = {
-  list: () => call('GET', '/api/friends'), add: code => call('POST', '/api/friends/add', { code }), answer: (id, yes) => call('POST', '/api/friends/answer', { id, yes }), remove: id => call('POST', '/api/friends/remove', { id }),
+  list: () => call('GET', '/api/friends'), invite: (ids, name, link) => call('POST', '/api/friends/invite', { ids, name, link }), clearInvite: from => call('POST', '/api/friends/invite/clear', { from }), add: code => call('POST', '/api/friends/add', { code }), answer: (id, yes) => call('POST', '/api/friends/answer', { id, yes }), remove: id => call('POST', '/api/friends/remove', { id }),
   share: async share => keepMe(await call('PUT', '/api/me', { share })), newCode: async () => keepMe(await call('POST', '/api/me/code')), profile: async (name, user) => state.session && keepMe(await call('PUT', '/api/me', { name, user })),
 };
 const shareCode = async (code, setNote) => {
@@ -141,7 +148,7 @@ export function Friends({ mine }) {
   if (!canSignIn(s.cfg)) return null;
   if (!s.me) return html`<section class="fr"><div class="fr-ask"><span><b>Golf with friends</b>See your friends' handicaps and rounds, and back up your own. Optional.</span><button class="quiet" onClick=${() => setPop('in')}>Sign in</button></div>${pop === 'in' && html`<${SignIn} onClose=${() => setPop(null)}/>`}</section>`;
   const n = data?.friends.length || 0;
-  return html`<section class="fr"><div class="fr-top"><h3>Friends${n ? html`<small>${n}</small>` : ''}</h3><button class="plain fr-add" onClick=${() => setPop('add')}><${Icon} name="plus"/>Add</button></div>
+  return html`<section class="fr"><${Invites}/><div class="fr-top"><h3>Friends${n ? html`<small>${n}</small>` : ''}</h3><button class="plain fr-add" onClick=${() => setPop('add')}><${Icon} name="plus"/>Add</button></div>
     ${err && html`<p class="bad" role="alert">${err}</p>`}
     ${data?.incoming.length > 0 && html`<ul class="fr-asks">${data.incoming.map(f => html`<li key=${f.id}><${Face} name=${f.name}/><span><b>${f.name}</b>wants to add you</span><button class="quiet" onClick=${() => friendsApi.answer(f.id, true).then(load)}>Accept</button><button class="plain" aria-label=${`Decline ${f.name}`} onClick=${() => friendsApi.answer(f.id, false).then(load)}>Not now</button></li>`)}</ul>`}
     ${data && (n ? html`<ul class="fr-list">${[...data.friends].sort((a, b) => (b.last?.when || 0) - (a.last?.when || 0)).map(f => html`<li key=${f.id}><${Row} f=${f} onOpen=${() => setOpen(f)}/></li>`)}</ul>` : !data.outgoing.length && !data.incoming.length && html`<div class="fr-none"><p>Share your code and your friends can add you.</p><div class="ac-code"><b>${spaced(s.me.code)}</b><button class="quiet" onClick=${() => setPop('add')}>Share</button></div></div>`)}
@@ -170,4 +177,31 @@ function FriendSheet({ f, mine, onClose, onRemove }) {
     ${pts.length > 1 && html`<h4>Recent 18-hole scores</h4><${Spark} pts=${pts}/>`}
     <div class="ac-end">${sure ? html`<div class="ac-sure"><p>Remove ${f.name}? You'll stop seeing each other's rounds.</p><button class="ac-delete" onClick=${onRemove}>Remove</button><button class="plain" onClick=${() => setSure(false)}>Keep</button></div>` : html`<button class="plain ac-del" onClick=${() => setSure(true)}>Remove friend</button>`}</div>
   </div></${Sheet}>`;
+}
+
+// ---------- Rounds with friends ----------
+let known = null;
+export function useFriends() { const s = useAccount(), [list, set] = useState(known); useEffect(() => { if (!s.me) return; let on = true; friendsApi.list().then(d => { known = d; if (on) set(d); }).catch(() => {}); return () => { on = false; }; }, [s.me?.id]); return s.me ? list : null; }
+
+// In the group's invite sheet: send the round to friends, who see it the next time they open the app.
+export function InviteFriends({ url, course, say }) {
+  const data = useFriends(), [pick, setPick] = useState([]), [sent, setSent] = useState(false), [busy, setBusy] = useState(false);
+  if (!data?.friends?.length) return null;
+  const go = async () => { setBusy(true); try { const r = await friendsApi.invite(pick, course, url); setSent(true); say?.(`Sent to ${r.sent} friend${r.sent === 1 ? '' : 's'}.`); } catch (e) { say?.(e.message, true); } setBusy(false); };
+  return html`<section class="fr-inv"><h4>Or send it to friends</h4><ul>${data.friends.map(f => html`<li key=${f.id}><label><input type="checkbox" checked=${pick.includes(f.id)} onChange=${e => setPick(l => (e.target.checked ? [...l, f.id] : l.filter(x => x !== f.id)))}/><${Face} name=${f.name}/><span><b>${f.name}</b>${f.user ? `@${f.user}` : ''}</span></label></li>`)}</ul>
+    <button class="quiet a-big" disabled=${busy || !pick.length || sent} onClick=${go}>${sent ? 'Sent' : pick.length ? `Send to ${pick.length} friend${pick.length === 1 ? '' : 's'}` : 'Pick friends to send to'}</button><p class="hint">They see it next time they open Fairway Flow, for the next six hours.</p></section>`;
+}
+
+// When a friend asked you to join their round: on the first screen and in You.
+export function Invites() {
+  const data = useFriends(), [gone, setGone] = useState([]), list = (data?.invites || []).filter(x => !gone.includes(x.from.id));
+  if (!list.length) return null;
+  return html`<ul class="fr-invites">${list.map(x => html`<li key=${x.from.id}><${Face} name=${x.from.name}/><span><b>${x.from.name} invited you</b>${x.name ? `To play ${short(x.name)}, ` : ''}${new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span><a class="main" href=${x.link}>Join</a><button class="plain" aria-label=${`Dismiss ${x.from.name}'s invite`} onClick=${() => { setGone(g => [...g, x.from.id]); friendsApi.clearInvite(x.from.id).catch(() => {}); }}><${Icon} name="x"/></button></li>`)}</ul>`;
+}
+
+// In the start sheet: add a friend as a player you score for. When the round ends they get it in their history.
+export function FriendPicks({ taken, onPick }) {
+  const data = useFriends(), left = (data?.friends || []).filter(f => !taken.includes(f.id));
+  if (!left.length) return null;
+  return html`<div class="fr-picks"><span>Add a friend</span>${left.slice(0, 8).map(f => html`<button type="button" key=${f.id} onClick=${() => onPick(f)}><${Face} name=${f.name}/>${f.name}</button>`)}</div>`;
 }

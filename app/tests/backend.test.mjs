@@ -17,6 +17,12 @@ test('two friends and a stranger play a course nobody set up, and the course scr
   assert.equal((await b.post('mate', { c: 'w77', code: 'WRONG1' })).status, 403); assert.equal((await b.post('mate', { c: 'w77', code: mine.invite.toLowerCase() })).status, 200);
   await a.post('card', { c: 'w77', name: 'Mateusz', scores: { 1: 4 } }); await b.post('card', { c: 'w77', name: 'Kai <b>', scores: { 1: 5, 99: 3, 2: 'x' } });
   const both = await b.live('w77'); assert.deepEqual(both.cards.map(x => [x.name, x.scores, x.mine]).sort((x, y) => y[0].localeCompare(x[0])), [['Mateusz', { 1: 4 }, false], ['Kai b', { 1: 5 }, true]]); // they can join in the same instant, so the order is not promised assert.equal(both.me.id, mine.me.id);
+  // A phone can score friends with no phone; the group sees them, and once that friend joins with their own phone the copy goes.
+  await a.post('card', { c: 'w77', name: 'Mateusz', hi: 8.4, scores: { 1: 4 }, extras: [{ name: 'Dad', scores: { 1: 6 }, hi: 'x' }, { name: 'kai b', scores: { 1: 7 } }] });
+  const seen = await b.live('w77'); assert.deepEqual(seen.cards.filter(x => !x.mine).map(x => [x.name, x.scores, x.hi, x.by || null]), [['Mateusz', { 1: 4 }, 8.4, null], ['Dad', { 1: 6 }, null, 'Mateusz']], 'Kai is not shown twice');
+  assert.equal((await a.post('card', { c: 'w77', name: 'Mateusz', hi: null, scores: { 1: 4 } })).status, 200); assert.equal((await b.live('w77')).cards.find(x => x.name === 'Mateusz').hi, null, 'no handicap is not a handicap of 0');
+  // Kai heads in early: only his card ends, Mateusz's round goes on.
+  assert.equal((await b.post('stop', { c: 'w77' })).left, true); assert.notEqual((await a.live('w77')).me.status, 'done');
   await c.post('start', { c: 'w77', size: 1 }); await c.post('check', { c: 'w77', hole: 1, by: 'gps' }); const other = await c.live('w77'); assert.equal(other.others.length, 1); assert.ok(!JSON.stringify(other).includes('Mateusz'), 'names stay in the group');
   await staff.post('staff/login', { code: 'owner-code' }); const desk = await staff.live('w77', 'staff'); assert.equal(desk.groups.length, 2); assert.ok(!JSON.stringify(desk).includes('Mateusz') && !JSON.stringify(desk).includes(mine.invite), 'staff see groups, not names or invite codes');
   await back.close();

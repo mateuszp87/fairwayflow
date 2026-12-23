@@ -87,3 +87,21 @@ test('another website cannot use the account', async () => {
   const ok = await g.handle(new Request('http://x/api/auth/config', { headers: { origin: 'capacitor://localhost' } }));
   assert.equal(ok.headers.get('access-control-allow-origin'), 'capacitor://localhost'); assert.deepEqual(await ok.json(), { google: 'web-id', apple: null, dev: false });
 });
+
+test('invites reach friends only, and a round scored for a friend lands in their history', async () => {
+  const { call, signIn } = app(), a = await signIn('a'), b = await signIn('b'), c = await signIn('c'), me = s => call('GET', '/api/me', null, s);
+  await call('PUT', '/api/me', { name: 'Alex' }, a);
+  await call('POST', '/api/friends/add', { code: (await me(b)).code }, a); const id = (await call('GET', '/api/friends', null, b)).incoming[0].id; await call('POST', '/api/friends/answer', { id, yes: true }, b);
+  const bId = (await me(b)).id, cId = (await me(c)).id;
+  const sent = await call('POST', '/api/friends/invite', { ids: [bId, cId], name: 'Pine Ridge Golf Club', link: 'https://playfairwayflow.com/play/?c=pine-ridge&j=ABCDEF' }, a);
+  assert.equal(sent.sent, 1, 'only the friend');
+  const got = (await call('GET', '/api/friends', null, b)).invites; assert.equal(got.length, 1); assert.equal(got[0].from.name, 'Alex'); assert.match(got[0].link, /j=ABCDEF/);
+  assert.equal((await call('GET', '/api/friends', null, c)).invites.length, 0);
+  assert.equal((await call('POST', '/api/friends/invite', { ids: [bId], name: 'X', link: 'javascript:alert(1)' }, a)).status, 400, 'no odd links');
+  await call('POST', '/api/friends/invite/clear', { from: (await me(a)).id }, b); assert.equal((await call('GET', '/api/friends', null, b)).invites.length, 0);
+  assert.equal((await call('POST', '/api/friends/round', { to: cId, round: { id: 'r1' } }, a)).status, 404, 'not a friend');
+  await call('POST', '/api/friends/round', { to: bId, round: { id: 'r1', strokes: 80, course: 'pine-ridge' } }, a);
+  const inbox = (await call('GET', '/api/me/rounds', null, b)).inbox; assert.equal(inbox.length, 1); assert.equal(inbox[0].round.by, 'Alex'); assert.equal(inbox[0].round.strokes, 80);
+  await call('PUT', '/api/me/rounds', { rounds: [inbox[0].round], took: [inbox[0].round.id] }, b);
+  assert.equal((await call('GET', '/api/me/rounds', null, b)).inbox.length, 0, 'taken once it is backed up');
+});

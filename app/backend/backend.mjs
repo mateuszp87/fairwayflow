@@ -88,7 +88,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       if (v.role === 'staff' && connectionFor(this.id)) return {...v, teeSync:{configured:true, status:syncSummary(this.syncState?.date===day.date?this.syncState:null), reviews:day.groups.filter(g=>g.bookingReview).map(g=>({group:g.id,tee:g.tee,note:g.bookingReview,version:g.bookingReviewVersion}))}};
       if (v.role === 'public') return { ...v, posted: day.groups.some(g => !g.walk) }; // with tee times posted, golfers join one with the day's code
       if (v.role !== 'player') return v;
-      const g = day.groups.find(g => g.id === group); return { ...v, invite: (g.code ||= word(6)), cards: Object.entries(g.cards || {}).map(([k, c]) => ({ name: c.name, scores: c.scores, mine: k === phone })) };
+      const g = day.groups.find(g => g.id === group); return { ...v, invite: (g.code ||= word(6)), cards: cardsOf(g.cards, phone) };
     }
     async send(s) { try { if (s.authorize && !(await s.authorize())) { s.close(); return; } s.write(`data: ${JSON.stringify(this.view(s.role, s.group, s.phone))}\n\n`); } catch (e) { if (!e.closed) log(e); s.close(); } }
     push() { this.seen = null; for (const s of this.live) this.send(s); }
@@ -149,6 +149,11 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     try { const v = JSON.parse(s || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { stop(400, 'That could not be read.'); }
   }
   const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure ? '; Secure' : ''}`;
+  // Every card in a group, each phone's own golfer first and then the friends it scores for. When a friend scored on someone
+  // else's phone later joins with a phone of their own, their own card wins and the copy is left out.
+  const cardsOf = (cards = {}, phone) => { const all = Object.entries(cards), own = new Set(all.map(([, c]) => c.name.toLowerCase())), out = [];
+    for (const [k, c] of all) { out.push({ name: c.name, scores: c.scores, hi: c.hi ?? null, mine: k === phone }); for (const x of c.extras || []) if (k === phone || !own.has(x.name.toLowerCase())) out.push({ name: x.name, scores: x.scores, hi: x.hi ?? null, mine: k === phone, by: c.name }); }
+    return out; };
   const name12 = v => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14);
 
   const needGroup = who => who || stop(401, 'Join your tee time first.');
@@ -183,8 +188,11 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async leave(c, b, who, req, out) { if (who) { const g = c.day.groups.find(g => g.id === who.group); if (g?.cards) delete g.cards[who.phone]; } out.cookies.push(cookie(`ff_${c.id}`, '', 0)); return {}; },
     // Everyone's own card, so friends in the group see each other's scores as they go.
     async card(c, b, who) {
-      const g = E.findGroup(c.day, needGroup(who).group), scores = {}; for (const [h, n] of Object.entries(b.scores && typeof b.scores === 'object' ? b.scores : {}).slice(0, 18)) if (+h >= 1 && +h <= c.course.holes.length && Number.isInteger(n) && n > 0 && n < 100) scores[+h] = n;
-      g.cards ||= {}; if (!g.cards[who.phone] && Object.keys(g.cards).length >= 6) stop(409, 'This group already has six cards.'); g.cards[who.phone] = { name: name12(b.name) || 'Golfer', scores }; return {};
+      // A phone can also score friends who have no phone with them ("extras"); the whole group sees those too.
+      const g = E.findGroup(c.day, needGroup(who).group), clean = o => { const scores = {}; for (const [h, n] of Object.entries(o?.scores && typeof o.scores === 'object' ? o.scores : {}).slice(0, 18)) if (+h >= 1 && +h <= c.course.holes.length && Number.isInteger(n) && n > 0 && n < 100) scores[+h] = n; const hi = o?.hi == null || o.hi === '' ? NaN : Number(o.hi); return { name: name12(o?.name) || 'Golfer', scores, ...(Number.isFinite(hi) && hi >= -10 && hi <= 54 ? { hi: Math.round(hi * 10) / 10 } : {}) }; };
+      g.cards ||= {}; if (!g.cards[who.phone] && Object.keys(g.cards).length >= 6) stop(409, 'This group already has six cards.');
+      const others = Object.entries(g.cards).filter(([k]) => k !== who.phone).reduce((n, [, x]) => n + 1 + (x.extras?.length || 0), 0), room = Math.max(0, 7 - others);
+      g.cards[who.phone] = { ...clean(b), ...(g.cards[who.phone]?.done ? { done: true } : {}), extras: (Array.isArray(b.extras) ? b.extras : []).slice(0, Math.min(3, room)).map(clean) }; return {};
     },
     async check(c, b, who) {
       const g = needGroup(who).group, late = Math.max(0, Math.min(3600, Number(b.ago) || 0)); // saved on the phone while it had no signal
@@ -192,7 +200,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       E.checkIn(c.day, g, b.hole, now, b.by === 'gps' ? 'gps' : 'golfer'); if (c.sim) demoReact(c.sim, { type: 'check', group: g, hole: b.hole }, now); return {};
     },
     async plan(c, b, who) { E.setPlan(c.today(), needGroup(who).group, b.holes, b.start); return {}; },
-    async stop(c, b, who) { E.stopRound(c.today(), needGroup(who).group, c.now()); return {}; },
+    // One golfer heading in early only ends their own card. The group's round ends when the last phone in it stops.
+    async stop(c, b, who) { const g = E.findGroup(c.day, needGroup(who).group), others = Object.keys(g?.cards || {}).filter(k => k !== who.phone && !g.cards[k].done); if (others.length) { g.cards[who.phone] = { ...(g.cards[who.phone] || { name: 'Golfer', scores: {} }), done: true }; return { left: true }; } E.stopRound(c.today(), who.group, c.now()); return {}; },
     async report(c, b, who) { E.report(c.today(), needGroup(who).group, b.kind, c.now(), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
     async pin(c, b, who) { E.reportPin(c.today(), needGroup(who).group, b.hole, b.at, c.now()); return {}; },
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
