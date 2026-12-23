@@ -9,7 +9,7 @@ export const HOSTS = ['https://planetarycomputer.microsoft.com', 'https://basema
 
 export const toLonLat = (map, [x, y]) => [map.origin.lon + (x - map.origin.pad) / map.origin.mx, map.origin.lat - (y - map.origin.pad) / map.origin.my];
 export const toPlace = (map, [lon, lat]) => [(lon - map.origin.lon) * map.origin.mx + map.origin.pad, (map.origin.lat - lat) * map.origin.my + map.origin.pad];
-const around = (p, edge) => { const x = p.map(q => q[0]), y = p.map(q => q[1]); return [Math.min(...x) - edge, Math.min(...y) - edge, Math.max(...x) + edge, Math.max(...y) + edge]; };
+export const around = (p, edge) => { const x = p.map(q => q[0]), y = p.map(q => q[1]); return [Math.min(...x) - edge, Math.min(...y) - edge, Math.max(...x) + edge, Math.max(...y) + edge]; };
 export const holeBox = (map, n, edge = 135) => around([...map.holes[n - 1].path, ...(map.holes[n - 1].green || [])], edge);
 export const courseBox = (map, edge = 60) => (map.making ? [-edge, -edge, map.w + edge, map.h + edge] : around(map.holes.flatMap(h => [...h.path, ...(h.green || [])]), edge));
 export const inReach = map => !!(map.air || PAID || (map.origin && map.origin.lat > 24.4 && map.origin.lat < 49.5 && map.origin.lon > -125 && map.origin.lon < -66.8));

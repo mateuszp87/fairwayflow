@@ -1,6 +1,6 @@
 // Draws the photo from above under the map. Pine Ridge's photos come with the app. Any other course loads square tiles for the part you can see,
 // soft ones first, then sharp ones, and keeps them on the phone for when the signal drops.
-import { PAID, quick, survey, tilesOver, tileBox, metresPerPixel, holeBox, courseBox, inReach } from '../shared/aerial.mjs';
+import { PAID, quick, survey, tilesOver, tileBox, metresPerPixel, holeBox, courseBox, inReach, around } from '../shared/aerial.mjs';
 export { inReach };
 
 const BUSY = 8, KEEP = 220, skies = new WeakMap(); let going = 0; const line = [];
@@ -34,14 +34,25 @@ class Sky {
     const draw = (src, name, z, slack) => { // a tile that is not here yet borrows the matching piece of a wider one
       const list = tilesOver(map, see, z); if (list.length > 70) return; list.sort((a, b) => { const d = ([, x, y]) => { const q = tileBox(map, z, x, y); return Math.hypot((q[0] + q[2]) / 2 - ex, (q[1] + q[3]) / 2 - ey); }; return d(b) - d(a); });
       for (const [, x, y] of list) { const b = tileBox(map, z, x, y); if (!meets(b)) continue; const t = this.tile(src, name, [z, x, y]), o = s * 0.35; if (t.ok) { c.drawImage(t.img, b[0] - o, b[1] - o, b[2] - b[0] + 2 * o, b[3] - b[1] + 2 * o); continue; }
-        for (let up = 1; up < 5; up++) { const p = this.seen.get(`${name}/${z - up}/${x >> up}/${y >> up}`); if (!p?.ok) continue; const n = 2 ** up, k = src.size / n; c.drawImage(p.img, (x % n) * k, (y % n) * k, k, k, b[0] - o, b[1] - o, b[2] - b[0] + 2 * o, b[3] - b[1] + 2 * o); break; } } };
+        let lent = false; for (let up = 1; up < 5; up++) { const p = this.seen.get(`${name}/${z - up}/${x >> up}/${y >> up}`); if (!p?.ok) continue; const n = 2 ** up, k = src.size / n; c.drawImage(p.img, (x % n) * k, (y % n) * k, k, k, b[0] - o, b[1] - o, b[2] - b[0] + 2 * o, b[3] - b[1] + 2 * o); lent = true; break; }
+        // With no signal the sharpest piece may not be saved, but the one a level wider is: ask for that instead of leaving it blurry.
+        if (!lent && t.bad) for (let up = 1; up <= 3 && z - up >= 14; up++) { if (!this.tile(src, name, [z - up, x >> up, y >> up], { later: true }).bad) break; } } };
     if (!PAID) draw(quick, 'q', Math.min(16, level(quick, 1.6))); if (this.sharp) draw(this.sharp, 's', level(this.sharp, 1.45));
     if (this.seen.size > KEEP) for (const [k, t] of [...this.seen].sort((a, b) => a[1].turn - b[1].turn).slice(0, this.seen.size - KEEP)) if ((t.ok || t.bad) && this.turn - t.turn > 4) this.seen.delete(k);
   }
   // The hole after this one, ready before you walk to it.
   ahead(n) { const h = this.map.holes[n]; if (!h) return; if (this.map.air) this.load(`h${h.hole}`, new URL(`photos/air/${this.map.id}/h${h.hole}.webp`, import.meta.url).href, { cors: false, later: true }); else if (this.sharp) for (const t of tilesOver(this.map, holeBox(this.map, h.hole, 70), 17)) this.tile(this.sharp, 's', t, { later: true }); }
-  // The whole course, saved for a round with no signal. About 5 MB, fetched slowly in the background.
-  keep() { this.whole = true; if (this.map.air) { for (const h of this.map.holes) this.ahead(h.hole - 1); return; } if (!this.sharp || this.kept || navigator.connection?.saveData) return; this.kept = true; const all = new Map(); for (const h of this.map.holes) for (const t of tilesOver(this.map, holeBox(this.map, h.hole, 70), Math.min(17, this.sharp.max))) all.set(t.join('/'), t); for (const t of tilesOver(this.map, courseBox(this.map, 250), 15)) all.set(t.join('/'), t);
-    const todo = [...all.values()].slice(0, 260), step = async () => { const t = todo.pop(); if (!t) return; if (!this.seen.get(`s/${t.join('/')}`)?.ok) await fetch(this.sharp.url(t), { mode: 'cors' }).then(r => r.blob()).catch(() => {}); step(); }; setTimeout(() => { step(); step(); step(); }, 4000); }
+  // The whole course, saved for a round with no signal: every hole a level below the sharpest, the sharpest around each green,
+  // and the course from further out. Usually 5 to 10 MB, fetched a few at a time in the background. `saved` says how far it got.
+  keep() {
+    this.whole = true; if (this.map.air) { for (const h of this.map.holes) this.ahead(h.hole - 1); this.saved = { done: 1, total: 1, missed: 0 }; this.tell(); return; }
+    if (!this.sharp || this.kept) return; this.kept = true;
+    const all = new Map(), add = (box, z) => { for (const t of tilesOver(this.map, box, Math.min(z, this.sharp.max))) all.set(t.join('/'), t); };
+    for (const h of this.map.holes) { add(holeBox(this.map, h.hole, 90), 17); if (h.green?.length) add(around(h.green, 30), 18); }
+    add(courseBox(this.map, 250), 15);
+    const todo = [...all.values()].reverse().slice(-900), saved = (this.saved = { done: 0, total: todo.length, missed: 0 });
+    const step = async () => { const t = todo.pop(); if (!t) return; if (!this.seen.get(`s/${t.join('/')}`)?.ok) { let ok = false; for (let n = 0; n < 2 && !ok; n++) ok = await fetch(this.sharp.url(t), { mode: 'cors' }).then(r => r.ok && r.blob().then(() => true)).catch(() => false); if (!ok) saved.missed++; } saved.done++; if (saved.done % 8 === 0 || saved.done === saved.total) this.tell(); return step(); };
+    setTimeout(() => { for (let i = 0; i < 4; i++) step(); }, 2500);
+  }
 }
 export const skyOver = map => { let s = skies.get(map); if (!s) skies.set(map, (s = new Sky(map))); return s; };

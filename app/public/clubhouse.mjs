@@ -6,6 +6,7 @@ import { icon } from './icons.mjs';
 import { minutes } from './ui.mjs';
 import { dial } from '../shared/phone.mjs';
 import { useCourse } from './course.mjs';
+import { useSaved } from './offline.mjs';
 const Icon = ({ name }) => html`<span class="ic" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`;
 export const REPORTS = [['hand', 'We need a hand', 'hand-helping'], ['slow', 'Slow group ahead', 'hourglass'], ['gear', 'Cart or bag problem', 'triangle-alert'], ['course', 'Something on the course needs fixing', 'flag']];
 // The installed app has no website around it to go back to.
@@ -27,6 +28,7 @@ export function Clubhouse(p) {
   const row = (pic, label, sub, go, extra) => html`<li><button onClick=${go}><i><${Icon} name=${pic}/></i><span><b>${label}</b>${sub}</span>${extra || html`<${Icon} name="chevron-right"/>`}</button></li>`;
   const where = food?.after === 9 ? 'at the turn' : 'when you finish', pings = me ? view.pings || [] : [];
   const sky = p.sky, storms = sky?.alerts || [], spots = [...(map.spots || []), ...(view?.spots || [])], rules = view?.rules || [], pins = p.pinOf ? map.holes.map(H => ({ H, pin: p.pinOf(H.hole) })) : [], setPins = pins.some(x => x.pin), [show, setShow] = useState(null), here = p.here;
+  const ready = useSaved(map), offline = memory ? null : ready.ready ? ['circle-check', 'Ready for no signal', ready.missed ? `Most of it is saved. ${ready.missed} pieces will load when you have signal` : 'Photos, green slopes and yardages are saved on this phone'] : ready.started ? ['download', 'Saving for no signal', `${Math.round(ready.share * 100)}% done. It keeps going in the background`] : null;
   const info = (pic, label, sub, k, off) => html`<li><button disabled=${off} onClick=${() => setShow(k)}><i><${Icon} name=${pic}/></i><span><b>${label}</b>${sub}</span>${off ? '' : html`<${Icon} name="chevron-right"/>`}</button></li>`;
   return html`<div class="fx fx-club"><header class="fx-golden cl-top">${view?.photo ? html`<img src=${view.photo} alt=""/>` : html`<${GolfMap} credit=${false} routes=${false} photo=${p.photo !== false} map=${map} touch=${false} pad=${{ top: 30, bottom: 60, left: 10, right: 10 }}/>`}<div class="cl-fade"></div><h2>Clubhouse</h2><p>${map.name}</p></header>
     <div class="fx-sheet">
@@ -41,7 +43,8 @@ export function Clubhouse(p) {
         ${sky && html`<li class="cl-sky"><div><i><${Icon} name=${storms.length ? 'cloud-lightning' : (sky.rain ?? 0) >= 40 ? 'cloud-rain' : 'wind'}/></i><span><b>${sky.f != null ? `${sky.f}°, ` : ''}${sky.mph ? `wind ${sky.mph} mph from the ${sideName(sky.side)}` : 'Calm'}</b>${[sky.rain != null ? `${sky.rain}% chance of rain` : '', sky.at ? `${sky.by === 'station' ? 'Measured nearby' : 'Forecast'} at ${t(sky.at)}` : ''].filter(Boolean).join('. ')}</span></div></li>`}
         ${pins.length > 0 && info('flag', 'Today’s pins', setPins ? `${pins.filter(x => x.pin).length} of ${pins.length} holes set` : 'Not set today', 'pins')}
         ${info('map-pin', 'Restrooms and water', spots.length ? `${spots.filter(x => x.k === 'restroom').length} restroom${spots.filter(x => x.k === 'restroom').length === 1 ? '' : 's'}, ${spots.filter(x => x.k === 'water').length} water` : 'Not marked for this course yet', 'spots', !spots.length)}
-        ${rules.length > 0 && info('scroll-text', 'Course rules', rules[0], 'rules')}</ul></section>
+        ${rules.length > 0 && info('scroll-text', 'Course rules', rules[0], 'rules')}
+        ${offline && html`<li class=${`cl-ready${ready.ready ? ' on' : ''}`}><div><i><${Icon} name=${offline[0]}/></i><span><b>${offline[1]}</b>${offline[2]}</span></div></li>`}</ul></section>
       ${course.rows}
       ${me && !over && (view.invite || (!started && map.holes.length > 9)) && html`<ul class="fx-open">${view.invite && row('user-plus', 'Bring your group in', 'Friends join from their own phones', () => setOpen({ is: 'invite' }))}${!started && map.holes.length > 9 && row('flag', `Playing ${me.plan} holes`, 'The course plans around this', () => act('plan', { holes: me.plan === 9 ? 18 : 9 }, me.plan === 9 ? 'Set to 18 holes.' : 'Set to 9 holes.'), html`<em>Make it ${me.plan === 9 ? 18 : 9}</em>`)}</ul>`}
       ${pings.length > 0 && html`<section><h3>Earlier today</h3><ul class="pings">${pings.slice(0, all ? 12 : 3).map(x => html`<li key=${x.id}><time>${t(x.at)}</time><p><b>${x.title}</b>${x.text}</p></li>`)}</ul>${pings.length > 3 && html`<button class="plain" onClick=${() => setAll(!all)}>${all ? 'Show fewer' : 'Show more'}</button>`}</section>`}

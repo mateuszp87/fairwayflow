@@ -78,7 +78,7 @@ export async function weather(map, get = fetch) { if (!map.origin) return null; 
 const KEEP = 'ff-ground-1', pause = ms => new Promise(r => setTimeout(r, ms));
 async function fetchGrid(map, g, get) {
   const key = address(map, g), box = await globalThis.caches?.open(KEEP).catch(() => null), had = await box?.match(key).catch(() => null); if (had) return read(await had.arrayBuffer(), g);
-  for (let n = 0; n < 5; n++) { try { const r = await get(address(map, g, n)); if (r.ok) { const b = await r.arrayBuffer(), out = read(b, g); if (out) box?.put(key, new Response(b)).catch(() => {}); return out; } } catch { /* no signal, or it is busy */ } await pause(1500 * (n + 1) ** 1.6); } // the service is free, and sometimes slow or busy
+  for (let n = 0; n < 5; n++) { try { const r = await get(address(map, g, n)); if (r.ok) { const b = await r.arrayBuffer(), out = read(b, g); if (out) box?.put(key, new Response(b)).catch(() => {}); return out; } } catch { /* no signal, or it is busy */ } if (globalThis.navigator?.onLine === false) break; await pause(1500 * (n + 1) ** 1.6); } // the service is free, and sometimes slow or busy
   throw new Error('No heights right now');
 }
 // Courses that come with the app carry their heights in one small file, so they work at once and with no signal.
