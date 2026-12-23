@@ -1,5 +1,6 @@
 // The golfer app from the first screen: pick any course, carry on with a round, or look back at old ones.
 import { html, render, useState, useEffect, useRef } from './vendor/preact.js';
+import { fillTees } from '../shared/ratings.mjs';
 import { httpApi, duration, saved } from './ui.mjs';
 import { Golfer, Icon, TABS } from './golfer.mjs';
 import { You } from './you.mjs';
@@ -27,6 +28,14 @@ async function getCourse(c) {
   const map = await loadCourse(which ? { ...c, id, which: +which } : c).catch(e => { e.course = c; throw e; }); remember(map); R.write(`ff-map-${id}`, map); return map;
 }
 // The real scorecard arrives a moment after the course opens. Once a round has started its tees stay as they are.
+// Ratings for tees the card has none for, from our server (which keeps GolfCourseAPI's privately). Kept on the phone a month.
+// Never holds up the course for more than a moment, and a course the server doesn't know yet joins its nightly list.
+const rated = async m => {
+  if (server === null || !m?.tees?.some(t => !t.men && !t.women) || !/^[\w-]{1,40}$/.test(String(m.id))) return m;
+  const k = `ff-gca-${m.id}`, kept = R.read(k, null); let tees = kept && Date.now() - kept.at < 30 * 864e5 ? kept.tees : null;
+  if (!tees) try { const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), o = m.origin || {}, r = await fetch(`${server}/api/ratings?${new URLSearchParams({ c: m.id, name: m.name || '', region: m.region || '', lat: o.lat ?? '', lon: o.lon ?? '' })}`, { signal: ctl.signal }); clearTimeout(stop); const j = r.ok ? await r.json() : null; tees = j?.tees || []; if (j && !j.queued) R.write(k, { at: Date.now(), tees }); } catch { tees = []; }
+  fillTees(m.tees, tees); return m;
+};
 const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return R.withRates(map); };
 async function dress(map, tell) {
   if (map.card || !/^[wrnx]/.test(map.id) || !map.origin) return; const key = `ff-nocard-${map.id}`; if (Date.now() - R.read(key, 0) < 7 * 864e5) return;
@@ -95,7 +104,7 @@ function App() {
   const [first, setFirst] = useState(null), open = async (c, at = null) => {
     setBusy(c.id); setError(''); setNote('');
     try {
-      const m = typed(await getCourse(c)), can = server === null ? null : await fetch(`${server}/api/courses`).then(r => r.json()).catch(() => null); let on = !!can?.courses.some(x => x.id === m.id) || (!!can && R.read(LIVE(m.id), null) === today()); setAny(!!can?.any);
+      const m = await rated(typed(await getCourse(c))), can = server === null ? null : await fetch(`${server}/api/courses`).then(r => r.json()).catch(() => null); let on = !!can?.courses.some(x => x.id === m.id) || (!!can && R.read(LIVE(m.id), null) === today()); setAny(!!can?.any);
       if (can && mate.current) { try { await httpApi(m.id).post('mate', { code: mate.current }); R.write(LIVE(m.id), today()); on = true; setNote('You are in. Your scores and your friends’ scores show on everyone’s card.'); } catch (e) { setNote(e.message); } mate.current = null; }
       try { if (key.current) sessionStorage.setItem(`ff-${m.id}`, key.current); else key.current = sessionStorage.getItem(`ff-${m.id}`); } catch { /* private mode */ } // today's code stays out of the address bar, so shared links do not carry it
       setFirst(at); setLive(on); setMap(m); dress(m, () => redraw(n => n + 1)); document.title = `${m.name}, Fairway Flow`; { const url = `${location.pathname}?c=${encodeURIComponent(m.id)}`; if (history.state?.in || new URLSearchParams(location.search).get('c')) history.replaceState({ in: true }, '', url); else history.pushState({ in: true }, '', url); }

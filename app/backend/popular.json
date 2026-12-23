@@ -1,0 +1,272 @@
+[
+{
+"id": "pine-ridge",
+"name": "Pine Ridge Golf Club",
+"region": "Springfield, Oregon",
+"lat": 44.1280468,
+"lon": -122.9198839,
+"want": 100
+},
+{
+"name": "Pebble Beach Golf Links",
+"state": "CA"
+},
+{
+"name": "Spyglass Hill",
+"state": "CA"
+},
+{
+"name": "Torrey Pines South",
+"state": "CA",
+"query": "Torrey Pines"
+},
+{
+"name": "Torrey Pines North",
+"state": "CA",
+"query": "Torrey Pines"
+},
+{
+"name": "TPC Harding Park",
+"state": "CA",
+"query": "Harding Park"
+},
+{
+"name": "Lincoln Park",
+"state": "CA",
+"query": "Lincoln Park San Francisco"
+},
+{
+"name": "Presidio Golf Course",
+"state": "CA",
+"query": "Presidio"
+},
+{
+"name": "Half Moon Bay Ocean",
+"state": "CA",
+"query": "Half Moon Bay"
+},
+{
+"name": "Pasatiempo",
+"state": "CA"
+},
+{
+"name": "Bayonet",
+"state": "CA",
+"query": "Bayonet Black Horse"
+},
+{
+"name": "Poppy Hills",
+"state": "CA"
+},
+{
+"name": "Rancho Park",
+"state": "CA"
+},
+{
+"name": "Riviera Country Club",
+"state": "CA",
+"query": "Riviera"
+},
+{
+"name": "PGA West Stadium",
+"state": "CA",
+"query": "PGA West"
+},
+{
+"name": "Chambers Bay",
+"state": "WA"
+},
+{
+"name": "Gold Mountain Olympic",
+"state": "WA",
+"query": "Gold Mountain"
+},
+{
+"name": "Bandon Dunes",
+"state": "OR"
+},
+{
+"name": "Pacific Dunes",
+"state": "OR"
+},
+{
+"name": "Bandon Trails",
+"state": "OR"
+},
+{
+"name": "Old Macdonald",
+"state": "OR"
+},
+{
+"name": "Sheep Ranch",
+"state": "OR"
+},
+{
+"name": "Pumpkin Ridge",
+"state": "OR"
+},
+{
+"name": "Eugene Country Club",
+"state": "OR"
+},
+{
+"name": "Tokatee",
+"state": "OR"
+},
+{
+"name": "TPC Scottsdale Stadium",
+"state": "AZ",
+"query": "TPC Scottsdale"
+},
+{
+"name": "Troon North",
+"state": "AZ"
+},
+{
+"name": "We-Ko-Pa",
+"state": "AZ"
+},
+{
+"name": "Wolf Creek",
+"state": "NV"
+},
+{
+"name": "Shadow Creek",
+"state": "NV"
+},
+{
+"name": "Arcadia Bluffs",
+"state": "MI"
+},
+{
+"name": "Whistling Straits Straits",
+"state": "WI",
+"query": "Whistling Straits"
+},
+{
+"name": "Erin Hills",
+"state": "WI"
+},
+{
+"name": "Sand Valley",
+"state": "WI"
+},
+{
+"name": "Blackwolf Run",
+"state": "WI"
+},
+{
+"name": "Cog Hill Dubsdread",
+"state": "IL",
+"query": "Cog Hill"
+},
+{
+"name": "Bethpage Black",
+"state": "NY",
+"query": "Bethpage"
+},
+{
+"name": "Pinehurst No. 2",
+"state": "NC",
+"query": "Pinehurst"
+},
+{
+"name": "Pinehurst No. 4",
+"state": "NC",
+"query": "Pinehurst"
+},
+{
+"name": "Tobacco Road",
+"state": "NC"
+},
+{
+"name": "Kiawah Island Ocean",
+"state": "SC",
+"query": "Kiawah Island"
+},
+{
+"name": "Harbour Town Golf Links",
+"state": "SC",
+"query": "Harbour Town"
+},
+{
+"name": "Caledonia Golf & Fish Club",
+"state": "SC",
+"query": "Caledonia"
+},
+{
+"name": "TPC Sawgrass Stadium",
+"state": "FL",
+"query": "TPC Sawgrass"
+},
+{
+"name": "Streamsong Red",
+"state": "FL",
+"query": "Streamsong"
+},
+{
+"name": "Bay Hill",
+"state": "FL"
+},
+{
+"name": "Innisbrook Copperhead",
+"state": "FL",
+"query": "Innisbrook"
+},
+{
+"name": "East Lake",
+"state": "GA"
+},
+{
+"name": "Reynolds Lake Oconee",
+"state": "GA",
+"query": "Reynolds"
+},
+{
+"name": "Kapalua Plantation",
+"state": "HI",
+"query": "Kapalua"
+},
+{
+"name": "Cabot Citrus Farms",
+"state": "FL",
+"query": "Cabot Citrus"
+},
+{
+"name": "Wild Horse",
+"state": "NE"
+},
+{
+"name": "Prairie Club Dunes",
+"state": "NE",
+"query": "Prairie Club"
+},
+{
+"name": "Broadmoor East",
+"state": "CO",
+"query": "Broadmoor"
+},
+{
+"name": "Red Sky Fazio",
+"state": "CO",
+"query": "Red Sky"
+},
+{
+"name": "Bethpage Red",
+"state": "NY",
+"query": "Bethpage"
+},
+{
+"name": "Montauk Downs",
+"state": "NY"
+},
+{
+"name": "Atlantic City Country Club",
+"state": "NJ"
+},
+{
+"name": "French Lick Pete Dye",
+"state": "IN",
+"query": "French Lick"
+}
+]

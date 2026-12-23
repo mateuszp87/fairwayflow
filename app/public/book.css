@@ -1117,3 +1117,13 @@
   :is(.golfer,#_) .sc-nr{margin-top:2px}
 }
 @media (orientation:landscape) and (max-height:540px){ :is(.golfer,#_) .sc-nr em{display:none} :is(.golfer,#_) .sc-card tbody th{min-width:0} }
+@media (orientation:landscape) and (max-height:540px){ :is(.golfer,#_) .sc-card tbody th{max-width:none} :is(.golfer,#_) .sc-card .nm{white-space:nowrap} }
+@media (orientation:landscape) and (max-height:540px){ :is(.golfer,#_) .sc-card tbody th{min-width:114px} :is(.golfer,#_) .sc-card tr.tee th>button{width:auto} }
+@media (orientation:landscape) and (max-height:540px){
+  :is(.golfer,#_) .sc-card tbody th{min-width:100px;padding-left:10px;padding-right:6px}
+  :is(.golfer,#_) .sc-card thead th:first-child{padding-left:10px}
+  :is(.golfer,#_) .sc-card .nm{font-size:12.5px;gap:5px}
+  :is(.golfer,#_) .sc-card td{padding:0 2px;min-width:24px;font-size:12.5px}
+  :is(.golfer,#_) .sc-card .tot{padding:0 5px;min-width:36px}
+  :is(.golfer,#_) .sc-over .fx-paper{padding-left:10px;padding-right:10px}
+}

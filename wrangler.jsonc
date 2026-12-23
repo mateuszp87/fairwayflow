@@ -7,8 +7,10 @@
   "compatibility_date": "2026-11-01",
   "build": { "command": "npm run site:live" },
   "assets": { "directory": "app/out", "binding": "ASSETS", "run_worker_first": ["/api/*"], "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "RATINGS", "class_name": "Ratings" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ratings"] }],
+  // 3:17 in the morning, Pacific time: fetch the next courses' Course Rating and Slope Rating (needs the GOLFCOURSEAPI_KEY secret).
+  "triggers": { "crons": ["17 11 * * *"] },
   "send_email": [{ "name": "MAIL" }],
   "observability": { "enabled": true }
 }

@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pickCourse, teesFrom, fillTees, nightly, stateOf, keyOf } from '../shared/ratings.mjs';
+
+const at = (state, latitude, longitude) => ({ state, latitude, longitude });
+test('the state from a region', () => { assert.equal(stateOf('Springfield, Oregon'), 'OR'); assert.equal(stateOf('Bandon, OR'), 'OR'); assert.equal(stateOf('Frimley, Surrey'), null); });
+
+test('the right course from a search, and never another one', () => {
+  const pr = [{ id: 'uk', club_name: 'Pine Ridge Golf Centre', course_name: 'Pine Ridge', location: at('SRY', 51.3, -0.7) }, { id: 'nj', club_name: 'Pine Ridge Gc', course_name: 'Pine Ridge Gc', location: at('NJ', 40.0, -74.3) }, { id: 'or', club_name: 'Pine Ridge Golf Club', course_name: 'Pine Ridge Golf Club', location: at('OR', 44.1178, -122.9163) }];
+  assert.equal(pickCourse(pr, { name: 'Pine Ridge Golf Club', region: 'Springfield, Oregon', lat: 44.128, lon: -122.92 }).id, 'or');
+  assert.equal(pickCourse(pr, { name: 'Pine Ridge Golf Club', region: 'Springfield, Oregon', lat: 44.6, lon: -122.92 }), null, 'same name 50 km away is not it');
+  const bandon = [{ id: 'sr', club_name: 'Bandon Dunes', course_name: 'Sheep Ranch', location: at('OR', 43.1, -124.4) }, { id: 'bd', club_name: 'Bandon Dunes', course_name: 'Bandon Dunes', location: at('OR', 43.19, -124.39) }];
+  assert.equal(pickCourse(bandon, { name: 'Bandon Dunes', state: 'OR' }).id, 'bd');
+  assert.equal(pickCourse([bandon[0]], { name: 'Bandon Dunes', state: 'OR' }), null);
+  const torrey = [{ id: 'n', club_name: 'Torrey Pines Golf Course', course_name: 'North', location: at('CA') }, { id: 's', club_name: 'Torrey Pines Golf Course', course_name: 'South', location: at('CA') }];
+  assert.equal(pickCourse(torrey, { name: 'Torrey Pines South', state: 'CA' }).id, 's');
+  assert.equal(pickCourse([{ id: 'x', club_name: 'Pine Valley', course_name: 'Pine Valley', location: at('NJ') }], { name: 'Pine Ridge Golf Club', state: 'NJ' }), null, 'one shared word is not enough');
+});
+
+test('ratings come out per tee, and impossible ones are dropped', () => {
+  const t = teesFrom({ tees: { male: [{ tee_name: 'One', total_yards: 6560, par_total: 72, course_rating: 72, slope_rating: 128, number_of_holes: 18 }, { tee_name: 'Two', total_yards: 6210, course_rating: 7.0, slope_rating: 123, number_of_holes: 18 }], female: [{ tee_name: 'One', total_yards: 6560, course_rating: 78.1, slope_rating: 140, number_of_holes: 18 }] } });
+  assert.deepEqual(t, [{ name: 'One', yards: 6560, par: 72, holes: 18, men: [72, 128], women: [78.1, 140] }]);
+});
+
+test('ratings land on the course’s own tees only when they are the same tees', () => {
+  const tees = [{ name: 'One', yards: Array(18).fill(363) }, { name: 'Blue', yards: Array(18).fill(340) }, { name: 'Gold', yards: Array(18).fill(300), men: [69, 120] }, { name: 'Red', yards: Array(18).fill(280) }];
+  const n = fillTees(tees, [{ name: 'One', yards: 6560, men: [72, 128] }, { name: 'Back', yards: 6118, men: [70.4, 123] }, { name: 'Gold', yards: 5400, men: [99, 99], women: [74, 130] }, { name: 'Red', yards: 4000, men: [60, 100] }]);
+  assert.deepEqual(tees[0].men, [72, 128]); assert.deepEqual(tees[1].men, [70.4, 123], 'different name, same yards within 1%');
+  assert.deepEqual(tees[2].men, [69, 120], 'a rating already there stays'); assert.deepEqual(tees[2].women, [74, 130]);
+  assert.equal(tees[3].men, undefined, 'same name, very different yards: an old tee'); assert.equal(n, 3);
+});
+
+test('a night fetches the most-wanted courses inside the budget and stops at the limit', async () => {
+  const kept = new Map([['queue', { a: { name: 'Pine Ridge Golf Club', state: 'OR', want: 1 }, b: { name: 'Bandon Dunes', state: 'OR', want: 5 }, c: { name: 'Nowhere Links', state: 'OR', want: 3 } }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
+  const calls = []; const ask = async u => { calls.push(u); if (u.includes('Nowhere')) return { courses: [] }; if (u.startsWith('/v1/search')) return { courses: [{ id: u.includes('Bandon') ? 'bd' : 'pr', club_name: u.includes('Bandon') ? 'Bandon Dunes' : 'Pine Ridge Golf Club', course_name: u.includes('Bandon') ? 'Bandon Dunes' : 'Pine Ridge Golf Club', location: at('OR') }] }; return { course: { club_name: 'X', course_name: 'Y', tees: { male: [{ tee_name: 'Black', total_yards: 6636, course_rating: 71.9, slope_rating: 121, number_of_holes: 18 }] } } }; };
+  const r = await nightly({ store, ask, budget: 4, now: 1000 });
+  assert.equal(r.used, 3); assert.ok(kept.get('c:b')); assert.equal(kept.get('queue').c.retry, 1000 + 30 * 864e5); assert.ok(kept.get('queue').a, 'Pine Ridge waits for tomorrow');
+  const limit = async () => { const e = new Error('limit'); e.status = 429; throw e; };
+  const r2 = await nightly({ store, ask: limit, budget: 30, now: 2000 }); assert.equal(r2.used, 1); assert.ok(kept.get('queue').a, 'still queued after the limit');
+  assert.equal(keyOf({ name: 'Pebble Beach Golf Links', state: 'CA' }), 'pebble-beach@CA');
+});

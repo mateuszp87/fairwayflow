@@ -5,6 +5,8 @@ import { EmailMessage } from 'cloudflare:email';
 import { createBackend } from './backend.mjs';
 import { findAnywhere } from './find-map.mjs';
 import inside from './inside.json' with { type: 'json' };
+import popular from './popular.json' with { type: 'json' };
+import { nightly, keyOf, words, stateOf } from '../shared/ratings.mjs';
 
 const roomStore = db => ({
   get: key => db.get(key).then(v => v ?? null), put: (key, value) => db.put(key, value), list: prefix => db.list({ prefix }).then(m => [...m.keys()]),
@@ -27,11 +29,42 @@ export class Room extends DurableObject {
   }
 }
 
+// Course Rating and Slope Rating, kept privately in one room of their own. GolfCourseAPI's terms let us store what it
+// returns and use it in our app, but not pass it on, so the app asks for one course at a time and nothing lists the lot.
+export class Ratings extends DurableObject {
+  store() { const db = this.ctx.storage; return { get: k => db.get(k), put: (k, v) => db.put(k, v) }; }
+  cell(lat, lon) { return `g:${Math.floor(lat)},${Math.floor(lon)}`; }
+  async keep(key, c) { if (c.lat == null) return; const k = this.cell(c.lat, c.lon), list = (await this.ctx.storage.get(k)) || []; if (!list.includes(key)) await this.ctx.storage.put(k, [...list, key]); }
+  async seed() { const v = `${popular.length}:${popular.map(c => c.want || 2).join('')}`; if ((await this.ctx.storage.get('seeded')) === v) return; const queue = (await this.ctx.storage.get('queue')) || {}; for (const c of popular) { const k = keyOf(c), was = queue[k] || {}; queue[k] = { ...c, ...was, want: Math.max(was.want || 0, c.want || 2) }; } await this.ctx.storage.put('queue', queue); await this.ctx.storage.put('seeded', v); } // reloads whenever the starter list changes
+  // Nightly: as many courses as the plan allows. Their free plan is 35 requests a day; GCA_DAILY sets ours.
+  async run() {
+    const key = this.env.GOLFCOURSEAPI_KEY; if (!key) return { skipped: 'no GOLFCOURSEAPI_KEY secret' }; await this.seed();
+    const ask = async u => { const r = await fetch(`https://api.golfcourseapi.com${u}`, { headers: { Authorization: `Bearer ${key}` } }); if (!r.ok) { const e = new Error(`GolfCourseAPI ${r.status}`); e.status = r.status; throw e; } return r.json(); };
+    const done = await nightly({ store: this.store(), ask, budget: Math.max(2, Math.min(9000, +this.env.GCA_DAILY || 30)) });
+    for (const [k, what] of done.done) if (/rated tees/.test(what)) await this.keep(k, await this.ctx.storage.get(`c:${k}`));
+    console.log('ratings night', JSON.stringify(done)); return done;
+  }
+  // One course for the app: by its id, or a stored course with the same name within 4 km. Unknown courses join the queue.
+  async fetch(req) {
+    const u = new URL(req.url); if (u.pathname.endsWith('/run')) return Response.json(await this.run());
+    await this.seed(); const id = u.searchParams.get('c'), name = (u.searchParams.get('name') || '').slice(0, 120), region = (u.searchParams.get('region') || '').slice(0, 80), lat = +u.searchParams.get('lat'), lon = +u.searchParams.get('lon');
+    let hit = await this.ctx.storage.get(`c:${id}`);
+    if (!hit && Number.isFinite(lat) && Number.isFinite(lon) && name) { const w = words(name); for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) for (const k of (await this.ctx.storage.get(this.cell(lat + dy, lon + dx))) || []) { const c = await this.ctx.storage.get(`c:${k}`), cw = words(c?.name); if (c && w.filter(x => cw.includes(x)).length >= Math.min(2, w.length) && Math.hypot((c.lat - lat) * 111, (c.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) < 4) hit = c; } }
+    const cache = { 'Cache-Control': 'private, max-age=86400' };
+    if (hit) return Response.json({ tees: hit.tees, at: hit.at, from: 'GolfCourseAPI' }, { headers: cache });
+    if (name && Number.isFinite(lat)) { const queue = (await this.ctx.storage.get('queue')) || {}, q = queue[id] || { id, name, region, state: stateOf(region), lat, lon, want: 0, at: Date.now() }; q.want = (q.want || 0) + 1; if (!q.retry || q.want % 10 === 0) delete q.retry; queue[id] = q; await this.ctx.storage.put('queue', queue); }
+    return Response.json({ tees: [], queued: true }, { headers: { 'Cache-Control': 'private, max-age=3600' } });
+  }
+}
+
 let secret; // kept while this copy of the worker is warm
 const room = (env, name) => env.ROOM.get(env.ROOM.idFromName(name)), problem = (status, error) => Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 export default {
+  // Once a night: fetch the next courses' ratings.
+  async scheduled(event, env, ctx) { if (env.RATINGS) ctx.waitUntil(env.RATINGS.get(env.RATINGS.idFromName('ratings')).run()); },
   async fetch(req, env) {
     const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (url.pathname === '/api/ratings') { const c = url.searchParams.get('c') || ''; if (req.method !== 'GET' || !/^[\w-]{1,40}$/.test(c)) return problem(400, 'Which course?'); return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url)); }
     try {
       // Which course is this about? Logins and the contact form belong to the front desk.
       let name = url.searchParams.get('c'), body = null, tag = null;
