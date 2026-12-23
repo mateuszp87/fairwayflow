@@ -17,7 +17,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.env = env; this.anywhere = findAnywhere(() => file(env, 'courses-us.json')); }
   // The front desk makes the key that signs logins, once, and every other room asks for it.
   async secret() { let s = await this.ctx.storage.get('secret'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); await this.ctx.storage.put('secret', s); } return s; }
-  make(secret) { const { env } = this; return createBackend({ store: roomStore(this.ctx.storage), inside, staffCode: (env.STAFF_CODE || '').length >= 8 ? env.STAFF_CODE : null, staffCodes: env.STAFF_CODES || '', teeSyncConnections: env.TEE_SYNC_CONNECTIONS || '', secret, notify: lead => { const delivery = mail(env, lead); this.ctx.waitUntil(delivery); return delivery; }, contactOrigins: ['https://playfairwayflow.com', 'https://www.playfairwayflow.com'], findMap: (id, hint) => (inside.includes(id) ? file(env, `maps/${id}.json`) : this.anywhere(id, hint)) }); }
+  make(secret) { const { env } = this; return createBackend({ store: roomStore(this.ctx.storage), inside, staffCode: (env.STAFF_CODE || '').length >= 8 ? env.STAFF_CODE : null, staffCodes: env.STAFF_CODES || '', staffAuthUrl: env.STAFF_AUTH_URL, staffAuthKey: env.STAFF_AUTH_SERVICE_KEY, teeSyncConnections: env.TEE_SYNC_CONNECTIONS || '', secret, notify: lead => { const delivery = mail(env, lead); this.ctx.waitUntil(delivery); return delivery; }, contactOrigins: ['https://playfairwayflow.com', 'https://www.playfairwayflow.com'], findMap: (id, hint) => (inside.includes(id) ? file(env, `maps/${id}.json`) : this.anywhere(id, hint)) }); }
   // The day after a round, wake up once to clear names and positions.
   async alarm() { if (await (this.back || this.make('nobody signs in here')).tidy()) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600e3); }
   async fetch(req) {
@@ -36,6 +36,7 @@ export default {
       // Which course is this about? Logins and the contact form belong to the front desk.
       let name = url.searchParams.get('c'), body = null, tag = null;
       if (req.method === 'POST') { if (+(req.headers.get('content-length') || 0) > 1_500_000) return problem(413, 'That is too much at once.'); body = await req.text(); if (!/^\/api\/(contact|staff\/(login|logout))$/.test(url.pathname)) { try { const b = JSON.parse(body); name = b?.c; if (url.pathname === '/api/open' && b?.map?.mine) tag = await handName(b.map); } catch { /* the room explains what is wrong */ } } }
+      if (url.pathname.startsWith('/api/staff/') && ['auth','email','verify','team','me','login','logout'].includes(url.pathname.split('/').at(-1))) name = 'desk';
       if (typeof name !== 'string' || !/^[\w-]{1,40}$/.test(name)) name = 'desk';
       const headers = new Headers(req.headers); for (const k of [...headers.keys()]) if (k.startsWith('x-ff-')) headers.delete(k);
       secret ||= await room(env, 'desk').secret(); headers.set('x-ff-key', secret); headers.set('x-ff-ip', req.headers.get('cf-connecting-ip') || 'x');

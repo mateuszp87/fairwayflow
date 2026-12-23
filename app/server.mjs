@@ -35,7 +35,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, st
   // The key that signs logins is made once and kept with the data.
   const keyFile = path.join(dataDir, 'secret.txt'), secret = demo ? randomBytes(24).toString('hex') : fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8').trim() : (() => { const k = randomBytes(32).toString('hex'); fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(keyFile, k, { mode: 0o600 }); return k; })();
   const anywhere = findMap || findAnywhere(async () => JSON.parse(fs.readFileSync(path.join(here, 'public', 'courses-us.json'))));
-  const back = createBackend({ demo, speed, secure, staffCode, staffCodes, teeSyncConnections, secret, log, inside: INSIDE, store: folderStore(dataDir), origins: (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','), findMap: async (id, hint) => (INSIDE.includes(id) ? JSON.parse(fs.readFileSync(path.join(MAPS, `${id}.json`))) : anywhere(id, hint)) });
+  const back = createBackend({ demo, speed, secure, staffCode, staffCodes, staffAuthUrl: process.env.STAFF_AUTH_URL, staffAuthKey: process.env.STAFF_AUTH_SERVICE_KEY, teeSyncConnections, secret, log, inside: INSIDE, store: folderStore(dataDir), origins: (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','), findMap: async (id, hint) => (INSIDE.includes(id) ? JSON.parse(fs.readFileSync(path.join(MAPS, `${id}.json`))) : anywhere(id, hint)) });
 
   // Web requests in, web answers out.
   async function api(req, res) {
