@@ -15,6 +15,7 @@ import { Logo, Loading } from './walkers.mjs';
 import * as R from './round.mjs';
 import { Invites } from './friends.mjs';
 import { Safe, watch, flushReports } from './help.mjs';
+import { Ready } from './checkin.mjs';
 
 watch(); flushReports();
 
@@ -105,6 +106,8 @@ function Shell({ open, busy, error }) {
 }
 function App() {
   const [map, setMap] = useState(null), [, redraw] = useState(0), [any, setAny] = useState(false), [live, setLive] = useState(false), [busy, setBusy] = useState(null), [error, setError] = useState(''), [draw, setDraw] = useState(null), key = useRef(query.get('k')), mate = useRef(query.get('g')), [note, setNote] = useState('');
+  // A course's confirmation text links here with ?ready, to get set up before the round. Today's code only comes from the sign at the course.
+  const [ready, setReady] = useState(query.has('ready') && !query.get('k'));
   const [first, setFirst] = useState(null), open = async (c, at = null) => {
     setBusy(c.id); setError(''); setNote('');
     try {
@@ -128,7 +131,7 @@ function App() {
   if (draw && !map) return html`<${Draw} ...${draw} onBack=${() => setDraw(null)} onDone=${m => { remember(m); R.write(`ff-map-${m.id}`, m); setDraw(null); open({ id: m.id }); }}/>`;
   if (!map) return query.get('c') && busy && !error ? html`<${Loading}>Opening the course…</${Loading}>` : html`${onSite && html`<${Strip}/>`}<${Shell} open=${open} busy=${busy} error=${error}/>`;
   const round = R.openRound(), leave = () => { setMap(null); key.current = null; history.replaceState(null, '', location.pathname); document.title = 'Fairway Flow'; }, out = round?.course === map.id && round.began && !round.done;
-  return html`${onSite && html`<${Strip} name=${map.name} onHome=${out ? null : leave}/>`}<${Safe} name="round"><${Golfer} key=${map.id} start=${first || ((round?.course === map.id && !round.done) || query.get('k') || query.get('g') ? 'hole' : 'course')} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} outNow=${any ? id => fetch(`${server}/api/now?c=${encodeURIComponent(id)}`).then(r => r.json()) : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} shelve=${shelve} first=${round?.course === map.id ? round : null} onHome=${leave} onWhich=${k => open({ id: `${map.id.split('_')[0]}_${k}` })}/></${Safe}>`;
+  return html`${onSite && html`<${Strip} name=${map.name} onHome=${out ? null : leave}/>`}<${Safe} name="round"><${Golfer} key=${map.id} start=${first || ((round?.course === map.id && !round.done) || query.get('k') || query.get('g') ? 'hole' : 'course')} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} outNow=${any ? id => fetch(`${server}/api/now?c=${encodeURIComponent(id)}`).then(r => r.json()) : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} shelve=${shelve} first=${round?.course === map.id ? round : null} onHome=${leave} onWhich=${k => open({ id: `${map.id.split('_')[0]}_${k}` })}/></${Safe}>${ready && html`<div class="golfer" style="display:contents"><${Ready} map=${map} onClose=${() => setReady(false)}/></div>`}`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 if (!globalThis.FF_SERVER && 'serviceWorker' in navigator) navigator.serviceWorker.register(still ? `${still.base}sw.js` : '/sw.js').then(() => navigator.serviceWorker.ready).then(w => setTimeout(() => w.active?.postMessage({ keep: [...new Set([`${location.origin}${location.pathname}`, ...performance.getEntriesByType('resource').map(e => e.name)])] }), 3500)).catch(() => {});

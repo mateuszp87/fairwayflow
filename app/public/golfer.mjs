@@ -1,5 +1,6 @@
 // What a golfer sees. It works on its own at any course: yardages, targets, hazards, clubs and a card.
 // With `api` it is also joined to the course: waits, finish time, other groups, food and messages. `api` is the live server, or a pretend day.
+import { Shared } from './checkin.mjs';
 import { html, useState, useEffect, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { LocHelp } from './loc.mjs';
@@ -212,6 +213,7 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
     ${ping && html`<button class="g-ping ${ping.urgent ? 'urgent' : ''}" role="status" onClick=${() => { setPing(null); if (/food|ready|course/.test(ping.kind)) { visit('course'); if (ping.kind === 'food') setOpen({ is: view?.food ? 'food' : 'turn' }); } else if (/^hidden/.test(ping.kind)) { setTab('hole'); setLook('auto'); } else visit('pace'); }}><img src=${new URL('icon-192.png', import.meta.url).href} alt="" width="38" height="38"/><span><b>${ping.title}</b>${ping.text}</span></button>`}
     ${!linked && api ? html`<p class="g-offline" role="status"><${Icon} name="wifi-off"/>No signal. Scores and check-ins are saved.</p>` : !online && !memory && tab === 'hole' && html`<p class="g-offline" role="status"><${Icon} name="wifi-off"/>No signal. Yards and scores still work.</p>`}
     ${gps.blocked && html`<${LocHelp} onAgain=${findAgain} onClose=${hushGps}/>`}
+    ${gps.left && !gps.on && html`<div class="g-ask"><p><b>You left the course, so location sharing stopped</b>Your scores are kept. If you are still playing, turn it back on.</p><div><button class="quiet" onClick=${hushGps}>OK</button><button class="main" onClick=${findAgain}>Turn it back on</button></div></div>`}
     ${playing && canLocate && !memory && !gps.on && !gps.asked && saved.get('ff-location') !== 'no' && html`<div class="g-ask"><p><b>See yardages from where you stand?</b>Your phone works out your spot, and can nudge you at the next tee.${me ? ' The course gets your hole and roughly where you are on it, never your name.' : ' It never leaves your phone.'}</p><div><button class="quiet" onClick=${() => { saved.set('ff-location', 'no'); redraw(n => n + 1); }}>Not now</button><button class="main" onClick=${() => { setGps(true); askAlerts(); }}>Turn on</button></div></div>`}
     ${open?.is === 'score' && r && html`<${Score} key=${open.hole} modal=${scoreModal} pre=${open.pre} map=${map} yards=${R.show(tee.yards[open.hole - 1] / 1.09361)} hole=${open.hole} r=${r} last=${after(open.hole) === 19} next=${after(open.hole)} go=${open.go} here=${cur} onJump=${open.jump ? s => saveScore(open.hole, s, true) : null} onClose=${() => setOpen(null)} onSave=${s => saveScore(open.hole, s, open.go)} onSkip=${open.go ? () => moveOn(after(open.hole)) : null} onClear=${!open.go && r.scores[open.hole] ? () => { put(x => { const scores = { ...x.scores }; delete scores[open.hole]; return { ...x, scores }; }); setOpen(null); } : null}/>`}
     ${open?.is === 'holes' && html`<${Sheet} title="Pick a hole to look at" onClose=${() => setOpen(null)}><div class="holegrid">${map.holes.map(h => html`<button key=${h.hole} aria-current=${h.hole === cur && playing ? 'true' : null} onClick=${() => { setLook(h.hole); setTab('hole'); setOpen(null); }}><b>${h.hole}</b><span>Par ${h.par}</span><span>${R.show(tee.yards[h.hole - 1] / 1.09361)}</span></button>`)}</div></${Sheet}>`}
@@ -222,7 +224,7 @@ export function Golfer({ api, map, dayKey: scanned, startJoin = false, canLocate
     ${open?.is === 'name' && html`<${Sheet} title="What should your group call you?" onClose=${() => setOpen(null)}><form class="stack" onSubmit=${e => { e.preventDefault(); saved.set('ff-name', new FormData(e.target).get('n').trim().slice(0, 14) || null); setOpen(null); redraw(n => n + 1); }}><label for="nn">First name or nickname</label><input id="nn" name="n" maxlength="14" autocomplete="given-name" required/><p>Only your group sees it, on the card.</p><button class="main a-big">Save</button></form></${Sheet}>`}
     ${open?.is === 'invite' && view?.invite && html`<${Invite} url=${linkTo(view.invite)} course=${map.name} onClose=${() => setOpen(null)} onName=${() => redraw(n => n + 1)} say=${say}/>`}
     ${open?.is === 'code' && html`<${Sheet} title="Join your tee time" onClose=${() => setOpen(null)}><${Code} start=${dayKey} onCode=${k => { setDayKey(k); setOpen({ is: 'join' }); }}/></${Sheet}>`}
-    ${open?.is === 'join' && html`<${Join} api=${link} dayKey=${dayKey} t=${t} onClose=${() => setOpen(null)} onWrong=${() => setDayKey(null)} onJoined=${() => { setOpen(null); setLook('auto'); setAgain(n => n + 1); say('You are in. Save your score after each hole and the course stays up to date.'); }}/>`}
+    ${open?.is === 'join' && html`<${Join} api=${link} dayKey=${dayKey} t=${t} onClose=${() => setOpen(null)} onWrong=${() => setDayKey(null)} onJoined=${() => { setOpen(null); setLook('auto'); setAgain(n => n + 1); say('You are checked in. Sharing stops by itself when you finish or leave the course.'); }}/>`}
     ${open?.is === 'pick' && html`<${Sheet} title="Which tee are you on?" onClose=${() => setOpen(null)}><p>This fixes your finish time, and the wait for groups behind you.</p><${HolePicker} size=${map.holes.length} current=${cur} onPick=${h => moveOn(h)}/></${Sheet}>`}
     ${open?.is === 'tell' && html`<${Sheet} title="Tell the course" onClose=${() => setOpen(null)}><p>Only staff see this, with your hole number. For an emergency, call 911 first.</p>${REPORTS.filter(x => x[0] === open.kind).map(([k, label, pic]) => html`<p key=${k} class="tell-it"><${Icon} name=${pic}/><b>${label}</b><span>From hole ${me.hole}</span></p><button class="main a-big" onClick=${async () => { if (await act('report', { kind: k, hole: me.hole }, 'Sent to the course.')) setOpen(null); }}>Send it</button>`)}</${Sheet}>`}
     ${open?.is === 'turn' && html`<${Turn} view=${view} phone=${phone} memory=${memory} onClose=${() => setOpen(null)} onOrder=${() => setOpen({ is: 'food' })} onOff=${() => { const was = R.read('ff-alerts-off', []); R.write('ff-alerts-off', [...new Set([...was, 'food'])]); setOpen(null); say('Turned off. Turn it back on in Pace, under alerts.'); }}/>`}
@@ -313,7 +315,7 @@ function Join({ api, dayKey, t, onClose, onJoined, onWrong }) {
   // The shop may still be posting them, so keep looking while this is open.
   useEffect(() => { let on = true; const ask = () => api.post('sheet', { key: dayKey }).then(r => { if (on) { setList(r.groups); setError(''); } }, e => { if (!on) return; setError(e.message); if (!e.offline) { setList(null); onWrong(); } }); ask(); const timer = setInterval(ask, 10_000); return () => { on = false; clearInterval(timer); }; }, []);
   return html`<${Sheet} title="Which tee time is yours?" onClose=${onClose}>
-    ${error && html`<p class="error" role="alert">${error}${list ? ' Tap your time to try again.' : ''}</p>`}${!list ? (error ? '' : html`<p>Loading tee times…</p>`) : list.length ? html`<p>One phone per group is enough. No account needed.</p><div class="times">${list.map(g => html`<button key=${g.id} onClick=${() => api.post('join', { key: dayKey, group: g.id }).then(onJoined, e => setError(e.message.replace(/ Try again.*$/, '')))}><b>${t(g.tee)}</b><span>${g.size} player${g.size === 1 ? '' : 's'}${g.start > 1 ? `, hole ${g.start}` : ''}${g.joined ? ', joined' : ''}</span></button>`)}</div>` : html`<p>No tee times are posted yet. This list fills in by itself when the shop adds them.</p>`}</${Sheet}>`;
+    ${error && html`<p class="error" role="alert">${error}${list ? ' Tap your time to try again.' : ''}</p>`}${!list ? (error ? '' : html`<p>Loading tee times…</p>`) : list.length ? html`<p>Tap your tee time to check in. One phone per group is enough.</p><${Shared}/><div class="times">${list.map(g => html`<button key=${g.id} onClick=${() => api.post('join', { key: dayKey, group: g.id }).then(onJoined, e => setError(e.message.replace(/ Try again.*$/, '')))}><b>${t(g.tee)}</b><span>${g.size} player${g.size === 1 ? '' : 's'}${g.start > 1 ? `, hole ${g.start}` : ''}${g.joined ? ', joined' : ''}</span></button>`)}</div>` : html`<p>No tee times are posted yet. This list fills in by itself when the shop adds them.</p>`}</${Sheet}>`;
 }
 
 // Check-ins made without signal wait here, with the time they happened, and go out when the signal is back.
@@ -364,8 +366,8 @@ const markOf = (n, par) => { const d = n - par; return n === 1 ? 'ace' : d <= -3
 const browserWatch = (onPlace, onError) => { let last = Date.now(); const heard = p => { last = Date.now(); onPlace(p.coords); }, how = { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 }, id = navigator.geolocation.watchPosition(heard, onError, how), timer = setInterval(() => { if (Date.now() - last > 30_000 && document.visibilityState === 'visible') navigator.geolocation.getCurrentPosition(heard, onError, { ...how, maximumAge: 0, timeout: 9_000 }); }, 10_000); return () => { clearInterval(timer); navigator.geolocation.clearWatch(id); }; };
 // Coordinates stay on the phone. It works out the hole and, for a course they have joined, sends that and roughly where on it they are.
 function useGps({ map, holes, cur, onTee, on, say, api, joined, round = false }) {
-  const [state, set] = useState({ on: false, point: null, asked: false }), stopper = useRef(null), live = useRef({}), sent = useRef({ hole: 0, spot: 0 });
-  live.current = { holes, cur, onTee, api, joined };
+  const [state, set] = useState({ on: false, point: null, asked: false }), stopper = useRef(null), live = useRef({}), sent = useRef({ hole: 0, spot: 0 }), away = useRef(0);
+  live.current = { holes, cur, onTee, api, joined, round };
   const stop = () => { stopper.current?.(); stopper.current = null; set(s => ({ ...s, on: false, point: null, far: false, weak: false })); };
   const start = () => {
     const native = globalThis.FF_NATIVE?.watch;
@@ -373,6 +375,8 @@ function useGps({ map, holes, cur, onTee, on, say, api, joined, round = false })
     set(s => ({ ...s, on: true, asked: true, point: null, blocked: false }));
     stopper.current = (native || browserWatch)(place => {
       const L = live.current, point = toMap(map, place.latitude, place.longitude), far = point[0] < -700 || point[1] < -700 || point[0] > map.w + 700 || point[1] > map.h + 700;
+      // Ten minutes away from the course during a round means they have gone, so the phone stops watching and says so.
+      if (far && L.round) { away.current ||= Date.now(); if (Date.now() - away.current > (globalThis.FF_AWAY_MS ?? 10 * 60_000)) { away.current = 0; stop(); set(s => ({ ...s, left: true })); return; } } else away.current = 0;
       set(s => ({ ...s, on: true, point, far, accuracy: place.accuracy, at: Date.now(), weak: false })); if (far || place.accuracy > 35) return;
       let best = null; for (const h of L.holes) { const p = map.holes[h - 1].path[0], d = Math.hypot(p[0] - point[0], p[1] - point[1]); if (d < 30 && (!best || d < best.d)) best = { d, h }; }
       if (sent.current.hole && Math.hypot(map.holes[sent.current.hole - 1].path[0][0] - point[0], map.holes[sent.current.hole - 1].path[0][1] - point[1]) > 60) sent.current.hole = 0; // they walked off that tee, so it can ask again next time
@@ -382,8 +386,8 @@ function useGps({ map, holes, cur, onTee, on, say, api, joined, round = false })
     }, e => { if (e.code === 1) { stop(); saved.set('ff-location', 'no'); set(s => ({ ...s, blocked: true })); } else set(s => ({ ...s, weak: true })); }); // anything else is a weak signal: keep trying, and say the number is old
   };
   // A fresh start: drops the old watch so the phone gets a new fix, and clears a block once they have changed the setting.
-  const again = () => { stop(); set(s => ({ ...s, blocked: false })); saved.set('ff-location', 'on'); start(); };
-  const hush = () => set(s => ({ ...s, blocked: false }));
+  const again = () => { stop(); set(s => ({ ...s, blocked: false, left: false })); saved.set('ff-location', 'on'); start(); };
+  const hush = () => set(s => ({ ...s, blocked: false, left: false }));
   const toggle = want => { saved.set('ff-location', want ? 'on' : 'no'); if (want) start(); else stop(); };
   // Outside a round, location stops the moment the app goes to the background, so it never tracks in a pocket unless a round is on.
   useEffect(() => { if (round) return; const f = () => { if (document.hidden) { if (stopper.current) stop(); } else if (on && !stopper.current && saved.get('ff-location') === 'on') start(); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [round, on]);
