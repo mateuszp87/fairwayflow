@@ -79,7 +79,7 @@ export default {
     try {
       // Which course is this about? Logins and the contact form belong to the front desk.
       let name = url.searchParams.get('c'), body = null, tag = null;
-      if (req.method === 'POST') { if (+(req.headers.get('content-length') || 0) > 1_500_000) return problem(413, 'That is too much at once.'); body = await req.text(); if (!/^\/api\/(contact|staff\/(login|logout))$/.test(url.pathname)) { try { const b = JSON.parse(body); name = b?.c; if (url.pathname === '/api/open' && b?.map?.mine) tag = await handName(b.map); } catch { /* the room explains what is wrong */ } } }
+      if (req.method === 'POST') { if (+(req.headers.get('content-length') || 0) > 1_500_000) return problem(413, 'That is too much at once.'); body = await req.text(); if (!/^\/api\/(contact|problem|staff\/(login|logout))$/.test(url.pathname)) { try { const b = JSON.parse(body); name = b?.c; if (url.pathname === '/api/open' && b?.map?.mine) tag = await handName(b.map); } catch { /* the room explains what is wrong */ } } }
       if (url.pathname.startsWith('/api/staff/') && ['auth','email','verify','team','me','login','logout'].includes(url.pathname.split('/').at(-1))) name = 'desk';
       if (typeof name !== 'string' || !/^[\w-]{1,40}$/.test(name)) name = 'desk';
       const headers = new Headers(req.headers); for (const k of [...headers.keys()]) if (k.startsWith('x-ff-')) headers.delete(k);
@@ -93,7 +93,7 @@ async function handName(map) { const { cleanMap } = await import('./clean-map.mj
 
 // Each message from the site or the app is also emailed, to the addresses in the MAIL_TO secret (comma separated).
 // Cloudflare only sends to addresses verified in Email Routing, and from an address on the domain.
-const SAYS = { course: 'A course wrote in', golfer: 'A golfer wrote in', app: 'Someone wants the app', map: 'A golfer reported a map problem' };
+const SAYS = { course: 'A course wrote in', golfer: 'A golfer wrote in', app: 'Someone wants the app', map: 'A golfer reported a map problem', problem: 'A golfer reported a problem' };
 async function mail(env, lead) {
   const to = String(env.MAIL_TO || '').split(',').map(s => s.trim()).filter(Boolean), from = env.MAIL_FROM || 'app@playfairwayflow.com'; if (!env.MAIL || !to.length) return;
   const clean = v => String(v || '').replace(/[\r\n]+/g, ' ').trim(), body = [['From', [clean(lead.name), clean(lead.email)].filter(Boolean).join(', ')], ['Course', clean(lead.course)], ['Message', String(lead.note || '').trim()], ['Sent', lead.at]].filter(x => x[1]).map(([k, v]) => `${k}: ${v}`).join('\n\n');
