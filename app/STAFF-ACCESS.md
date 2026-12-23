@@ -1,0 +1,14 @@
+# Activate invited course access
+
+Email identity and code delivery use Supabase Auth. No passwords or email codes are stored in Fairway Flow. Until configured, the live login explicitly says email sign-in is being set up. The public GitHub Pages login continues to the same-origin Cloudflare app for cookies and staff APIs. Golfer QR entry is unchanged.
+
+1. Create a Supabase project owned by Fairway Flow. Run `backend/migrations/001-course-staff.sql` in its SQL editor. Keep public self-signup disabled.
+2. Configure Supabase Auth custom SMTP for transactional delivery to partner addresses. The existing Cloudflare contact-mail binding only sends to verified recipients and is not used for login codes.
+3. In the **Magic Link** template, show `{{ .Token }}` and tell staff to enter it at the hosted `/manage/` page. Set OTP expiry to 10 minutes. Use a short resend cooldown. The **Invite User** template should say the course manager has invited them and link to the hosted `/manage/` page, where they request an email sign-in code. Do not use a default magic-link callback: this app uses typed codes.
+4. Set Cloudflare Worker secrets `STAFF_AUTH_URL` (project HTTPS URL) and `STAFF_AUTH_SERVICE_KEY` (server service-role key). Never put this key in GitHub variables, HTML, client scripts, or chat. Restart/redeploy the Worker after changing secrets. For local non-demo testing use the same names in the server environment.
+5. Invite the first manager from Supabase's Auth dashboard. Insert their Auth user UUID, lowercase email, actual course map ID and role `manager` into `course_staff`. This is operator-controlled onboarding, not public course claiming. Each email belongs to one course in this initial version. The manager can then invite and remove staff from **Settings → Your course team**.
+6. Test with real invited manager and kitchen addresses: send code, reject a wrong/expired code, sign in, confirm course isolation and role restrictions, invite another staff member, remove their access and confirm their existing session stops working. Confirm delivery before inviting a partner course.
+
+Email sessions last 12 hours and use Secure, HttpOnly, SameSite=Lax cookies. Membership is looked up on each staff request, so revoked users cannot perform further requests. Provider outages fail closed. Open staff streams recheck access before every update and close when access is removed. Removing access does not erase data already seen. The legacy operator bootstrap code remains for administration; configured email auth disables legacy per-course role codes. Demo-code login remains only on the demo server.
+
+Shared-device pairing, multiple-course accounts and a dedicated membership audit log are not included in this first release. Do not leave a manager account signed into a shared kitchen display. Use a dedicated, invited kitchen account instead.

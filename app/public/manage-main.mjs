@@ -1,6 +1,7 @@
 import { html, render, useState, useEffect, useMemo } from './vendor/preact.js';
 import { httpApi } from './ui.mjs';
 import { qr } from './qr.mjs';
+import { EmailLogin, StaffTeam } from './staff-access.mjs';
 import { Manage, Login } from './manage.mjs';
 import { searchCourses, listAt } from '../shared/courses.mjs';
 
@@ -29,13 +30,13 @@ function App() {
   useEffect(() => { if (!course) return; setMap(null); fetch(`/api/map?c=${encodeURIComponent(course)}`).then(r => (r.ok ? r.json() : Promise.reject())).then(setMap, () => setCourse(null)); }, [course]);
   const api = useMemo(() => httpApi(course, 'staff'), [course, who?.staff]);
   if (!who) return html`<p class="loading">Opening…</p>`;
-  if (!who.staff) return html`<${Login} demo=${who.demo} onIn=${(n, out) => { store.set('ff-name', n); setName(n); setWho({ ...who, staff: true, ...out }); if (out?.course) setCourse(out.course); }}/>`;
+  if (!who.staff) return html`<${who.demo ? Login : EmailLogin} demo=${who.demo} onIn=${(n, out) => { store.set('ff-name', n); setName(n); setWho({ ...who, staff: true, ...out }); if (out?.course) setCourse(out.course); }}/>`;
   if (!course) return html`<main class="start"><div><h1>Which course?</h1></div>${!who.demo && html`<${AnyCourse}/>`}<ul>${list.filter(c => who.demo || c.region !== 'Example course').map(c => html`<li key=${c.id}><a href=${`/manage?c=${c.id}`}><img src=${`/photos/small/${c.id}.webp`} alt="" width="112" height="88"/><b>${c.name}</b><span>${c.region}</span></a></li>`)}</ul>${!who.demo && !who.course && !who.role && html`<${Inbox}/>`}</main>`;
   if (!map) return html`<p class="loading">Opening the course…</p>`;
-  return html`<${Manage} key=${course} api=${api} map=${map} name=${name} role=${who.role || undefined} locked=${!!who.role && who.role !== 'manager'} qr=${qr} link=${k => `${location.origin}/play?c=${course}&k=${k}`}
+  return html`<${Manage} key=${course} api=${api} map=${map} name=${name} team=${who.email && who.role === 'manager' ? html`<${StaffTeam} email=${who.email}/>` : null} role=${who.role || undefined} locked=${!!who.role && who.role !== 'manager'} qr=${qr} link=${k => `${location.origin}/play?c=${course}&k=${k}`}
     onLogout=${() => fetch('/api/staff/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(() => setWho({ ...who, staff: false }))}/>`;
 }
 const root = document.getElementById('app'), pick = new URLSearchParams(location.search).get('c');
 if (!still) render(html`<${App}/>`, root);
 else if (pick) location.replace(`${still.base}demo/?side=course`); // no server here, so show the pretend day
-else render(html`<${Login} offline/>`, root);
+else { const endpoint = still.contactEndpoint; const hosted = endpoint && new URL(endpoint).protocol === 'https:' ? new URL('/manage/', endpoint).href : null; render(html`<${EmailLogin} hosted=${hosted}/>`, root); }
