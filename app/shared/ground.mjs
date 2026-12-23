@@ -45,7 +45,7 @@ export function putt(g, ball, cup, stimp = 9.5) {
 // In words a person would use. Never more exact than the survey is.
 export function puttWords(p) {
   const inch = Math.round(Math.abs(p.rise) * 39.37), hill = inch < 2 ? 'Flat' : `${p.rise > 0 ? 'Uphill' : 'Downhill'} ${inch < 12 ? `${inch} in` : `${(inch / 12).toFixed(1).replace(/\.0$/, '')} ft`}`; if (p.steep || p.aim === null) return { hill, line: 'A lot of break here' };
-  const ft = Math.abs(p.aim) * 3.28084, way = p.aim > 0 ? 'right' : 'left'; return { hill, line: ft < 0.35 ? 'Nearly straight' : `Aim ${ft < 0.75 ? 'half a foot' : ft < 1.25 ? 'a foot' : ft < 1.75 ? 'a foot and a half' : `${Math.round(ft)} feet`} ${way}` };
+  const ft = Math.abs(p.aim) * 3.28084, way = p.aim > 0 ? 'right' : 'left'; return { hill, ...(ft < 0.35 ? {} : { brk: p.aim > 0 ? 'Breaks right to left' : 'Breaks left to right' }), line: ft < 0.35 ? 'Nearly straight' : `Aim ${ft < 0.75 ? 'half a foot' : ft < 1.25 ? 'a foot' : ft < 1.75 ? 'a foot and a half' : `${Math.round(ft)} feet`} ${way}` };
 }
 
 // ---------- What a shot plays like ----------
@@ -61,21 +61,24 @@ export const headingOf = (a, b) => ((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180)
 // The wind and temperature right now, from the National Weather Service. Asked for by the course's place, never the golfer's.
 const SIDES = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 export const WEATHER = 'https://api.weather.gov';
-export function readWeather(j) { const p = j?.properties?.periods?.[0]; if (!p) return null; const n = String(p.windSpeed || '').match(/\d+/g)?.map(Number) || [0]; return { mph: Math.round(n.reduce((a, b) => a + b, 0) / n.length), from: Math.max(0, SIDES.indexOf(p.windDirection)) * 22.5, side: p.windDirection || '', f: p.temperatureUnit === 'C' ? Math.round(p.temperature * 1.8 + 32) : p.temperature }; }
+export function readWeather(j) { const p = j?.properties?.periods?.[0]; if (!p) return null; const n = String(p.windSpeed || '').match(/\d+/g)?.map(Number) || [0]; return { mph: Math.round(n.reduce((a, b) => a + b, 0) / n.length), from: Math.max(0, SIDES.indexOf(p.windDirection)) * 22.5, side: p.windDirection || '', f: p.temperatureUnit === 'C' ? Math.round(p.temperature * 1.8 + 32) : p.temperature, rain: p.probabilityOfPrecipitation?.value ?? null, words: p.shortForecast || '' }; }
+// Storm warnings in force where the course is, from the National Weather Service. Only the ones about storms, lightning, tornadoes or hail.
+export function readAlerts(j, now = Date.now()) { return (j?.features || []).map(f => f.properties || {}).filter(a => /thunder|lightning|tornado|hail|severe/i.test(`${a.event} ${a.headline || ''}`) && !(Date.parse(a.ends || a.expires) < now)).map(a => ({ event: a.event, until: Date.parse(a.ends || a.expires) || null, words: a.headline || a.event })).slice(0, 3); }
 // What the nearest station measured. Stations report about once an hour; anything over 90 minutes old is not "now" any more.
 export function readObservation(j, now = Date.now()) { const p = j?.properties; if (!p || p.windSpeed?.value == null) return null; const at = Date.parse(p.timestamp); if (!(at > now - 90 * 60e3)) return null; const kmh = v => (v == null ? null : Math.round(v * 0.621371)), deg = p.windDirection?.value ?? 0, c = p.temperature?.value; return { mph: kmh(p.windSpeed.value), gust: kmh(p.windGust?.value), from: deg, side: SIDES[Math.round(deg / 22.5) % 16], f: c == null ? null : Math.round(c * 1.8 + 32), at, by: 'station' }; }
 // The nearest station's last reading when it is recent, the hourly forecast when it is not. Either way it says which, and when.
 export async function weather(map, get = fetch) { if (!map.origin) return null; const [lon, lat] = toLonLat(map, [map.w / 2, map.h / 2]), ask = async u => { const r = await get(u, { headers: { Accept: 'application/geo+json' } }); if (!r.ok) throw new Error('No weather'); return r.json(); };
   const pt = (await ask(`${WEATHER}/points/${lat.toFixed(2)},${lon.toFixed(2)}`)).properties;
   const [cast, seen] = await Promise.all([ask(pt.forecastHourly).then(readWeather).catch(() => null), pt.observationStations ? ask(pt.observationStations).then(l => l?.features?.[0]?.id ? ask(`${l.features[0].id}/observations/latest`) : null).then(j => readObservation(j)).catch(() => null) : null]);
-  if (seen) return { ...seen, f: seen.f ?? cast?.f ?? null };
-  return cast && { ...cast, at: Date.now(), by: 'forecast' }; }
+  const alerts = await ask(`${WEATHER}/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`).then(j => readAlerts(j)).catch(() => null), soon = cast ? { rain: cast.rain, words: cast.words } : {};
+  if (seen) return { ...seen, ...soon, f: seen.f ?? cast?.f ?? null, alerts };
+  return cast && { ...cast, at: Date.now(), by: 'forecast', alerts }; }
 
 // ---------- Getting it ----------
 const KEEP = 'ff-ground-1', pause = ms => new Promise(r => setTimeout(r, ms));
 async function fetchGrid(map, g, get) {
   const key = address(map, g), box = await globalThis.caches?.open(KEEP).catch(() => null), had = await box?.match(key).catch(() => null); if (had) return read(await had.arrayBuffer(), g);
-  for (let n = 0; n < 5; n++) { try { const r = await get(address(map, g, n)); if (r.ok) { const b = await r.arrayBuffer(), out = read(b, g); if (out) box?.put(key, new Response(b)).catch(() => {}); return out; } } catch { /* no signal, or it is busy */ } await pause(1500 * (n + 1) ** 1.6); } // the service is free, and sometimes slow or busy
+  for (let n = 0; n < 5; n++) { try { const r = await get(address(map, g, n)); if (r.ok) { const b = await r.arrayBuffer(), out = read(b, g); if (out) box?.put(key, new Response(b)).catch(() => {}); return out; } } catch { /* no signal, or it is busy */ } if (globalThis.navigator?.onLine === false) break; await pause(1500 * (n + 1) ** 1.6); } // the service is free, and sometimes slow or busy
   throw new Error('No heights right now');
 }
 // Courses that come with the app carry their heights in one small file, so they work at once and with no signal.

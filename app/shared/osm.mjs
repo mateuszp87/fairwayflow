@@ -47,6 +47,8 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
   for (const r of elements) if (r.type === 'relation' && KIND(r.tags || {})) { const left = r.members.filter(m => m.type === 'way' && m.role !== 'inner').map(m => ways.get(m.ref)?.nodes).filter(n => n?.length > 1).map(n => n.slice());
     while (left.length) { let ring = left.shift(); for (let found = true; found && ring[0] !== ring.at(-1);) { found = false; for (let i = 0; i < left.length; i++) { const n = left[i]; if (n[0] === ring.at(-1)) ring = ring.concat(n.slice(1)); else if (n.at(-1) === ring.at(-1)) ring = ring.concat(n.slice(0, -1).reverse()); else continue; left.splice(i, 1); found = true; break; } } const p = ring.map(n => nodes.get(n)).filter(Boolean); if (p.length > 3) add(KIND(r.tags), p); } }
   for (const e of elements) if (e.type === 'node' && e.tags?.natural === 'tree') { const p = xy([e.lat, e.lon]); if (on(p)) trees.push(p.map(Math.round)); }
+  // Restrooms and drinking water, where the map lists them. A building counts by its middle.
+  const spots = []; for (const e of elements) { const t = e.tags || {}, k = t.amenity === 'toilets' || t.building === 'toilets' ? 'restroom' : t.amenity === 'drinking_water' ? 'water' : null; if (!k) continue; const p = e.type === 'node' ? xy([e.lat, e.lon]) : e.type === 'way' && line(e).length ? centre(line(e).map(xy)) : null; if (p && on(p)) spots.push({ k, at: p.map(v => Math.round(v)) }); }
   areas.sort((a, b) => RANK[a.k] - RANK[b.k]);
   const greens = areas.filter(a => a.k === 'green').map(a => a.p), boxes = areas.filter(a => a.k === 'tee').map(a => centre(a.p));
   const holes = holes18.map((o, i) => {
@@ -57,7 +59,7 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
     return { hole: i + 1, par: Math.max(3, Math.min(5, par)), ...(+o.way.tags.handicap ? { hcp: +o.way.tags.handicap } : {}), path, green: g && g.d < 32 ? g.g : null, yards };
   });
   const label = (c, i) => c.name.replace(/^#\s*(\d+)$/, 'No. $1') || `Course ${i + 1}, ${c.ways.length} holes`, full = which !== null && chosen.name ? (shared(chosen.name, name) ? chosen.name : `${name}, ${chosen.name}`) : name;
-  return { id, name: full, region, tz, ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths };
+  return { id, name: full, region, tz, ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths, ...(spots.length ? { spots } : {}) };
 }
 
 // Clubs with 27 or 36 holes have several of each number. Use the course names on the map when it has them.
@@ -129,7 +131,7 @@ export async function loadCourse(c, { get = fetch, first = 7000 } = {}) {
   // A course that is only a dot needs a wider look around it.
   const dot = c.bounds.n - c.bounds.s < 0.001, g = dot ? 0.0115 : 0.0012, b = c.bounds, s = b.s - g, n = b.n + g, w = b.w - g * (dot ? 1.35 : 1), e = b.e + g * (dot ? 1.35 : 1); let elements = null;
   if ((n - s) * (e - w) > 0.02) throw new Error('big');
-  const box = `(${s},${w},${n},${e})`, q = `[out:json][timeout:20];(nwr["golf"]${box};way["leisure"="golf_course"]${box};nwr["natural"~"^(wood|water|tree|sand|beach)$"]${box};way["landuse"="forest"]${box};way["highway"~"^(path|service|track|footway)$"]${box};way["building"]${box};);out body;>;out skel qt;`;
+  const box = `(${s},${w},${n},${e})`, q = `[out:json][timeout:20];(nwr["golf"]${box};way["leisure"="golf_course"]${box};nwr["natural"~"^(wood|water|tree|sand|beach)$"]${box};way["landuse"="forest"]${box};way["highway"~"^(path|service|track|footway)$"]${box};way["building"]${box};nwr["amenity"~"^(toilets|drinking_water)$"]${box};);out body;>;out skel qt;`;
   const four = async (w, s, e, n, deep) => { // busy places are more than the map hands out at once, so ask in quarters
     const r = await get(`${MAP}?bbox=${[w, s, e, n].map(x => x.toFixed(5))}`); if (r.status !== 400 || deep > 1) return r;
     const x = (w + e) / 2, y = (s + n) / 2, all = new Map(); for (const b of [[w, s, x, y], [x, s, e, y], [w, y, x, n], [x, y, e, n]]) { const q = await four(...b, deep + 1); if (!q.ok) return q; for (const i of (await q.json()).elements) all.set(i.type + i.id, i); }

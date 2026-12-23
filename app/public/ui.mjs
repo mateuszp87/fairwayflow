@@ -5,6 +5,8 @@ import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from './v
 // A page can only have one main area, so screens shown inside the public site use a plain box.
 export const Root = () => (globalThis.FF_PREVIEW ? 'div' : 'main');
 
+// With AM or PM, for the few places a time stands on its own (a finish time).
+export const clockAm = (ms, tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(ms);
 export const clockText = (ms, tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(ms).replace(/\s?[AP]M/i, '');
 // Minutes since midnight at the course, the way the server wants a time of day.
 export const minuteOfDay = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).formatToParts(ms).map(x => [x.type, +x.value])); return (p.hour % 24) * 60 + p.minute; };

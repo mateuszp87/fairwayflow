@@ -50,3 +50,13 @@ test('tees keep the names on their own card', () => {
   assert.deepEqual(readCard(holes, { tees: Object.entries(names).map(([k, v]) => ({ tee_key: k, tee_name: v, yardage: 1 })) }, 9).tees.map(t => t.name), ['VII/VI', 'Tortoise', 'White', "Men's Senior"]);
 });
 test('the test course has the tees on its own card', () => { const m = JSON.parse(fs.readFileSync(new URL('../public/maps/pine-ridge.json', import.meta.url))); assert.deepEqual(m.tees.map(t => [t.name, t.yards.reduce((a, b) => a + b, 0)]), [['One', 6541], ['One/Two', 6415], ['Two', 6207], ['Two/Three', 5886], ['Three', 5703], ['Three/Four', 5368], ['Four', 5125]]); });
+
+test('a card for another course at the same club is not used', async () => {
+  const { otherCourse } = await import('../shared/scorecard.mjs');
+  assert.equal(otherCourse('Bethpage Black', 'Green At Bethpage State Park Golf Course'), true);
+  assert.equal(otherCourse('Bethpage Black', 'Bethpage State Park - Black Course'), false);
+  assert.equal(otherCourse('Pinehurst No. 2', 'Pinehurst No. 4'), true);
+  assert.equal(otherCourse('Pinehurst No. 2', 'Pinehurst #2'), false);
+  assert.equal(otherCourse('Pine Ridge Golf Club', 'Pine Ridge Golf Course'), false, 'no telling words on either side');
+  assert.equal(otherCourse('Torrey Pines South', 'Torrey Pines Golf Course'), false, 'only one side names a course');
+});

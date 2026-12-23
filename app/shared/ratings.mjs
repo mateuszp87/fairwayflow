@@ -1,0 +1,79 @@
+// Course Rating and Slope Rating from GolfCourseAPI, fetched a few courses a night and kept privately on our server.
+// Their terms let us store what they return and use it inside our own app, never share it on, so the server hands out
+// one course at a time to the app and has no way to list everything. Nothing here runs in the browser except `fillTees`.
+
+const STATES = { alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE', 'district of columbia': 'DC', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ', 'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY', 'puerto rico': 'PR' };
+// "Springfield, Oregon" -> "OR"; "OR" stays "OR".
+export const stateOf = region => { const last = String(region || '').split(',').pop().trim(); return STATES[last.toLowerCase()] || (/^[A-Z]{2}$/.test(last) ? last : null); };
+
+const SKIP = new Set(['golf', 'club', 'course', 'courses', 'the', 'gc', 'cc', 'g', 'c', 'country', 'links', 'resort', 'and', 'at', 'of', 'tpc', 'combo', 'hole', 'holes', '9', '18', '27', '36', 'main', 'regulation', 'municipal', 'muni', 'public', 'state', 'park']);
+export const words = s => String(s || '').toLowerCase().replace(/no\.?\s*(\d)/g, 'no$1').replace(/#\s*(\d)/g, 'no$1').split(/[^a-z0-9]+/).filter(w => w && !SKIP.has(w));
+const km = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; };
+
+// The search result that is this course, or null. A wrong course is worse than none, so every test must pass.
+export function pickCourse(results, want) {
+  const w = words(want.name), st = want.state || stateOf(want.region);
+  let best = null;
+  for (const c of results || []) {
+    const name = `${c.club_name || ''} ${c.course_name || ''}`, theirs = words(name), hit = w.filter(x => theirs.includes(x)).length, at = c.location;
+    if (!hit || hit < Math.min(2, w.length)) continue;
+    const club = words(c.club_name), extra = words(c.course_name).filter(x => !club.includes(x) && !w.includes(x)); if (extra.length) continue; // another course at the same club: Sheep Ranch at Bandon Dunes, North at Torrey Pines
+    if (st && at?.state && at.state !== st) continue;
+    const d = want.lat != null && at?.latitude != null ? km({ lat: want.lat, lon: want.lon }, { lat: at.latitude, lon: at.longitude }) : null;
+    if (d !== null && d > 4) continue;
+    const score = hit * 10 - (d ?? 2);
+    if (!best || score > best.score) best = { c, score };
+  }
+  return best?.c || null;
+}
+
+// Their course record, cut down to what the scorecard needs. A rating outside what the USGA uses is dropped, not shown.
+export function teesFrom(course) {
+  const out = new Map(), ok = (cr, sl, n) => (n <= 9 ? cr >= 25 && cr <= 42 : cr >= 50 && cr <= 82) && sl >= 55 && sl <= 155;
+  for (const [who, list] of Object.entries(course?.tees || {})) for (const t of list || []) {
+    const name = String(t.tee_name || '').trim(); if (!name) continue;
+    const key = name.toLowerCase(), row = out.get(key) || { name, yards: t.total_yards || null, par: t.par_total || null, holes: t.number_of_holes || null };
+    const n = t.number_of_holes || 18, cr = +t.course_rating, sl = Math.round(+t.slope_rating);
+    if (ok(cr, sl, n)) row[who === 'female' ? 'women' : 'men'] = [cr, sl];
+    row.yards ||= t.total_yards || null; out.set(key, row);
+  }
+  return [...out.values()].filter(t => t.men || t.women);
+}
+
+// Put ratings on the course's own tees. Same name and within 2% of the yards, or, when the names differ, the one tee
+// within 1% of the yards. Tees that already have a rating keep it.
+export function fillTees(tees, rated) {
+  let n = 0; const sum = a => a.reduce((x, y) => x + y, 0);
+  for (const t of tees || []) {
+    if (t.men && t.women) continue;
+    const yd = sum(t.yards || []), near = r => r.yards && yd && Math.abs(r.yards - yd) <= yd * 0.02;
+    let r = rated.find(r => r.name.toLowerCase() === t.name.toLowerCase() && near(r));
+    if (!r) { const close = rated.filter(r => r.yards && yd && Math.abs(r.yards - yd) <= yd * 0.01); if (close.length === 1) r = close[0]; }
+    if (!r) continue;
+    for (const who of ['men', 'women']) if (!t[who] && r[who]) { t[who] = r[who]; t.from = { ...(t.from || {}), [who]: 'GolfCourseAPI' }; n++; }
+  }
+  return n;
+}
+
+// One night's work: up to `budget` requests, most-wanted courses first. A course not found is tried again in 30 days.
+// store: get/put/list over keys; get: fetch-like for their API (already signed). Stops at their daily limit.
+export async function nightly({ store, ask, budget = 30, now = Date.now() }) {
+  const queue = (await store.get('queue')) || {}, done = [];
+  const order = Object.entries(queue).filter(([, q]) => !(q.retry > now)).sort((a, b) => (b[1].want || 0) - (a[1].want || 0) || (a[1].at || 0) - (b[1].at || 0));
+  let used = 0;
+  for (const [key, q] of order) {
+    if (used + 2 > budget) break;
+    try {
+      used++; const found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(q.query || q.name)}`)).courses, q);
+      if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, 'not found']); continue; }
+      used++; const c = (await ask(`/v1/courses/${found.id}`)); const course = c.course || c, tees = teesFrom(course);
+      await store.put(`c:${key}`, { at: now, id: found.id, name: `${course.club_name} / ${course.course_name}`, lat: course.location?.latitude ?? null, lon: course.location?.longitude ?? null, tees });
+      delete queue[key]; done.push([key, `${tees.length} rated tees`]);
+    } catch (e) { if (e.status === 429) break; queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); }
+  }
+  await store.put('queue', queue);
+  return { used, done };
+}
+
+// The queue key for a course: its id in our app, or for the starter list a name and state.
+export const keyOf = c => (c.id ? String(c.id) : `${words(c.name).join('-')}@${c.state}`).slice(0, 80);

@@ -97,3 +97,10 @@ test('walking past the forward tees does not move where the drive started', () =
   let at; for (const y of [-12, -2, 1, 14, 40, 60, 210]) at = R.teedFrom(at, [0, y], [0, 0]); assert.deepEqual(at, [0, 1]);
   assert.equal(R.teedFrom(undefined, [0, 40], [0, 0]), undefined);
 });
+
+test('restrooms and drinking water on the map come with the course', () => {
+  const els = club(9); els.push({ type: 'node', id: 9001, lat: 44 + 100 / 111320, lon: -123 + 60 / 80000, tags: { amenity: 'toilets' } }, { type: 'node', id: 9002, lat: 44 + 200 / 111320, lon: -123 + 300 / 80000, tags: { amenity: 'drinking_water' } }, { type: 'node', id: 9003, lat: 45, lon: -120, tags: { amenity: 'toilets' } });
+  const m = courseFromOsm(els, { id: 'w9', name: 'Test' });
+  assert.deepEqual(m.spots.map(s => s.k).sort(), ['restroom', 'water'], 'the far-away one is left out');
+  assert.equal(courseFromOsm(club(9), { id: 'w10', name: 'Test' }).spots, undefined);
+});

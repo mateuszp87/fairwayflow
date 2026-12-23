@@ -18,7 +18,7 @@ The phone apps live in `mobile/`. They are the golfer app from `app/public`, wra
 
 ## Store listing (draft)
 
-- **Name:** Fairway Flow
+- **Store name:** Fairway Flow: Golf GPS & Pace (another app already uses plain "Fairway Flow"). The name under the icon stays Fairway Flow.
 - **Subtitle (30):** Golf GPS, scores and pace
 - **Keywords (100):** golf,gps,yardage,rangefinder,scorecard,handicap,pace of play,greens,caddie,course map,tee times
 - **Promotional text:** Yards to the pin, a real look at the green, and the group ahead before you hit.
@@ -49,6 +49,28 @@ The phone apps live in `mobile/`. They are the golfer app from `app/public`, wra
 ## Screenshots
 
 6.9 inch iPhone screenshots (1290 by 2796) are made from the live app: hole screen, course page, start a round, score sheet, birdie, clubhouse, You. Google Play takes the same pictures.
+
+## Building the store versions (no Mac needed)
+
+GitHub builds both store apps on its own machines: Actions > Release > Run workflow, type the version (like 1.0). The build number goes up by itself each run.
+
+- **iPhone:** signs the app with your Apple team and uploads it to App Store Connect, where it shows up in TestFlight about 15 minutes later.
+- **Android:** makes a signed `.aab` file. Download it from the run page and upload it to Google Play Console (the first upload has to be by hand; later ones can be automated).
+
+Before the first run, you add these in GitHub (Settings > Secrets and variables > Actions). Claude never sees or types them.
+
+| Name | Kind | Where it comes from |
+|---|---|---|
+| `FAIRWAY_SERVER` | variable | The live server address the apps talk to |
+| `APPLE_TEAM_ID` | secret | developer.apple.com > Membership, 10 characters |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | secret | App Store Connect > Users and Access > Integrations > App Store Connect API, a key with the App Manager role |
+| `ASC_KEY_P8` | secret | The `.p8` file from that page, pasted in whole (Apple lets you download it once) |
+| `ANDROID_KEYSTORE_BASE64` | secret | Your upload key, made once with `keytool` and turned into text with `base64` |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secret | The password and name you chose when making that key |
+
+Also once, in App Store Connect: create the app record (name Fairway Flow, the app id, SKU anything) before the first upload. Keep a copy of the Android upload key somewhere safe; Google Play App Signing can reset a lost one, but it takes days.
+
+The app already tells Apple it uses no special encryption, so uploads skip the export question.
 
 ## Order of work
 

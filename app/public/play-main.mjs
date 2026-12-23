@@ -1,5 +1,6 @@
 // The golfer app from the first screen: pick any course, carry on with a round, or look back at old ones.
 import { html, render, useState, useEffect, useRef } from './vendor/preact.js';
+import { fillTees } from '../shared/ratings.mjs';
 import { httpApi, duration, saved } from './ui.mjs';
 import { Golfer, Icon, TABS } from './golfer.mjs';
 import { You } from './you.mjs';
@@ -27,14 +28,22 @@ async function getCourse(c) {
   const map = await loadCourse(which ? { ...c, id, which: +which } : c).catch(e => { e.course = c; throw e; }); remember(map); R.write(`ff-map-${id}`, map); return map;
 }
 // The real scorecard arrives a moment after the course opens. Once a round has started its tees stay as they are.
-const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return map; };
+// Ratings for tees the card has none for, from our server (which keeps GolfCourseAPI's privately). Kept on the phone a month.
+// Never holds up the course for more than a moment, and a course the server doesn't know yet joins its nightly list.
+const rated = async m => {
+  if (server === null || !m?.tees?.some(t => !t.men && !t.women) || !/^[\w-]{1,40}$/.test(String(m.id))) return m;
+  const k = `ff-gca-${m.id}`, kept = R.read(k, null); let tees = kept && Date.now() - kept.at < 30 * 864e5 ? kept.tees : null;
+  if (!tees) try { const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), o = m.origin || {}, r = await fetch(`${server}/api/ratings?${new URLSearchParams({ c: m.id, name: m.name || '', region: m.region || '', lat: o.lat ?? '', lon: o.lon ?? '' })}`, { signal: ctl.signal }); clearTimeout(stop); const j = r.ok ? await r.json() : null; tees = j?.tees || []; if (j && !j.queued) R.write(k, { at: Date.now(), tees }); } catch { tees = []; }
+  fillTees(m.tees, tees); return m;
+};
+const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return R.withRates(map); };
 async function dress(map, tell) {
   if (map.card || !/^[wrnx]/.test(map.id) || !map.origin) return; const key = `ff-nocard-${map.id}`; if (Date.now() - R.read(key, 0) < 7 * 864e5) return;
   let found; try { found = await findCard(map); } catch { return; } // no signal, or today's share of lookups is used up: ask again next time
   if (!found) return R.write(key, Date.now()); if (R.openRound()?.course === map.id && !R.openRound().done) return;
   Object.assign(map, withCard(map, found.card, { id: found.id })); if (!map.making) R.write(`ff-map-${map.id}`, map); remember(map); tell();
 }
-function remember(map) { const list = [{ id: map.id, name: map.name, region: map.region, holes: map.holes.length, par: map.holes.reduce((n, h) => n + h.par, 0), ...(map.mine ? { mine: true } : {}) }, ...kept().filter(x => x.id !== map.id)]; const open = R.openRound(), safe = x => x.mine || (open && !open.done && open.course === x.id); for (const x of list.slice(8).filter(x => !safe(x))) { saved.set(`ff-map-${x.id}`, null); list.splice(list.indexOf(x), 1); } R.write(KEPT, list); }
+function remember(map) { const list = [{ id: map.id, name: map.name, region: map.region, holes: map.holes.length, par: map.holes.reduce((n, h) => n + h.par, 0), ...(map.origin ? { lat: map.origin.lat - map.h / map.origin.my / 2, lon: map.origin.lon + map.w / map.origin.mx / 2 } : {}), ...(map.mine ? { mine: true } : {}) }, ...kept().filter(x => x.id !== map.id)]; const open = R.openRound(), safe = x => x.mine || (open && !open.done && open.course === x.id); for (const x of list.slice(8).filter(x => !safe(x))) { saved.set(`ff-map-${x.id}`, null); list.splice(list.indexOf(x), 1); } R.write(KEPT, list); }
 listAt(new URL('courses-us.json', import.meta.url));
 // A small look at the course from above, for the list.
 const look = c => { if (c.lat === undefined || c.lat < 17 || (c.lat > 49.4 && c.lon > -130) || c.lon > -66) return null; const z = 14, [x, y] = tileAt([c.lon, c.lat], z), size = 116, at = v => -Math.max(0, Math.min(size - 58, (v % 1) * size - 29)); return `background:url(${quick.url([z, Math.floor(x), Math.floor(y)])}) ${at(x)}px ${at(y)}px/${size}px #46553f`; };
@@ -60,20 +69,23 @@ const wideNow = () => matchMedia('(min-width:900px)').matches;
 function Home({ open, busy, error, ask = '' }) {
   const [wide, setWide] = useState(wideNow); useEffect(() => { const q = matchMedia('(min-width:900px)'), f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
   const [text, setText] = useState(''), [found, setFound] = useState(null), [note, setNote] = useState(''), [looking, setLooking] = useState(false), at = useRef(null), turn = useRef(0), nearby = useRef(false);
-  const box = useRef(), round = R.openRound(), recent = kept();
+  const box = useRef(), round = R.openRound(), recent = kept(), [around, setAround] = useState(null), [allowed, setAllowed] = useState(saved.get('ff-location'));
   useEffect(() => { const q = text.trim(); if (nearby.current) { nearby.current = false; return; } if (q.length < 2) { setFound(null); return; } const mine = ++turn.current, timer = setTimeout(async () => { const slow = setTimeout(() => mine === turn.current && setLooking(true), 250); setNote(''); try { const r = await searchCourses(q, { at: at.current, early: r => { clearTimeout(slow); if (mine === turn.current) setFound(r); } }); if (mine === turn.current) setFound(r); } catch { if (mine === turn.current) setNote('Search needs a signal. Courses you have already opened are below.'); } clearTimeout(slow); if (mine === turn.current) setLooking(false); }, 160); return () => clearTimeout(timer); }, [text]);
   useEffect(() => { const t = setTimeout(() => allCourses().catch(() => {}), 600); return () => clearTimeout(t); }, []); // ready before anyone types
-  const near = () => { if (!navigator.geolocation) return setNote('This browser will not share location. Search by name instead.'); setLooking(true); setNote(''); navigator.geolocation.getCurrentPosition(async p => { at.current = { lat: p.coords.latitude, lon: p.coords.longitude }; try { const r = await coursesNear(at.current.lat, at.current.lon); turn.current++; if (box.current?.value) { nearby.current = true; setText(''); } setFound(r); if (!r.length) setNote('No courses within 40 miles. Try searching by name.'); } catch { setNote('That search did not go through. Try again in a moment.'); } setLooking(false); }, () => { setLooking(false); setNote('Location is off. Search by name instead.'); }, { timeout: 12_000, maximumAge: 300_000 }); };
+  useEffect(() => { if (allowed === 'on') near(true); }, []); // location already allowed: the nearby list fills itself
+  // Location is asked for once, here, with the reason. After a yes it stays on whenever the app is open, and the hole screens use it too.
+  const near = (quiet = false) => { if (!navigator.geolocation) return setNote('This phone will not share location. Search by name instead.'); if (!quiet) setLooking(true); setNote(''); navigator.geolocation.getCurrentPosition(async p => { saved.set('ff-location', 'on'); setAllowed('on'); at.current = { lat: p.coords.latitude, lon: p.coords.longitude }; try { const r = await coursesNear(at.current.lat, at.current.lon); setAround(r.slice(0, 12)); if (!r.length) setNote('No courses within 40 miles. Try searching by name.'); } catch { if (!quiet) setNote('That search did not go through. Try again in a moment.'); } setLooking(false); }, e => { setLooking(false); if (e?.code === 1) { saved.set('ff-location', 'no'); setAllowed('no'); } if (!quiet) setNote('Location is off, so search by name. You can turn it on in Settings.'); }, { timeout: 12_000, maximumAge: 300_000 }); };
   const item = c => html`<li key=${c.id}><button disabled=${!!busy} onClick=${() => open(c)}>${look(c) ? html`<span class="pinn look" style=${look(c)}></span>` : html`<span class="pinn"><${Icon} name="map-pin"/></span>`}<span><b>${c.name}</b><small>${c.miles !== undefined ? `${c.miles < 10 ? c.miles.toFixed(1) : Math.round(c.miles)} miles, ` : ''}${c.region}${c.holes ? `, ${c.holes} holes, par ${c.par}` : ''}</small>${c.drawn !== undefined && c.drawn < 9 ? html`<small class="soon">Holes not mapped yet</small>` : ''}</span>${busy === c.id ? html`<em>Opening…</em>` : html`<${Icon} name="chevron-right"/>`}</button></li>`;
   return html`<main class="a-home"><${Page} flat=${!wide}/><div class="h-in"><h1>Find a course</h1>${ask && html`<p class="h-ask" role="status">${ask}</p>`}
     <form class="a-find" role="search" onSubmit=${e => e.preventDefault()}><label class="sr" for="q">Course name</label><${Icon} name="search"/><input id="q" ref=${box} type="search" value=${text} autocomplete="off" placeholder="Course name or town" onInput=${e => setText(e.target.value)}/></form>
-    <button class="quiet near" onClick=${near}><${Icon} name="locate-fixed"/>Courses near me</button>
+    ${!allowed && !found && html`<section class="h-loc"><${Icon} name="map-pin"/><div><b>See courses near you</b><p>Find courses close by and get your yardages on the course. Only used while the app is open or during a round.</p><div class="h-loc-do"><button class="main" onClick=${() => near()}>Use my location</button><button class="word" onClick=${() => { saved.set('ff-location', 'later'); setAllowed('later'); }}>Not now</button></div></div></section>`}
+    ${allowed && allowed !== 'on' && !found && html`<button class="quiet near" onClick=${() => near()}><${Icon} name="locate-fixed"/>Courses near me</button>`}
     ${error && html`<p class="error" role="alert">${error}</p>`}${note && html`<p class="why" role="status">${note}</p>`}${looking && html`<p class="why" role="status">Looking…</p>`}
     ${found && !looking && html`<section><h2>${found.length ? (text ? 'Courses' : 'Near you') : 'No course by that name'}</h2>${found.length ? html`<ul class="a-courses">${found.map(item)}</ul>` : html`<p class="why">Try the town, or fewer words.</p>`}</section>`}
     ${!found && round && !round.done && html`<button class="resume" onClick=${() => open({ id: round.course, name: round.name })}><span><b>Carry on at ${round.name}</b><small>Hole ${round.hole}${Object.keys(round.scores).length ? `, ${Object.keys(round.scores).length} holes scored` : ''}</small></span><${Icon} name="chevron-right"/></button>`}
     ${!found && recent.length > 0 && html`<section><h2>Your courses</h2><ul class="a-courses">${recent.map(item)}</ul></section>`}
-    ${!found && !recent.length && html`<ul class="what"><li><b>Yards that play true</b>Front, pin and back, with hills, wind and cold worked in</li><li><b>Greens in 3D</b>Real slopes, so you know which way a putt runs</li><li><b>Your card and your game</b>Scores, shots on the hole, and what to work on</li><li><b>The group ahead and your wait</b>At courses that use Fairway Flow</li></ul>`}
-    <p class="foot">Free, with no account. Your scores stay on this phone. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div></main>`;
+    ${!found && around?.length > 0 && html`<section><h2>Near you</h2><ul class="a-courses">${around.filter(c => !recent.some(x => x.id === c.id || x.name === c.name)).map(item)}</ul></section>`}
+    <p class="foot">Free, no account needed. Your scores stay on this phone${server === null ? '' : ' unless you sign in to back them up'}. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div></main>`;
 }
 
 // On the website the app has a way back to the site, and to the list of courses. The installed app does not need one.
@@ -92,7 +104,7 @@ function App() {
   const [first, setFirst] = useState(null), open = async (c, at = null) => {
     setBusy(c.id); setError(''); setNote('');
     try {
-      const m = typed(await getCourse(c)), can = server === null ? null : await fetch(`${server}/api/courses`).then(r => r.json()).catch(() => null); let on = !!can?.courses.some(x => x.id === m.id) || (!!can && R.read(LIVE(m.id), null) === today()); setAny(!!can?.any);
+      const m = await rated(typed(await getCourse(c))), can = server === null ? null : await fetch(`${server}/api/courses`).then(r => r.json()).catch(() => null); let on = !!can?.courses.some(x => x.id === m.id) || (!!can && R.read(LIVE(m.id), null) === today()); setAny(!!can?.any);
       if (can && mate.current) { try { await httpApi(m.id).post('mate', { code: mate.current }); R.write(LIVE(m.id), today()); on = true; setNote('You are in. Your scores and your friends’ scores show on everyone’s card.'); } catch (e) { setNote(e.message); } mate.current = null; }
       try { if (key.current) sessionStorage.setItem(`ff-${m.id}`, key.current); else key.current = sessionStorage.getItem(`ff-${m.id}`); } catch { /* private mode */ } // today's code stays out of the address bar, so shared links do not carry it
       setFirst(at); setLive(on); setMap(m); dress(m, () => redraw(n => n + 1)); document.title = `${m.name}, Fairway Flow`; { const url = `${location.pathname}?c=${encodeURIComponent(m.id)}`; if (history.state?.in || new URLSearchParams(location.search).get('c')) history.replaceState({ in: true }, '', url); else history.pushState({ in: true }, '', url); }

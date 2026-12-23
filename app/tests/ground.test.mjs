@@ -29,7 +29,20 @@ test('the packed heights of Pine Ridge open and cover every green', () => {
   map.holes.forEach((h, i) => { const c = h.green.reduce((a, p) => [a[0] + p[0] / h.green.length, a[1] + p[1] / h.green.length], [0, 0]), q = g.greens[i]; assert.ok(c[0] > q.x0 + 20 && c[0] < q.x0 + q.w * q.step - 20); assert.ok(Math.abs(G.heightAt(q, c) - G.heightAt(g.course, c)) < 1.2, `hole ${h.hole}`); });
   const six = map.holes[5]; assert.ok(G.heightAt(g.course, six.path[0]) - G.heightAt(g.course, six.path.at(-1)) > 24); // it drops about 90 feet
 });
-test('weather is read plainly', () => { assert.deepEqual(G.readWeather({ properties: { periods: [{ windSpeed: '5 to 9 mph', windDirection: 'SW', temperature: 61, temperatureUnit: 'F' }] } }), { mph: 7, from: 225, side: 'SW', f: 61 }); assert.equal(G.readWeather({}), null); });
+test('weather is read plainly', () => { assert.deepEqual(G.readWeather({ properties: { periods: [{ windSpeed: '5 to 9 mph', windDirection: 'SW', temperature: 61, temperatureUnit: 'F' }] } }), { mph: 7, from: 225, side: 'SW', f: 61, rain: null, words: '' }); assert.equal(G.readWeather({ properties: { periods: [{ windSpeed: '5 mph', windDirection: 'N', temperature: 61, temperatureUnit: 'F', probabilityOfPrecipitation: { value: 40 }, shortForecast: 'Chance Showers' }] } }).rain, 40); assert.equal(G.readWeather({}), null); });
 
 test('altitude and cold move the number about as much as launch monitors say', () => { const yd = m => Math.round(m * 1.09361), d = 250 / 1.09361; assert.equal(yd(G.plays(d, 0, { mph: 0, from: 0, f: 60 }, 0).metres), 252); assert.equal(yd(G.plays(d, 0, null, 0, 5280).metres), 235); assert.equal(G.plays(d, 0, null, 0, 300).thin, 0); });
 test('a station reading is used when it is recent, and says so', () => { const now = Date.parse('2026-12-18T18:00:00Z'), j = t => ({ properties: { timestamp: t, windSpeed: { value: 16 }, windDirection: { value: 225 }, windGust: { value: 32 }, temperature: { value: 10 } } }); assert.deepEqual(G.readObservation(j('2026-12-18T17:35:00Z'), now), { mph: 10, gust: 20, from: 225, side: 'SW', f: 50, at: Date.parse('2026-12-18T17:35:00Z'), by: 'station' }); assert.equal(G.readObservation(j('2026-12-18T15:00:00Z'), now), null); assert.equal(G.readObservation({ properties: { windSpeed: { value: null } } }, now), null); });
+
+test('a breaking putt says which way it breaks, the opposite way to the aim', async () => {
+  const { puttWords } = await import('../shared/ground.mjs');
+  assert.equal(puttWords({ rise: 0.1, aim: -0.9, steep: false }).brk, 'Breaks left to right');
+  assert.equal(puttWords({ rise: 0.1, aim: 0.9, steep: false }).brk, 'Breaks right to left');
+  assert.equal(puttWords({ rise: 0, aim: 0.05, steep: false }).brk, undefined);
+});
+
+test('storm warnings: only storms, only current', () => {
+  const now = Date.parse('2026-06-13T16:00:00Z'), f = (event, ends, headline = '') => ({ properties: { event, ends, headline } });
+  const got = G.readAlerts({ features: [f('Severe Thunderstorm Warning', '2026-06-13T17:00:00Z', 'Severe Thunderstorm Warning until 10:00 AM PDT'), f('Heat Advisory', '2026-06-13T20:00:00Z'), f('Tornado Warning', '2026-06-13T15:00:00Z')] }, now);
+  assert.equal(got.length, 1); assert.equal(got[0].event, 'Severe Thunderstorm Warning'); assert.equal(G.readAlerts(null).length, 0);
+});

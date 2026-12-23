@@ -7,8 +7,11 @@
   "compatibility_date": "2026-11-01",
   "build": { "command": "npm run site:live" },
   "assets": { "directory": "app/out", "binding": "ASSETS", "run_worker_first": ["/api/*"], "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "RATINGS", "class_name": "Ratings" }, { "name": "GOLFERS", "class_name": "Golfers" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ratings"] }, { "tag": "v3", "new_sqlite_classes": ["Golfers"] }],
+  // Golfer sign-in (optional for golfers): GOOGLE_CLIENT_ID and APPLE_SERVICE_ID are set as variables in Cloudflare. Without them, sign-in stays hidden.
+  // 3:17 in the morning, Pacific time: fetch the next courses' Course Rating and Slope Rating (needs the GOLFCOURSEAPI_KEY secret).
+  "triggers": { "crons": ["17 11 * * *"] },
   "send_email": [{ "name": "MAIL" }],
   "observability": { "enabled": true }
 }
