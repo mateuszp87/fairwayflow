@@ -33,3 +33,16 @@ At the end of the day, the course and we want to know:
 - groups on the tee sheet, groups checked in, groups marked No phone
 - how long after arrival groups checked in, if we can tell
 - how much of each checked-in round had a position (holes with a spot vs holes played)
+
+## 5. Kinds of course messages (decided Dec 23)
+
+The course can send a group four kinds of message. Each needs a kind so the golfer app can treat it right:
+
+| Kind | Golfer can mute it | Example |
+|---|---|---|
+| Weather and lightning | No | "Play is on hold. Head to the nearest shelter." |
+| Pace nudge | Yes, and capped per round | "The hole ahead is clear, feel free to keep moving." |
+| Food ready | Yes | "Your order is ready at the turn." |
+| Note from staff | Yes | "Cart path only on 7 today." |
+
+Messages go to every phone in the group that allowed notifications, and show in the app for the rest. Pace nudges should be worded as help, never as a warning.
