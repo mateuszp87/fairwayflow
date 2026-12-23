@@ -5,6 +5,7 @@ import { Golfer } from './golfer.mjs';
 import { Manage } from './manage.mjs';
 import { Day } from './day.mjs';
 import { qr } from './qr.mjs';
+import {previewPainted,previewFailed} from './preview-ready.mjs';
 
 const SEED = 41, wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Scrolls inside the pretend screens only, so the page itself never moves.
@@ -75,13 +76,19 @@ export function startTour(root, map) {
     if (innerWidth <= 900) buttons[n].parentElement.parentElement.scrollTo({ left: buttons[n].parentElement.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' });
     // The next screens are built on top of the old ones, unseen, and then fade in over them. There is never an empty moment in between.
     clearInterval(tour2); target = [null, null]; aim = held = null; clock.hidden = true; await wait(30); if (!alive()) return;
-    day?.stop(); const d = day = new Day(map, { scene: 'slow', seed: SEED, speed: 4 }); const who = s.who?.(d); if (s.join) d.mine = null; else if (who) d.follow(who); d.slowId = slowOne(d)?.group; if (s.begin) await s.begin(d); d.push();
+    day?.stop(); const d = day = new Day(map, { scene: 'slow', seed: SEED, speed: 4 }); const who = s.who?.(d); if (s.join) d.mine = null; else if (who) d.follow(who); d.slowId = slowOne(d)?.group; if (s.begin) await s.begin(d); d.push();if(!alive()){d.stop();return;}
     const g = d.view('staff').groups.find(g => g.id === d.mine), name = g ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(g.tee).replace(/\s?[AP]M/, '') : ''; title.textContent = s.label || 'The course’s screen'; owner.textContent = name ? `A phone in the ${name} group` : 'A golfer’s phone';
-    const old = sides.slice(); sides.forEach((el, i) => { for (const x of [...el.parentElement.querySelectorAll(':scope>.app')]) if (x !== el) { render(null, x); x.remove(); } if (i && solo) return; const n = el.cloneNode(false); n.style.opacity = 0; n.dataset.group = name; el.after(n); sides[i] = n; }); const [phone, staff] = sides; tell(s.say[0]); turn(s.side ?? (s.ring[0] ? 0 : 1));
+    const old = sides.slice(),fresh=old.map((el,i)=>{for(const x of [...el.parentElement.querySelectorAll(':scope>.app')])if(x!==el){render(null,x);x.remove();}if(i&&solo)return el;const n=el.cloneNode(false);n.style.opacity=0;n.dataset.group=name;el.after(n);return n;});const [phone,staff]=fresh;tell(s.say[0]);turn(s.side??(s.ring[0]?0:1));
     
     render(html`<${Golfer} key=${mine} api=${d.api('golfer')} map=${map} dayKey=${s.join ? 'DEMO' : undefined} startJoin=${!!s.join} start=${s.tab || 'hole'} canLocate=${false} memory quiet/>`, phone);
     if (!solo) render(html`<${Manage} key=${mine} api=${d.api('staff')} map=${map} name="You" canPrint=${false} only=${s.screen} qr=${qr} link=${() => new URL('play', new URL('.', import.meta.url)).href}/>`, staff);
-    await wait(calm ? 60 : 260); const swap = sides.map((n, i) => { if (n === old[i]) return; n.style.opacity = ''; return n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? 1 : 180, easing: 'linear' }).finished.then(() => { if (old[i].isConnected) { render(null, old[i]); old[i].remove(); } }); }); await Promise.all(swap); if (!alive()) return; target = golferOnly(s.ring); visit(target, s.hold * 1000);
+    const painted=await Promise.all(fresh.map((n,i)=>i&&solo?true:previewPainted(n,{current:alive}).catch(()=>{if(alive())previewFailed(n.parentElement);return false;})));
+    const discard=()=>fresh.forEach((n,i)=>{if(n!==old[i]&&n.isConnected){render(null,n);n.remove();}});
+    if(!alive()||painted.some(ok=>!ok)){discard();d.stop();return;}
+    await Promise.all(fresh.map((n,i)=>{if(n===old[i])return;n.style.opacity='';return n.animate([{opacity:0},{opacity:1}],{duration:calm?1:180,easing:'linear'}).finished.catch(()=>{});}));
+    if(!alive()){discard();d.stop();return;}
+    fresh.forEach((n,i)=>{if(n===old[i])return;if(old[i].isConnected){render(null,old[i]);old[i].remove();}sides[i]=n;n.parentElement.dataset.previewReady='true';});
+    target = golferOnly(s.ring); visit(target, s.hold * 1000);
     // Half an hour, sped up enough to watch: people keep walking, and the clock on the course's screen runs.
     if (s.forward) { const from = d.now, until = from + s.forward * 60000, say = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }); await wait(calm ? 0 : s.hold * 1000); if (!alive()) return; if (calm) { d.go(until); d.push(); } else { clock.hidden = false; d.speed = (s.forward * 60) / s.lasts; let beat = 0, n = 0; while (alive() && d.now < until) { const k = (d.now - from) / (until - from); clock.innerHTML = `<b>${say.format(d.now)}</b><i><u style="width:${Math.round(k * 100)}%"></u></i>`; if (performance.now() - beat > 7000) { beat = performance.now(); tell(moment(d)); if (small.matches && n) turn(n % 2); n++; } await wait(200); } if (alive()) { clock.innerHTML = `<b>${say.format(until)}</b><i><u style="width:100%"></u></i>`; const s2 = d.view('staff'), done = !s2.todo.length && !s2.holes.some(h => h.waiting); tell(done ? [moment(d)[0], 'Nobody is waiting on a tee, and nothing needs staff right now.'] : moment(d)); } } d.speed = 4; d.push(); await wait(400); }
     else if (s.then) { await wait(calm ? 500 : s.hold * 1000); if (!alive()) return; await s.then(d, (i, t) => alive() && press(i, t), sides, (...a) => alive() && drag(...a)); await wait(600); }

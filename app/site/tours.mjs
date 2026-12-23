@@ -1,5 +1,6 @@
 // The walkthroughs. Each page has its own: golfers see only a phone, and courses see their screen with a phone beside it. The front page has something lighter, in public/split.mjs.
 // [step, name on the button, the one thing to take away]. What happens in each step is in public/tour.mjs.
+import {previewCover} from './previews.mjs';
 export const TOURS = {
   golfers: [['join', 'Start a round', 'Pick your course and go. At a Fairway Flow course, scan the sign to join your tee time.'], ['aim', 'Plan the shot', 'See what it really plays like, and which club gets you there.'], ['caddie', 'Ask the caddie', 'It tries every club on this hole and picks the one that should cost you least.'], ['shots', 'Track your shots', 'Only if you want to. Drop a ball where each shot ended up and it measures them.'], ['score', 'Save a score', 'One tap for the hole, then back to golf.'], ['pace', 'See what is ahead', 'Slide through the rest of your round and see where you will wait.'], ['game', 'Get better', 'See which part of your game stands between you and your goal score.']],
   courses: [['sheet', 'Set up the day', 'Start with your tee sheet. The current demo uses imported times; automatic provider syncing is the next step.'], ['live', 'See every group', 'Everyone on one map, with the one thing to fix first beside it.'], ['note', 'Fix the slow group', 'One quiet note goes to one group. Nobody else gets told to hurry.'], ['kitchen', 'Run the kitchen', 'Orders arrive with the time each group will walk in.'], ['grounds', 'Work around play', 'See which holes are empty next, and for how long.'], ['review', 'Plan tomorrow', 'At the end of the day, the course knows what to fix.']],
@@ -10,6 +11,6 @@ export const tour = name => { const list = TOURS[name], solo = name === 'golfers
     <div class="tourkeys"><button class="btn ghost small" data-tour="back" disabled>Back</button><button class="btn small" data-tour="next">Next</button><button class="btn ghost small" data-tour="play" aria-pressed="false">Play it all</button></div></div>
   ${solo ? '' : '<div class="tourside" role="group" aria-label="Which screen"><button type="button" data-side-of="0" aria-pressed="true">Golfer\'s phone</button><button type="button" data-side-of="1" aria-pressed="false">Course\'s screen</button></div>'}
   <div class="tourstage" inert>{{pic:above:50:50}}
-    <figure class="tourphone"><figcaption><b>A golfer's phone</b><span data-note></span></figcaption><div class="phone"><div class="app"></div></div></figure>
-    <figure class="tourstaff"${solo ? ' hidden' : ''}><figcaption><b>The course's screen</b><span data-note></span></figcaption><div class="win"><div class="app"></div></div></figure></div>
+    <figure class="tourphone"><figcaption><b>A golfer's phone</b><span data-note></span></figcaption><div class="phone" data-preview="golfer-join">${previewCover('golfer-join')}<div class="app"></div></div></figure>
+    <figure class="tourstaff"${solo ? ' hidden' : ''}><figcaption><b>The course's screen</b><span data-note></span></figcaption><div class="win" data-preview="tee-sheet">${previewCover('tee-sheet')}<div class="app"></div></div></figure></div>
 </div>`; };
