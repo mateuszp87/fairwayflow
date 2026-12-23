@@ -46,6 +46,7 @@
 .frame{background:var(--wash);border:1px solid var(--line);border-radius:22px;padding:12px;overflow:hidden}
 .win{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 30px 50px -34px #1b211d59;height:600px}
 .win.low{height:392px}.win.mid{height:528px}.win .app{height:100%;overflow:auto;zoom:.84;scrollbar-width:none}.win .app::-webkit-scrollbar,.phone .app::-webkit-scrollbar{display:none}
+#kitchen .win{height:660px}#kitchen .win .app{zoom:.8}
 .win .manage:not(.only){min-height:100%}
 .phone{background:#fff;border:1px solid var(--edge);border-radius:46px;padding:8px;width:366px;height:740px;flex:none;box-shadow:0 34px 60px -32px #1b211d66}
 .phone .app{height:100%;border-radius:37px;overflow:auto;scrollbar-width:none;border:1px solid var(--line);transform:translateZ(0)}

@@ -10,6 +10,7 @@ import { startTour } from './tour.mjs';
 import { startWorth } from './split.mjs';
 import { qr as makeQr } from './qr.mjs';
 import { mountPreview, previewFailed } from './preview-ready.mjs';
+import { stockKitchenPreview } from './kitchen-preview.mjs';
 
 const $$ = (q, from = document) => [...from.querySelectorAll(q)];
 globalThis.FF_PREVIEW = true; // these screens are a demo, so never ask for location
@@ -82,6 +83,7 @@ if (spots.length || tourBox) {
     let day = null, round = 0; const start = o => { day?.stop(); day = new Day(map, { ...home, ...o }); if (o?.tee) { const near = day.view('staff').groups.filter(g => g.started && !g.finished && g.lastHole && g.lastHole < o.tee && g.size > 2).sort((a, b) => b.lastHole - a.lastHole)[0]; if (near) day.follow(near.id); day.toTee([o.tee]); } else if (!lab) day.toTee([12]); day.done = act => lab?.dispatchEvent(new CustomEvent('did', { detail: act })); round++; };
     const draw = el => {
       const kind = el.dataset.live; if (!day) start();
+      if (!lab && kind === 'role' && screenOf(el.dataset.only) === 'food') stockKitchenPreview(day);
       mountPreview(el,box=>render(kind === 'golfer' ? html`<${Golfer} key=${round} api=${day.api('golfer')} map=${map} dayKey="DEMO" canLocate=${false} memory quiet=${!!lab && lab.dataset.mode === 'play'} start=${el.dataset.tab || 'hole'}/>`
         : html`<${Manage} key=${kind === 'role' ? `${round}-${el.dataset.only}` : round} api=${day.api('staff')} map=${map} name="You" role="manager" canPrint=${false} qr=${makeQr} link=${() => new URL('play', new URL('.', import.meta.url)).href} only=${kind === 'role' ? screenOf(el.dataset.only) : undefined} start=${screenOf(kind === 'staff-full' ? asked.get('view') : 'live')}/>`, box));
     };
