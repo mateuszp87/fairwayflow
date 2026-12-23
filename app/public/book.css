@@ -1367,3 +1367,5 @@
 :is(.golfer,#_) .u-kinds button{padding:0 9px}
 :is(.golfer,#_) .u-kinds button{padding:0 7px}
 :is(.golfer,#_) .u-kinds{-webkit-mask-image:linear-gradient(90deg,#000 96%,transparent);mask-image:linear-gradient(90deg,#000 96%,transparent)}
+/* History, hole by hole: the hole that costs most in clay, the best in green, the rest quiet, so the sentence above matches the picture. */
+.fx-bars .ok{fill:#a9c9b3}
