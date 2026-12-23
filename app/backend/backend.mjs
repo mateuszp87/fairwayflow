@@ -2,6 +2,7 @@
 // It speaks plain web requests and knows nothing about where it runs. server.mjs runs it on any computer, and worker.mjs runs it on Cloudflare.
 // Each course is a "club" with its own day. Clubs are opened the first time somebody needs them, so every course works, not only customers.
 import * as E from '../shared/engine.mjs';
+import { staffAuth } from './staff-auth.mjs';
 import { demoDay, demoReact, demoSettings, demoSpots } from '../shared/demo.mjs';
 import { cleanMap } from './clean-map.mjs';
 import { syncConnections, validateSync, mergeSync, projectSync, syncSummary } from './tee-sync.mjs';
@@ -30,9 +31,10 @@ const goodZone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); 
 
 // `store` keeps things: get(key), put(key, value), list(prefix), append(key, value), all(key) for what was appended. All may be async.
 // `inside` lists the courses that come with the app, and `findMap(id, hint)` fetches any other one.
-export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], teeSyncConnections = '', log = console.log }) {
+export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', staffAuthUrl, staffAuthKey, staffAuthFetch, secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], teeSyncConnections = '', log = console.log }) {
   // One code opens everything. `staffCodes` can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
   const logins = [...(staffCode ? [{ code: staffCode, course: null, role: null }] : []), ...staffCodes.split(',').map(x => x.trim().split(':')).filter(x => x.length === 3 && x[2].length >= 4).map(([course, role, code]) => ({ course: course === '*' ? null : course, role, code }))];
+  const emailAuth = staffAuth({ url: staffAuthUrl, key: staffAuthKey, fetcher: staffAuthFetch });
   const boot = Date.now(), clubs = new Map(), syncQueues = new Map();
   let connections=[], connectionError=null;try{connections=syncConnections(teeSyncConnections);}catch(e){connectionError=e;}
   const connectionFor=id=>connections.find(x=>x.course===id);
@@ -44,7 +46,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const pass = async (...fields) => { const body = fields.join('~'); return `${body}.${await sign(body)}`; };
   const read = async (token, kind) => { const m = /^([\w~-]{4,160})\.([\w-]{32})$/.exec(token || ''); if (!m || !same(m[2], await sign(m[1]))) return null; const f = m[1].split('~'); return f[0] === kind ? f.slice(1) : null; };
   const cookies = req => Object.fromEntries((req.headers.get('cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x[0] && x[1]));
-  const staffOf = async req => { const f = await read(cookies(req).ff_staff, 's'); return f && +f[2] > Date.now() ? { course: f[0] || null, role: f[1] || null } : null; };
+  const staffOf = async req => { const token = cookies(req).ff_staff, e = await read(token, 'e'); if (e && +e[1] > Date.now() && emailAuth) { const m = await emailAuth.member(e[0]); return m ? { course: m.course_id, role: m.role, id: m.user_id, email: m.email } : null; } const f = await read(token, 's'); return f && +f[2] > Date.now() && (!emailAuth || (!f[0] && !f[1])) ? { course: f[0] || null, role: f[1] || null } : null; };
   // What each job may change. Managers and the pro shop can do everything.
   const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
   const allowed = (who, course, action) => !!who && (!who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history');
@@ -88,7 +90,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       if (v.role !== 'player') return v;
       const g = day.groups.find(g => g.id === group); return { ...v, invite: (g.code ||= word(6)), cards: Object.entries(g.cards || {}).map(([k, c]) => ({ name: c.name, scores: c.scores, mine: k === phone })) };
     }
-    send(s) { try { s.write(`data: ${JSON.stringify(this.view(s.role, s.group, s.phone))}\n\n`); } catch (e) { if (!e.closed) log(e); s.close(); } }
+    async send(s) { try { if (s.authorize && !(await s.authorize())) { s.close(); return; } s.write(`data: ${JSON.stringify(this.view(s.role, s.group, s.phone))}\n\n`); } catch (e) { if (!e.closed) log(e); s.close(); } }
     push() { this.seen = null; for (const s of this.live) this.send(s); }
     // After a tap, whoever made it sees the result at once. Everyone else gets one update soon after, however many taps came in between.
     changed(group, wait = 1200) {
@@ -260,19 +262,37 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       const staff = url.searchParams.get('as') === 'staff'; if (staff && !allowed(await staffOf(req), c.id)) stop(401, 'Sign in first.');
       if (c.live.size > 2000) stop(503, 'Very busy right now. Try again shortly.');
       const who = staff ? null : await golferOf(req, c); let s;
-      const stream = new ReadableStream({ start(ctl) { s = { role: staff ? 'staff' : who ? 'player' : 'public', group: who?.group, phone: who?.phone, write: t => { try { ctl.enqueue(text.encode(t)); } catch { throw Object.assign(new Error('gone'), { closed: true }); } if (ctl.desiredSize < -200) throw Object.assign(new Error('stuck'), { closed: true }); }, close() { c.quit(s); try { ctl.close(); } catch { /* already */ } } }; c.join(s); }, cancel() { c.quit(s); } });
+      const stream = new ReadableStream({ start(ctl) { s = { authorize: staff && emailAuth ? async () => allowed(await staffOf(req), c.id) : null, role: staff ? 'staff' : who ? 'player' : 'public', group: who?.group, phone: who?.phone, write: t => { try { ctl.enqueue(text.encode(t)); } catch { throw Object.assign(new Error('gone'), { closed: true }); } if (ctl.desiredSize < -200) throw Object.assign(new Error('stuck'), { closed: true }); }, close() { c.quit(s); try { ctl.close(); } catch { /* already */ } } }; c.join(s); }, cancel() { c.quit(s); } });
       return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', ...out.headers } });
     }
     if (p === '/api/health') return json(200, { ok: true, demo });
     if (p === '/api/map') { const c = await club(url.searchParams.get('c')); if (!c) stop(404, 'We do not have that course yet.'); return new Response(JSON.stringify(c.map), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...out.headers } }); }
     if (p === '/api/now') { const c = await club(url.searchParams.get('c')); return json(200, c ? E.outNow(c.course, c.today(), c.now()) : { groups: 0, players: 0, others: [] }); }
     if (p === '/api/courses') { const list = await Promise.all(inside.map(club)); return json(200, { demo, any: !demo, courses: list.filter(Boolean).map(({ map }) => ({ id: map.id, name: map.name, region: map.region })) }); }
-    if (p === '/api/staff/me') { const who = await staffOf(req); return json(200, { staff: !!who, demo, course: who?.course || null, role: who?.role || null }); }
+    if (p === '/api/staff/auth') return json(200, { available: !!emailAuth, demo });
+    if (['/api/staff/email', '/api/staff/verify'].includes(p) && req.method === 'POST') {
+      limit(ip, 'email-login', 8, 600000); limit('all', 'email-login', 120, 600000);
+      if (!emailAuth) stop(503, 'Email sign-in is being set up. Contact Fairway Flow for course onboarding.');
+      const b = await body(req);
+      if (p.endsWith('/email')) return json(200, await emailAuth.request(b.email));
+      const m = await emailAuth.verify(b.email, b.code);
+      out.cookies.push(cookie('ff_staff', await pass('e', m.user_id, Date.now() + 12 * 3600e3), 12 * 3600));
+      return json(200, { course: m.course_id, role: m.role, email: m.email, name: m.email.split('@')[0] });
+    }
+    if (p === '/api/staff/team') {
+      const who = await staffOf(req); if (!who || who.role !== 'manager' || !who.course || !who.id) stop(403, 'Only an invited course manager can manage their team.');
+      if (!emailAuth) stop(503, 'Email access is not configured.');
+      if (req.method === 'GET') return json(200, { team: await emailAuth.list(who.course) });
+      if (req.method !== 'POST') stop(405, 'Use GET or POST.');
+      limit(ip, 'team', 20, 600000); const b = await body(req);
+      return json(200, b.action === 'remove' ? await emailAuth.revoke(who.course, b.id, who.id) : await emailAuth.invite(who.course, b.email, b.role, who.id));
+    }
+    if (p === '/api/staff/me') { const who = await staffOf(req); return json(200, { staff: !!who, demo, course: who?.course || null, role: who?.role || null, email: who?.email || null }); }
     if (p === '/api/staff/login' && req.method === 'POST') {
       limit(ip, 'login', 10, 60_000); limit('all', 'login', 100, 60_000);
       if (!logins.length) stop(503, 'No staff code has been set on the server yet.');
       const b = await body(req), tried = await sign(`code~${String(b.code || '')}`); let who = null;
-      for (const l of logins) if (same(tried, await sign(`code~${l.code}`))) who ||= l; // check every one, so the time taken gives nothing away
+      for (const l of logins.filter(l => !emailAuth || (!l.course && !l.role))) if (same(tried, await sign(`code~${l.code}`))) who ||= l; // check every one, so the time taken gives nothing away
       if (!who) stop(401, 'That staff code is not right.');
       out.cookies.push(cookie('ff_staff', await pass('s', who.course || '', who.role || '', Date.now() + 14 * 3600e3), 14 * 3600)); return json(200, { course: who.course, role: who.role });
     }
@@ -296,7 +316,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     if (req.method !== 'POST') stop(405, 'Use POST.');
     const staff = m[1] ? (await staffOf(req)) || stop(401, 'Sign in first.') : null, joining = ['join', 'sheet', 'mate', 'start'].includes(m[2]);
     limit(ip, joining ? 'join' : 'act', joining ? 60 : 900, 60_000); // a whole clubhouse can share one address
-    const b = await body(req), c = await club(b.c); if (!c) stop(404, 'We do not have that course yet.');
+    const b = await body(req); if (staff?.email) b.name = staff.email; const c = await club(b.c); if (!c) stop(404, 'We do not have that course yet.');
     if (m[1] && !allowed(staff, c.id, m[2])) stop(403, 'Your log in does not cover that. Ask a manager.');
     const result = await syncSerial(c.id, async()=>m[1] ? table[m[2]](c,b) : table[m[2]](c,b,await golferOf(req,c),req,out));
     if (m[2] !== 'sheet' && m[2] !== 'history' && m[2] !== 'bookingstatus') c.changed(m[1] ? 'staff' : (await golferOf(req, c))?.group, m[2] === 'spot' ? 5000 : 1200);

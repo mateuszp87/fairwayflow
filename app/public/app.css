@@ -459,3 +459,56 @@ tr.a-past{color:var(--soft)}
 :root{--group-card-surface:var(--green-dark);--group-card-text:var(--paper);--group-card-detail:var(--line)}
 .manage .grp{background:var(--mist);border:1px solid var(--edge);border-radius:18px;padding:18px}.manage .grp .quiet{background:var(--paper)}
 .booking-sheet{display:grid;gap:16px}.booking-sheet table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}.booking-sheet th,.booking-sheet td{padding:12px 8px;border-bottom:1px solid var(--line)}.booking-sheet th{color:var(--soft);font-weight:500}.booking-state{display:inline-block;padding:3px 9px;border-radius:20px;background:var(--green-dark);color:var(--paper);font-size:12px}.booking-sheet .notice{padding:14px;border-radius:12px;background:var(--mist);border:1px solid var(--edge)}
+
+/* Shared app/website design tokens, from the Fairway Flow design outline. */
+:root{
+ --ground:#f6f5f0;--card:#fff;--rule:#e2e0d8;--text-ink:#181c19;--muted:#5c665e;
+ --forest:#1b4d3e;--forest-dark:#143a2f;--forest-tint:#e3ebe5;
+ --sage:#e2ede4;--sage-ink:#2f6b4a;--sky:#e3ebf3;--sky-ink:#3d5f86;
+ --sand-tint:#f3ead9;--sand-ink:#8a6331;--clay:#f4e3dc;--clay-ink:#a5493a;--heather:#ece6f1;--heather-ink:#6a5384;
+ --wait-soft:#f6e3d6;--wait-text:#8a4a22;--wait-dot:#e08a4d;
+ --glass:#121915;--glass-surface:#121915e6;--glass-muted:#a9b5ad;--glass-line:#ffffff12;--map-text:#b7d3c2;--you-blue:#1f6feb;
+ --moment:#17392e;--moment-deep:#0f2a21;--moment-ring:#f0a487;--moment-walker:#7fa98c;
+ --radius-pill:999px;--radius-mark:6px;--radius-icon:14px;--radius-card:20px;--radius-tile:22px;--radius-glass:24px;--radius-sheet:28px;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
+ --shadow-glass:0 10px 30px #0003;
+ --group-card-surface:var(--glass-surface);--group-card-text:var(--card);--group-card-detail:var(--glass-muted)
+}
+/* Course operations use the same cards, type and status colours as the golfer app. */
+:is(.app.manage,.app .manage){
+ --ink:var(--text-ink);--soft:var(--muted);--line:var(--rule);--paper:var(--card);--wash:var(--ground);--mist:var(--forest-tint);
+ --green:var(--forest);--green-dark:var(--forest-dark);--wait-tint:var(--wait-soft);--wait-ink:var(--wait-text);--bad:var(--clay-ink);--bad-tint:var(--clay);--bad-ink:var(--clay-ink);
+ background:var(--ground);font-variant-numeric:tabular-nums
+}
+.manage :is(h1,h2,h3,.bigsay b,.booking-sheet td:not(:last-child)){font-family:var(--head)}
+.manage .a-rail{background:var(--card);color:var(--muted);border-right:1px solid var(--rule)}
+:is(.app.manage,.app .manage) .a-rail button{border-radius:var(--radius-icon)}
+:is(.app.manage,.app .manage) .a-rail button:hover{background:var(--forest-tint);color:var(--forest-dark)}
+:is(.app.manage,.app .manage) .a-rail [aria-current]{background:var(--forest);color:var(--card)}
+.manage .a-rail .role{border-color:var(--rule)}
+.manage .a-rail i{background:var(--clay-ink);color:var(--card)}
+.manage :is(.pad,.l-side){background:var(--ground)}
+.manage :is(.box,.tickets li,.poster,.booking-sheet){background:var(--card);border:1px solid var(--rule);border-radius:var(--radius-card);box-shadow:none}
+.manage .booking-sheet{padding:var(--space-6)}
+.manage .todo li{border:1px solid var(--rule);border-radius:var(--radius-card);background:var(--card)}
+.manage .todo li.bad{background:var(--clay)}.manage .todo li.wait{background:var(--wait-soft)}
+.manage .advice li{border:1px solid var(--rule);border-radius:var(--radius-card);padding:var(--space-4)!important;background:var(--card)}
+:is(.app.manage,.app .manage) :is(.main,.quiet){border-radius:var(--radius-pill)}
+:is(.app.manage,.app .manage) .main{font-family:var(--head);font-weight:700;min-height:56px}
+:is(.app.manage,.app .manage) :is(input:not([type=checkbox]):not([type=range]),select){border-radius:var(--radius-pill);min-height:44px}
+.manage textarea{border-radius:var(--radius-card)}
+.manage .l-top{background:var(--glass-surface);border:1px solid var(--glass-line);border-radius:var(--radius-glass);backdrop-filter:blur(14px);box-shadow:var(--shadow-glass)}
+.manage .l-top span{color:var(--glass-muted)}.manage .l-top b.over{color:var(--moment-ring)}
+@container(max-width:620px){.manage .a-rail{border-right:0;border-top:1px solid var(--rule)}.manage .booking-sheet{padding:var(--space-4)}}
+.manage .booking-sheet :is(th,td):nth-child(2),.manage .booking-sheet :is(th,td):nth-child(3){text-align:right}
+.manage .sheet-in{border-radius:var(--radius-sheet) var(--radius-sheet) 0 0}
+@media(min-width:700px){.manage .sheet-in{border-radius:var(--radius-sheet)}}
+.app .login{--ink:var(--text-ink);--soft:var(--muted);--line:var(--rule);--green:var(--forest);background:var(--ground);color:var(--ink)}
+.app .login :is(form,.a-card){border-color:var(--rule);border-radius:var(--radius-card);box-shadow:none;background:var(--card)}
+.app .login h1{font:700 38px/1.05 var(--head)}
+.app .login input{border:1px solid var(--rule);border-radius:var(--radius-pill);min-height:56px;background:var(--card)}
+.app .login .main{min-height:56px;font:700 17px/1.2 var(--head);border-radius:var(--radius-pill)}
+.manage>.screen{background:var(--ground)}
+/* Staff access follows the same quiet cards and forest actions as the product. */
+.login.staff-access{width:100%;max-width:none;min-height:100dvh;grid-template-columns:minmax(0,480px);justify-content:center;align-content:center;padding:clamp(24px,4vw,64px) 20px;box-sizing:border-box}.login.staff-access>form,.staff-access>.access-help{width:100%;box-sizing:border-box}.staff-access>p{width:100%}.staff-access form{gap:14px}.access-eyebrow{font:600 13px/1.4 var(--sans);color:var(--forest)}.staff-access form>p{color:var(--muted);line-height:1.6}.access-help{padding:24px;border:1px solid var(--rule);border-radius:var(--radius-card);background:var(--ground);display:grid;gap:14px;text-align:left}.access-help h2{font:700 24px/1.2 var(--head)}.access-help p{line-height:1.6;color:var(--muted)}.access-help>a:last-child{color:var(--forest);text-align:center}.staff-team{display:grid;gap:16px}.staff-team form{display:grid;gap:14px}.staff-team li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule)}.staff-team li div{min-width:0;overflow-wrap:anywhere}.staff-team li span{display:block;color:var(--muted)}
+.access-help>a.quiet{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border:1px solid var(--rule);border-radius:var(--radius-pill);background:var(--card);color:var(--forest);text-decoration:none;font:600 15px/1.3 var(--sans)}

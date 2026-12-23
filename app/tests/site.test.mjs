@@ -10,7 +10,23 @@ import { TOOLS, WHO } from '../site/tools.mjs';
 
 const script = fileURLToPath(new URL('../scripts/build-static.mjs', import.meta.url));
 const build = env => { const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-site-')); execFileSync(process.execPath, [script], { env: { ...process.env, CONTACT_EMAIL: '', CONTACT_ENDPOINT: '', ...env, OUT: out }, stdio: 'pipe' }); return out; };
-const links = html => [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]).filter(l => !/^(https?:|mailto:)/.test(l));
+const links = html => [...[...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]),...[...html.matchAll(/srcset="([^"]+)"/g)].flatMap(m=>m[1].split(',').map(v=>v.trim().split(/\s+/)[0]))].filter(l => !/^(https?:|mailto:)/.test(l));
+
+test('embedded product screens have responsive product stills before JavaScript starts',()=>{
+  for(const route of Object.keys(PAGES)){
+    const html=compose(route);
+    for(const slot of html.matchAll(/<div\b[^>]*\bdata-live="[^"]+"[^>]*>/g)){
+      const tail=html.slice(slot.index+slot[0].length),cover=tail.slice(0,tail.indexOf('</picture>')+10);
+      assert.match(tail,/^<picture\b[^>]*class="preview-cover"/);
+      assert.match(cover,/media="\(max-width:700px\)" srcset="\/previews\/[^" ]+-small\.webp\?v=/);
+      const inline=cover.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/)?.[1];
+      assert.ok(inline,`${route} needs an immediate product image`);
+      assert.equal(Buffer.from(inline,'base64').subarray(8,12).toString(),'WEBP');
+    }
+    if(html.includes('data-reel'))assert.match(html,/class="product-still-under"[^>]*data:image\/webp;base64,/);
+    if(html.includes('data-tour-root'))assert.equal((html.match(/class="preview-cover"/g)||[]).length>=2,true);
+  }
+});
 
 test('every page fills in, and every link on it goes somewhere', () => {
   const ids = Object.fromEntries(Object.keys(PAGES).map(p => [p, new Set([...compose(p).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]))]));

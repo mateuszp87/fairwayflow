@@ -7,6 +7,9 @@ import { beside, locate, rng } from '../shared/walk.mjs';
 import { skyOver, inReach } from './sky.mjs';
 
 const YD = 1.09361, TAU = Math.PI * 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Scoped presentation controls for the website walkthrough. Ordinary maps keep their native camera.
+const scenes = new WeakMap();
+export const sceneOf = root => scenes.get(root?.matches('.gmap') ? root : root?.querySelector('.gmap'));
 export const lengthOf = path => path.slice(1).reduce((n, p, i) => n + dist(path[i], p), 0);
 export const centre = p => [p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length];
 export const cupOf = h => (h.green ? centre(h.green) : h.path.at(-1));
@@ -164,9 +167,15 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
   };
   useEffect(() => {
     const S = st.current, fit = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; if (!w || !h) return; S.w = w; S.h = h; S.dpr = Math.min(2.5, devicePixelRatio || 1); for (const c of [under.current, over.current]) { c.width = Math.round(w * S.dpr); c.height = Math.round(h * S.dpr); } S.view = null; S.aim(); });
+    const element = box.current;
+    scenes.set(element, {
+      read: () => S.view && { element, camera: { ...S.view, s: S.view.s / S.user.z, ox: S.view.ox + S.user.x, oy: S.view.oy + S.user.y }, width: S.w, ready: !!S.box && (!S.sky || S.sky.state !== 'wait') },
+      present: (camera, mask = 1) => { S.presentation = camera ? { camera, mask } : null; S.dirty = true; if (!camera) S.aim(); },
+      pause: on => { S.suspended = on; S.dirty = true; },
+    });
     fit.observe(box.current); let on = true, seen = true; const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); eye.observe(box.current);
     const loop = () => { if (!on) return; if (seen && S.w) paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-    return () => { on = false; fit.disconnect(); eye.disconnect(); };
+    return () => { on = false; fit.disconnect(); eye.disconnect(); scenes.delete(element); };
   }, []);
   st.current.aim = aim;
   useEffect(() => { st.current.user = { z: 1, x: 0, y: 0 }; st.current.glide = null; setMoved(false); st.current.seen = new Map(); aim(); }, [map, hole]);
@@ -180,6 +189,9 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
   const eye = () => { const S = st.current, v = S.view, u = S.user, s = v.s / u.z, r = (v.a * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r), ox = v.ox + u.x, oy = v.oy + u.y; return { s, v, ox, oy, to: ([x, y]) => { const dx = (x - v.x) / s, dy = (y - v.y) / s; return [ox + dx * cos - dy * sin, oy + dx * sin + dy * cos]; }, back: ([px, py]) => { const dx = (px - ox) * s, dy = (py - oy) * s; return [v.x + dx * cos + dy * sin, v.y - dx * sin + dy * cos]; } }; };
 
   function paint() {
+    if (st.current.suspended) return;
+    const presentation = st.current.presentation;
+    if (presentation) { const S = st.current; S.view = { ...presentation.camera }; S.from = null; S.glide = null; S.user = { z: 1, x: 0, y: 0 }; S.dirty = true; }
     const S = st.current, P = live.current; if (!S.groupPalette && box.current) { const theme = getComputedStyle(box.current); S.groupPalette = { surface: theme.getPropertyValue('--group-card-surface').trim() || COLOUR.ok, text: theme.getPropertyValue('--group-card-text').trim() || '#fff', detail: theme.getPropertyValue('--group-card-detail').trim() || '#e3e7e1' }; } if (!S.goal) return; if (!P.hole && !S.from && !S.glide && !S.ptr.size && !S.dirty && performance.now() - S.last < 30) return;
     if (S.from) { const k = Math.min(1, (performance.now() - S.t0) / 620), e = easeOut(k), f = S.from, g = S.goal, spin = ((((g.a - f.a) % 360) + 540) % 360) - 180, m = n => f[n] + (g[n] - f[n]) * e; S.view = { x: m('x'), y: m('y'), s: Math.exp(Math.log(f.s) + (Math.log(g.s) - Math.log(f.s)) * e), ox: m('ox'), oy: m('oy'), a: f.a + spin * e }; S.dirty = true; if (k >= 1) { S.view = { ...g }; S.from = null; } }
     if (S.glide) { const g = S.glide, u = S.user, k = calm() ? 1 : Math.min(1, (performance.now() - g.t0) / g.ms), e = easeOut(k), z = Math.exp(Math.log(g.from.z) + (Math.log(g.to.z) - Math.log(g.from.z)) * e); if (g.at) { const f = z / u.z; u.x = g.at[0] - S.view.ox - (g.at[0] - S.view.ox - u.x) * f; u.y = g.at[1] - S.view.oy - (g.at[1] - S.view.oy - u.y) * f; } else { const f = Math.abs(g.to.z - g.from.z) < 0.01 ? e : (z - g.from.z) / (g.to.z - g.from.z); u.x = g.from.x + (g.to.x - g.from.x) * f; u.y = g.from.y + (g.to.y - g.from.y) * f; } u.z = z; S.dirty = true; if (k >= 1) S.glide = null; }
@@ -187,7 +199,8 @@ export function GolfMap({ map, hole = null, photo = true, pad = {}, loads, actor
     const ease = (id, to, lag, held) => { if (!to) return to; const g = glide(S.seen, id, to, held ? 0 : dt, lag); if (held) { g.x = to[0]; g.y = to[1]; g.vx = g.vy = 0; } return [g.x, g.y]; };
     const you = ease('you', P.you, 0.5, S.hold === 'you'), goal = ease('target', P.target, 0.45, S.hold === 'target');
     if (S.dirty) { S.dirty = false; const c = under.current.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.translate(E.ox, E.oy); c.rotate((E.v.a * Math.PI) / 180); c.scale(1 / E.s, 1 / E.s); c.translate(-E.v.x, -E.v.y); const mid = E.back([S.w / 2, S.h / 2]), eyeAt = [mid[0], mid[1], (Math.hypot(S.w, S.h) / 2) * E.s], state = S.sky?.state;
-      if (!S.sky || state === 'off') { paintGround(c, P.map, E.s, eyeAt, P.grid); if (!S.sky && P.hole && P.lamp && !P.close && !P.map.making) { const l = spot(P.map, P.hole, false); c.globalAlpha = 0.6; c.drawImage(l.t, l.x0, l.y0, l.w, l.h); c.globalAlpha = 1; } } else { c.fillStyle = '#46553f'; c.fillRect(mid[0] - eyeAt[2], mid[1] - eyeAt[2], eyeAt[2] * 2, eyeAt[2] * 2); } if (S.sky) { c.imageSmoothingQuality = S.from || S.glide || S.ptr.size ? 'low' : 'high'; S.sky.paint(c, E.s, d, eyeAt, P.hole); if (state === 'on' && !P.map.making && !P.hole) { c.globalAlpha = 0.42; c.drawImage(shade(P.map), -EDGE, -EDGE, P.map.w + EDGE * 2, P.map.h + EDGE * 2); c.globalAlpha = 1; } const k = Math.max(0, Math.min(1, (0.34 - E.s) / 0.14)); if (P.hole && P.lamp && !P.close && !P.map.making) { const l = spot(P.map, P.hole, !!S.sky && state !== 'off'), far = 4000; c.globalAlpha = S.sky && state !== 'off' ? 0.66 : 0.62; c.drawImage(l.t, l.x0, l.y0, l.w, l.h); c.fillStyle = S.sky && state !== 'off' ? '#08150e' : '#f4f6ea'; c.fillRect(l.x0 - far, l.y0 - far, far, l.h + far * 2); c.fillRect(l.x0 + l.w, l.y0 - far, far, l.h + far * 2); c.fillRect(l.x0, l.y0 - far, l.w, far); c.fillRect(l.x0, l.y0 + l.h, l.w, far); c.globalAlpha = 1; } if (P.hole && state === 'on' && (k || P.close === 'green')) paintGreen(c, P.map, P.map.holes[P.hole - 1], P.close === 'green' ? 1 : k); } }
+      if (!S.sky || state === 'off') { paintGround(c, P.map, E.s, eyeAt, P.grid); if (!S.sky && P.hole && P.lamp && !P.close && !P.map.making) { const l = spot(P.map, P.hole, false); c.globalAlpha = 0.6 * (presentation?.mask ?? 1); c.drawImage(l.t, l.x0, l.y0, l.w, l.h); c.globalAlpha = 1; } } else { c.fillStyle = '#46553f'; c.fillRect(mid[0] - eyeAt[2], mid[1] - eyeAt[2], eyeAt[2] * 2, eyeAt[2] * 2); } if (S.sky) { c.imageSmoothingQuality = S.from || S.glide || S.ptr.size ? 'low' : 'high'; S.sky.paint(c, E.s, d, eyeAt, P.hole); if (state === 'on' && !P.map.making && (!P.hole || (presentation && presentation.mask < 1))) { c.globalAlpha = 0.42 * (presentation ? 1 - presentation.mask : 1); c.drawImage(shade(P.map), -EDGE, -EDGE, P.map.w + EDGE * 2, P.map.h + EDGE * 2); c.globalAlpha = 1; } const k = Math.max(0, Math.min(1, (0.34 - E.s) / 0.14)); if (P.hole && P.lamp && !P.close && !P.map.making) { const l = spot(P.map, P.hole, !!S.sky && state !== 'off'), far = 4000; c.globalAlpha = (S.sky && state !== 'off' ? 0.66 : 0.62) * (presentation?.mask ?? 1); c.drawImage(l.t, l.x0, l.y0, l.w, l.h); c.fillStyle = S.sky && state !== 'off' ? '#08150e' : '#f4f6ea'; c.fillRect(l.x0 - far, l.y0 - far, far, l.h + far * 2); c.fillRect(l.x0 + l.w, l.y0 - far, far, l.h + far * 2); c.fillRect(l.x0, l.y0 - far, l.w, far); c.fillRect(l.x0, l.y0 + l.h, l.w, far); c.globalAlpha = 1; } if (P.hole && state === 'on' && (k || P.close === 'green')) paintGreen(c, P.map, P.map.holes[P.hole - 1], P.close === 'green' ? 1 : k); } }
+    if (presentation) return; // The native UI supplies overlays during a walkthrough camera move.
     const c = over.current.getContext('2d'), lit = !!S.sky && S.sky.state !== 'off', PEN = lit ? '#f4f2e6' : INK, HALO = lit ? '#07140e99' : '#f4f6eae6', GLOW = lit ? '#07140e' : '#f4f6ea'; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S.w, S.h); c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (P.close) { S.hits = []; return; }
     const line = (pts, w, col, dash) => { c.beginPath(); pts.map(E.to).forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
     const disc = ([x, y], r, fill, edge, w = 2) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
