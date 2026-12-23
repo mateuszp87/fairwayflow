@@ -49,7 +49,7 @@ export function cleanSummary(s = {}) {
 const nameOk = s => str(s, 40);
 const userOk = s => (/^[a-z0-9_.]{3,20}$/.test(String(s || '')) ? String(s) : '');
 
-export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove))$/;
+export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove|invite|round)|friends\/invite\/clear)$/;
 export function createGolfers({ store, google = '', apple = '', dev = false, origins = ['capacitor://localhost', 'https://localhost'], keyFor = keyring(), now = () => Date.now() }) {
   const aud = { google: String(google).split(',').map(s => s.trim()).filter(Boolean), apple: String(apple).split(',').map(s => s.trim()).filter(Boolean) };
   const tries = new Map(), stop = (status, error) => { const e = new Error(error); e.status = status; throw e; };
@@ -101,16 +101,17 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
     }
     if (p === '/api/me/code' && m === 'POST') { await del(`code:${u.code}`); u.code = await freshCode(u.id); await save(); return mine(u); }
     if (p === '/api/me/rounds') {
-      if (m === 'GET') return { rounds: (await get(`r:${u.id}`))?.rounds || [] };
+      if (m === 'GET') return { rounds: (await get(`r:${u.id}`))?.rounds || [], inbox: u.inbox || [] }; // inbox: rounds a friend scored for you
       if (m === 'PUT') {
         const rounds = Array.isArray(body.rounds) ? body.rounds.filter(r => r && typeof r === 'object' && typeof r.id === 'string' && r.id.length <= 80).slice(0, 2000) : stop(400, 'Which rounds?');
         if (JSON.stringify(rounds).length > 1_200_000) stop(413, 'That is too much at once.');
-        await put(`r:${u.id}`, { rounds, at: now() }); u.summary = cleanSummary(body.summary); u.backedUp = now(); await save(); return { ok: true, backedUp: u.backedUp, count: rounds.length };
+        await put(`r:${u.id}`, { rounds, at: now() }); u.summary = cleanSummary(body.summary); u.backedUp = now(); if (Array.isArray(body.took) && u.inbox?.length) u.inbox = u.inbox.filter(x => !body.took.includes(x.round.id)); await save(); return { ok: true, backedUp: u.backedUp, count: rounds.length };
       }
     }
     if (p === '/api/friends' && m === 'GET') {
       const load = async ids => (await Promise.all((ids || []).map(id => get(`u:${id}`)))).filter(Boolean);
-      return { friends: (await load(u.friends)).map(seen), incoming: (await load(u.in)).map(face), outgoing: (await load(u.out)).map(face) };
+      const invites = (u.invites || []).filter(x => x.until > now() && u.friends.includes(x.from.id));
+      return { friends: (await load(u.friends)).map(seen), incoming: (await load(u.in)).map(face), outgoing: (await load(u.out)).map(face), invites };
     }
     if (p === '/api/friends/add' && m === 'POST') {
       const today = Math.floor(now() / DAY); u.adds = u.adds?.day === today ? u.adds : { day: today, n: 0 }; if (++u.adds.n > ADDS_A_DAY) stop(429, 'That is a lot of friends for one day. Try again tomorrow.'); await save();
@@ -128,6 +129,22 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
       const them = await get(`u:${id}`); u.in = drop(u.in, id);
       if (them) { them.out = drop(them.out, u.id); if (body.yes) { u.friends.push(id); them.friends.push(u.id); } await put(`u:${id}`, them); }
       await save(); return { ok: true };
+    }
+    // Asking friends to join your round. They see it the next time they open the app, for six hours.
+    if (p === '/api/friends/invite' && m === 'POST') {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter(id => u.friends.includes(id)).slice(0, 7), link = str(body.link, 300), name = str(body.name, 80);
+      if (!ids.length) stop(400, 'Pick at least one friend.'); if (!/^(https:\/\/[\w.-]+|http:\/\/localhost)(:\d+)?\/[\w/?=&%.~-]*$/.test(link) && !/^capacitor:/.test(link)) stop(400, 'That round link does not look right.');
+      for (const id of ids) { const them = await get(`u:${id}`); if (!them) continue; them.invites = [{ from: face(u), name, link, at: now(), until: now() + 6 * 3600e3 }, ...(them.invites || []).filter(x => x.from.id !== u.id && x.until > now())].slice(0, 10); await put(`u:${id}`, them); }
+      return { sent: ids.length };
+    }
+    if (p === '/api/friends/invite/clear' && m === 'POST') { u.invites = (u.invites || []).filter(x => x.from.id !== String(body.from || '')); await save(); return { ok: true }; }
+    // A round you scored for a friend (on your phone) goes into their history too.
+    if (p === '/api/friends/round' && m === 'POST') {
+      const to = String(body.to || ''), r = body.round; if (!u.friends.includes(to)) stop(404, 'Only friends can get a round from you.');
+      if (!r || typeof r !== 'object' || typeof r.id !== 'string' || JSON.stringify(r).length > 60_000) stop(400, 'That round is not readable.');
+      const them = await get(`u:${to}`); if (!them) stop(404, 'That golfer is gone.');
+      them.inbox = [{ from: face(u), round: { ...r, id: `${r.id.slice(0, 60)}-from-${u.id}`, by: u.name || 'A friend' }, at: now() }, ...(them.inbox || []).filter(x => x.round.id !== `${r.id.slice(0, 60)}-from-${u.id}`)].slice(0, 30); await put(`u:${to}`, them);
+      return { ok: true };
     }
     if (p === '/api/friends/remove' && m === 'POST') { await unlink(u, String(body.id || '')); await save(); return { ok: true }; }
     stop(404, 'Not found.');
