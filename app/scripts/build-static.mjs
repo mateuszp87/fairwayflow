@@ -50,7 +50,7 @@ for (const f of code) {
 put('.nojekyll', '');
 if (live) { // what server.mjs sends with every page
   const { CSP } = await import('../server.mjs'), script = createHash('sha256').update(flags.slice(8, -9)).digest('base64');
-  put('_headers', `/*\n  Content-Security-Policy: ${CSP.replace("default-src 'self';", `default-src 'self'; script-src 'self' 'sha256-${script}';`).replace("base-uri 'none'", "base-uri 'self'")}\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: same-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n/photos/*\n  Cache-Control: public, max-age=604800\n/film/*\n  Cache-Control: public, max-age=604800\n/fonts/*\n  Cache-Control: public, max-age=2592000\n`);
+  put('_headers', `/*\n  Content-Security-Policy: ${CSP.replace("script-src 'self'", `script-src 'self' 'sha256-${script}'`).replace("base-uri 'none'", "base-uri 'self'")}\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: same-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n/photos/*\n  Cache-Control: public, max-age=604800\n/film/*\n  Cache-Control: public, max-age=604800\n/fonts/*\n  Cache-Control: public, max-age=2592000\n`);
   put('.assetsignore', '.nojekyll\n.assetsignore\n');
   fs.writeFileSync(path.join(app, 'backend', 'inside.json'), `${JSON.stringify(fs.readdirSync(path.join(app, 'public', 'maps')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)))}\n`);
 }

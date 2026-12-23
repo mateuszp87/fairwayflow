@@ -1,0 +1,173 @@
+// Signing in, backing up and friends. All optional: without an account the app works exactly the same, and nothing leaves the phone.
+// With one, rounds are backed up and friends can see your Fairway Flow handicap and recent rounds (each can be switched off).
+import { html, useState, useEffect, useRef } from './vendor/preact.js';
+import { icon } from './icons.mjs';
+import { Sheet, saved } from './ui.mjs';
+import * as R from './round.mjs';
+import { Face } from './me.mjs';
+
+const Icon = ({ name }) => html`<span class="ic" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`;
+const still = globalThis.FF_STATIC, base = still && !still.live ? null : globalThis.FF_SERVER || ''; // a copy of the site with no server has no accounts
+const short = n => String(n || '').replace(/\s+(golf (club|course|links|resort)|country club)$/i, '');
+const day = ms => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const ago = ms => { const m = Math.round((Date.now() - ms) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : day(ms); };
+export const spaced = c => (c ? `${c.slice(0, 4)} ${c.slice(4)}` : '');
+
+// ---------- One shared state for the whole app ----------
+let state = { cfg: null, me: R.read('ff-me', null), session: saved.get('ff-session'), busy: false, error: '' };
+const subs = new Set(), set = x => { state = { ...state, ...x }; for (const f of subs) f(state); };
+export function useAccount() { const [s, put] = useState(state); useEffect(() => { subs.add(put); put(state); config(); return () => subs.delete(put); }, []); return s; }
+export const canSignIn = cfg => !!(cfg && (cfg.google || cfg.apple || cfg.dev));
+
+async function call(method, path, body) {
+  const r = await fetch(`${base}${path}`, { method, headers: { ...(state.session ? { authorization: `Bearer ${state.session}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }).catch(() => null);
+  if (!r) throw new Error('No connection right now. Try again when you have signal.');
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && state.session) forget();
+  if (!r.ok) throw new Error(j.error || 'That did not work. Try again.');
+  return j;
+}
+let asked = null;
+export function config() { if (base === null) { set({ cfg: false }); return Promise.resolve(false); } asked ||= call('GET', '/api/auth/config').then(cfg => (set({ cfg }), cfg)).catch(() => { asked = null; set({ cfg: false }); return false; }); return asked; }
+function forget() { saved.set('ff-session', null); saved.set('ff-me', null); set({ session: null, me: null }); }
+const keepMe = me => { R.write('ff-me', me); set({ me }); };
+
+// ---------- Signing in ----------
+async function finish(p) {
+  set({ busy: true, error: '' });
+  try {
+    const { session, me } = await p; saved.set('ff-session', session); set({ session }); keepMe(me);
+    const name = saved.get('ff-name'), user = saved.get('ff-user');
+    if (name || user) keepMe(await call('PUT', '/api/me', { ...(name ? { name } : {}), ...(user ? { user } : {}) })); else if (me.name) saved.set('ff-name', me.name);
+    await sync(); set({ busy: false }); return true;
+  } catch (e) { set({ busy: false, error: e.message }); return false; }
+}
+const load = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = Object.assign(document.createElement('script'), { src, async: true, onload: ok, onerror: () => no(new Error('Could not reach the sign-in page. Check your connection.')) }); document.head.append(s); });
+export async function withApple() {
+  set({ error: '' });
+  try {
+    await load('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
+    globalThis.AppleID.auth.init({ clientId: state.cfg.apple, scope: 'name', redirectURI: `${location.origin}/play`, usePopup: true });
+    const r = await globalThis.AppleID.auth.signIn(), n = r.user?.name;
+    return finish(call('POST', '/api/auth/apple', { token: r.authorization.id_token, name: n?.firstName || '' }));
+  } catch (e) { if (e?.error !== 'popup_closed_by_user') set({ error: e.message || 'Apple sign-in did not finish.' }); return false; }
+}
+export const withDev = name => finish(call('POST', '/api/auth/dev', { who: name, name }));
+function GoogleButton({ done }) {
+  const el = useRef();
+  useEffect(() => { let live = true; load('https://accounts.google.com/gsi/client').then(() => { if (!live || !el.current) return; const g = globalThis.google.accounts.id; g.initialize({ client_id: state.cfg.google, callback: r => finish(call('POST', '/api/auth/google', { token: r.credential })).then(ok => ok && done()) }); g.renderButton(el.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, el.current.clientWidth || 320) }); }).catch(e => set({ error: e.message })); return () => { live = false; }; }, []);
+  return html`<div class="ac-google" ref=${el}></div>`;
+}
+export async function signOut() { try { await call('POST', '/api/auth/out'); } catch { /* signed out here either way */ } forget(); }
+export async function deleteAccount() { await call('DELETE', '/api/me'); forget(); }
+
+// ---------- Backing up ----------
+// Every round on the phone and every round in the account end up in both places. A round deleted on the phone stays deleted.
+export function summary(list) {
+  const own = list.filter(r => r.type !== 'practice'), last = own[0], rated = own.find(r => r.rate), hc = R.handicap(own, { rate: rated?.rate, holes: rated?.size || 18 }), mine = saved.get('ff-hcp');
+  return { hi: mine && !Number.isNaN(+mine) ? +mine : hc.hi, last: last ? { name: last.name, when: last.when, strokes: last.strokes, par: last.par, holes: last.holes } : null, scores: own.filter(r => r.holes === 18).slice(0, 12).map(r => ({ when: r.when, strokes: r.strokes })), rounds: own.length };
+}
+let running = null;
+export function sync() {
+  if (!state.session) return Promise.resolve(false);
+  running ||= (async () => {
+    try {
+      const gone = new Set(R.read('ff-gone', [])), theirs = (await call('GET', '/api/me/rounds')).rounds || [], all = new Map();
+      for (const r of [...theirs, ...R.pastRounds()]) if (r?.id && !gone.has(r.id)) all.set(r.id, r);
+      const list = [...all.values()].sort((a, b) => b.when - a.when).slice(0, 400);
+      if (JSON.stringify(list) !== JSON.stringify(R.pastRounds())) R.write('ff-rounds', list, { quiet: true });
+      const done = await call('PUT', '/api/me/rounds', { rounds: list, summary: summary(list) }); keepMe({ ...state.me, backedUp: done.backedUp }); return true;
+    } catch (e) { set({ error: e.message }); return false; } finally { running = null; }
+  })();
+  return running;
+}
+let wait; globalThis.addEventListener?.('ff-rounds', () => { if (!state.session) return; clearTimeout(wait); wait = setTimeout(sync, 2500); });
+
+// ---------- Friends ----------
+export const friendsApi = {
+  list: () => call('GET', '/api/friends'), add: code => call('POST', '/api/friends/add', { code }), answer: (id, yes) => call('POST', '/api/friends/answer', { id, yes }), remove: id => call('POST', '/api/friends/remove', { id }),
+  share: async share => keepMe(await call('PUT', '/api/me', { share })), newCode: async () => keepMe(await call('POST', '/api/me/code')), profile: async (name, user) => state.session && keepMe(await call('PUT', '/api/me', { name, user })),
+};
+const shareCode = async (code, setNote) => {
+  const text = `Add me on Fairway Flow: my friend code is ${spaced(code)}`;
+  try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(spaced(code)); setNote('Copied your code.'); } catch { /* they closed the share sheet */ }
+};
+
+// ---------- Sign in ----------
+export function SignIn({ onClose }) {
+  const s = useAccount(), [name, setName] = useState('');
+  useEffect(() => { if (s.session && !s.busy) onClose(true); }, [s.session, s.busy]);
+  return html`<${Sheet} title="Sign in" onClose=${() => onClose(false)}><div class="ac">
+    <p class="ac-lead">Back up your rounds and add friends. It's optional: the app works the same without an account.</p>
+    <div class="ac-ways">
+      ${s.cfg?.apple && html`<button class="ac-apple" disabled=${s.busy} onClick=${withApple}><svg viewBox="0 0 17 20" aria-hidden="true"><path d="M14.2 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.5 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>`}
+      ${s.cfg?.google && html`<${GoogleButton} done=${() => onClose(true)}/>`}
+      ${s.cfg?.dev && html`<form class="ac-dev" onSubmit=${e => { e.preventDefault(); if (name.trim()) withDev(name.trim()); }}><label for="acd">Test account (only on this test server)</label><div><input id="acd" value=${name} onInput=${e => setName(e.target.value)} placeholder="A name" maxlength="24"/><button class="quiet" disabled=${s.busy}>Sign in</button></div></form>`}
+    </div>
+    ${s.busy && html`<p class="hint" role="status">Signing in…</p>`}${s.error && html`<p class="bad" role="alert">${s.error}</p>`}
+    <p class="ac-small">We keep the name you choose, your rounds and who your friends are. We never get your email address or password. You can delete it all from Settings. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
+  </div></${Sheet}>`;
+}
+
+// ---------- Your account (in Settings) ----------
+export function AccountRow({ onOpen, onSignIn }) {
+  const s = useAccount(); if (!canSignIn(s.cfg)) return null;
+  return s.me ? html`<button class="u-row two ac-row" onClick=${onOpen}><b>Account<small>Signed in${s.me.backedUp ? `, backed up ${ago(s.me.backedUp)}` : ''}</small></b><${Icon} name="chevron-right"/></button>`
+    : html`<button class="u-row two ac-row" onClick=${onSignIn}><b>Sign in<small>Back up your rounds and add friends</small></b><${Icon} name="chevron-right"/></button>`;
+}
+export function AccountSheet({ onClose }) {
+  const s = useAccount(), me = s.me || {}, [sure, setSure] = useState(false), [note, setNote] = useState(''), [err, setErr] = useState(''), act = async (f, said) => { setErr(''); try { await f(); if (said) setNote(said); } catch (e) { setErr(e.message); } };
+  const pick = (label, k) => html`<div class="pick2" role="group" aria-label=${label}><b>${label}</b><div>${[[false, 'Off'], [true, 'On']].map(([v, t]) => html`<button key=${t} aria-pressed=${(me.share?.[k] !== false) === v} onClick=${() => act(() => friendsApi.share({ ...me.share, [k]: v }))}>${t}</button>`)}</div></div>`;
+  return html`<${Sheet} title="Your account" onClose=${onClose}><div class="ac">
+    <div class="ac-me"><${Face} name=${me.name} photo=${saved.get('ff-photo')}/><span><b>${me.name || 'No name yet'}</b><small>${me.backedUp ? `Rounds backed up ${ago(me.backedUp)}` : 'Not backed up yet'}</small></span><button class="quiet" disabled=${s.busy} onClick=${() => act(sync, 'Backed up.')}>Back up now</button></div>
+    <h4>What friends see</h4>${pick('Your handicap', 'hc')}${pick('Your rounds and scores', 'rounds')}
+    <h4>Your friend code</h4><div class="ac-code"><b>${spaced(me.code)}</b><button class="quiet" onClick=${() => shareCode(me.code, setNote)}>Share</button></div>
+    <p class="hint">Anyone with this code can ask to be your friend. You say yes or no. <button class="plain" onClick=${() => act(friendsApi.newCode, 'New code made. The old one no longer works.')}>Make a new code</button></p>
+    ${note && html`<p class="hint" role="status">${note}</p>`}${(err || s.error) && html`<p class="bad" role="alert">${err || s.error}</p>`}
+    <div class="ac-end"><button class="quiet" onClick=${() => signOut().then(() => onClose())}>Sign out</button>
+    ${sure ? html`<div class="ac-sure"><p>This deletes your account, your backed-up rounds and your friends list. Rounds on this phone stay.</p><button class="ac-delete" onClick=${() => act(() => deleteAccount().then(() => onClose()))}>Delete everything</button><button class="plain" onClick=${() => setSure(false)}>Keep my account</button></div>` : html`<button class="plain ac-del" onClick=${() => setSure(true)}>Delete account</button>`}</div>
+  </div></${Sheet}>`;
+}
+
+// ---------- Friends on the Overview ----------
+const Spark = ({ pts }) => { if (pts.length < 2) return null; const W = 280, H = 70, v = pts.map(p => p.strokes), lo = Math.min(...v) - 1, hi = Math.max(...v) + 1, x = i => 8 + (i * (W - 16)) / (pts.length - 1), y = s => 8 + ((s - lo) / (hi - lo)) * (H - 16), d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.strokes).toFixed(1)}`).join(''); return html`<svg class="fr-spark" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`Recent scores: ${v.join(', ')}`}><path d=${d}/>${pts.map((p, i) => html`<circle key=${i} cx=${x(i)} cy=${y(p.strokes)} r=${i === pts.length - 1 ? 4 : 2.5}/>`)}</svg>`; };
+const lastLine = f => (f.last ? `${f.last.strokes} at ${short(f.last.name)}, ${day(f.last.when)}` : f.rounds === null ? 'Keeps rounds private' : 'No rounds yet');
+const showHi = h => (h === null || h === undefined ? '–' : h < 0 ? `+${Math.abs(h).toFixed(1)}` : h.toFixed(1));
+
+export function Friends({ mine }) {
+  const s = useAccount(), [data, setData] = useState(null), [err, setErr] = useState(''), [pop, setPop] = useState(null), [open, setOpen] = useState(null);
+  const load = () => friendsApi.list().then(d => { setData(d); setErr(''); }).catch(e => setErr(e.message));
+  useEffect(() => { if (s.me) load(); else setData(null); }, [s.me?.id]);
+  if (!canSignIn(s.cfg)) return null;
+  if (!s.me) return html`<section class="fr"><div class="fr-ask"><span><b>Golf with friends</b>See your friends' handicaps and rounds, and back up your own. Optional.</span><button class="quiet" onClick=${() => setPop('in')}>Sign in</button></div>${pop === 'in' && html`<${SignIn} onClose=${() => setPop(null)}/>`}</section>`;
+  const n = data?.friends.length || 0;
+  return html`<section class="fr"><div class="fr-top"><h3>Friends${n ? html`<small>${n}</small>` : ''}</h3><button class="plain fr-add" onClick=${() => setPop('add')}><${Icon} name="plus"/>Add</button></div>
+    ${err && html`<p class="bad" role="alert">${err}</p>`}
+    ${data?.incoming.length > 0 && html`<ul class="fr-asks">${data.incoming.map(f => html`<li key=${f.id}><${Face} name=${f.name}/><span><b>${f.name}</b>wants to add you</span><button class="quiet" onClick=${() => friendsApi.answer(f.id, true).then(load)}>Accept</button><button class="plain" aria-label=${`Decline ${f.name}`} onClick=${() => friendsApi.answer(f.id, false).then(load)}>Not now</button></li>`)}</ul>`}
+    ${data && (n ? html`<ul class="fr-list">${[...data.friends].sort((a, b) => (b.last?.when || 0) - (a.last?.when || 0)).map(f => html`<li key=${f.id}><${Row} f=${f} onOpen=${() => setOpen(f)}/></li>`)}</ul>` : !data.outgoing.length && !data.incoming.length && html`<div class="fr-none"><p>Share your code and your friends can add you.</p><div class="ac-code"><b>${spaced(s.me.code)}</b><button class="quiet" onClick=${() => setPop('add')}>Share</button></div></div>`)}
+    ${data?.outgoing.length > 0 && html`<ul class="fr-wait">${data.outgoing.map(f => html`<li key=${f.id}><span>Waiting for <b>${f.name}</b> to say yes</span><button class="plain" onClick=${() => friendsApi.remove(f.id).then(load)}>Cancel</button></li>`)}</ul>`}
+    ${pop === 'add' && html`<${AddFriend} code=${s.me.code} onClose=${() => { setPop(null); load(); }}/>`}
+    ${open && html`<${FriendSheet} f=${open} mine=${mine} onClose=${() => setOpen(null)} onRemove=${() => friendsApi.remove(open.id).then(() => { setOpen(null); load(); })}/>`}</section>`;
+}
+function Row({ f, onOpen }) { return html`<button class="fr-row" onClick=${onOpen}><${Face} name=${f.name}/><span><b>${f.name}</b><small>${lastLine(f)}</small></span><strong>${showHi(f.hi)}<em>${f.hi === null ? (f.rounds === null ? '' : 'no handicap') : 'handicap'}</em></strong></button>`; }
+
+function AddFriend({ code, onClose }) {
+  const [v, setV] = useState(''), [note, setNote] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async e => { e.preventDefault(); setErr(''); setNote(''); setBusy(true); try { const r = await friendsApi.add(v); setNote(r.state === 'friends' ? `You and ${r.friend.name} are friends now.` : `Sent. ${r.friend.name} shows up once they say yes.`); setV(''); } catch (x) { setErr(x.message); } setBusy(false); };
+  return html`<${Sheet} title="Add a friend" onClose=${onClose}><div class="ac">
+    <h4>Your code</h4><div class="ac-code big"><b>${spaced(code)}</b><button class="quiet" onClick=${() => shareCode(code, setNote)}>Share</button></div>
+    <form class="ac-their" onSubmit=${go}><label for="frc">Their code</label><div><input id="frc" value=${v} onInput=${e => setV(e.target.value.toUpperCase())} placeholder="ABCD EFGH" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false"/><button class="main" disabled=${busy || v.replace(/[^A-Z0-9]/gi, '').length !== 8}>Add</button></div></form>
+    ${note && html`<p class="ac-ok" role="status">${note}</p>`}${err && html`<p class="bad" role="alert">${err}</p>`}
+    <p class="ac-small">Friends see your Fairway Flow handicap and recent rounds. You can turn either off in Settings, Account.</p></div></${Sheet}>`;
+}
+
+function FriendSheet({ f, mine, onClose, onRemove }) {
+  const [sure, setSure] = useState(false), pts = [...(f.scores || [])].reverse();
+  return html`<${Sheet} title=${f.name} onClose=${onClose}><div class="ac fr-one">
+    <div class="ac-me"><${Face} name=${f.name}/><span><b>${f.name}</b><small>${f.user ? `@${f.user}` : 'Friend'}${f.rounds ? `, ${f.rounds} rounds` : ''}</small></span></div>
+    <dl class="fr-vs"><div><dt>${f.name}</dt><dd>${showHi(f.hi)}</dd></div><div><dt>You</dt><dd>${showHi(mine)}</dd></div></dl><p class="ac-small">Fairway Flow handicaps${f.hi === null ? `. ${f.name} keeps theirs private or doesn't have one yet` : ''}.</p>
+    ${f.last && html`<h4>Last round</h4><p class="fr-last"><b>${f.last.strokes}</b><span>${short(f.last.name)}<small>${day(f.last.when)}, ${f.last.holes} holes</small></span></p>`}
+    ${pts.length > 1 && html`<h4>Recent 18-hole scores</h4><${Spark} pts=${pts}/>`}
+    <div class="ac-end">${sure ? html`<div class="ac-sure"><p>Remove ${f.name}? You'll stop seeing each other's rounds.</p><button class="ac-delete" onClick=${onRemove}>Remove</button><button class="plain" onClick=${() => setSure(false)}>Keep</button></div>` : html`<button class="plain ac-del" onClick=${() => setSure(true)}>Remove friend</button>`}</div>
+  </div></${Sheet}>`;
+}

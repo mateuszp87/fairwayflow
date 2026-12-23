@@ -20,7 +20,7 @@ export const PAGES = {
   '/': ['home', 'Fairway Flow: know where everyone is on the golf course', 'Golfers see the wait ahead and when they will finish. Courses see what needs doing. One live picture, with no tracking hardware.'],
   '/product': ['product', 'How it works, Fairway Flow', 'One tap at each tee becomes waits, finish times and a to-do list for the course. Here is how.'],
   '/courses': ['courses', 'For courses, Fairway Flow', 'See every group on one screen, with a to-do list for the pro shop, rangers, grounds crew and kitchen.'],
-  '/golfers': ['golfers', 'For golfers, Fairway Flow', 'Scan a code at the first tee to see the wait ahead, yards to the green and when you will finish. No account.'],
+  '/golfers': ['golfers', 'For golfers, Fairway Flow', 'Scan a code at the first tee to see the wait ahead, yards to the green and when you will finish. No account needed.'],
   '/tools': ['tools', 'All the tools, Fairway Flow', 'Every tool in Fairway Flow for golfers and course staff, and a link to try each one.'],
   '/compare': ['compare', 'How we compare, Fairway Flow', 'Fairway Flow next to GPS units, yardage apps and a ranger with a radio, including where each of them is better.'],
   '/guides': ['guides', 'Guides, Fairway Flow', 'Short reads on pace of play, getting golfers to check in, and how finish times are worked out.'],
@@ -30,7 +30,7 @@ export const PAGES = {
   '/get-app': ['get-app', 'Get the app, Fairway Flow', 'The golfer app for iPhone and Android. Yardages, your card and the group ahead.'],
   '/demo': ['demo', 'Live demo, Fairway Flow', 'Try the golfer phone and the course screen side by side.'],
   '/contact': ['contact', 'Talk to us, Fairway Flow', 'Tell us about your course and we will walk through it with you.'],
-  '/privacy': ['privacy', 'Privacy, Fairway Flow', 'What Fairway Flow stores, who sees it, and what never leaves your phone.'],
+  '/privacy': ['privacy', 'Privacy, Fairway Flow', 'What Fairway Flow stores, who sees it, and what stays on your phone.'],
 };
 
 const pic = (id, x, y) => `<img src="/photos/real/${id}.webp" alt="" loading="lazy" style="object-position:${x}% ${y}%">`;

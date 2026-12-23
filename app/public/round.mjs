@@ -8,7 +8,8 @@ import { lieAt, around } from '../shared/caddie.mjs';
 
 const YD = 1.09361, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const read = (k, or) => { try { return JSON.parse(saved.get(k)) ?? or; } catch { return or; } };
-export const write = (k, v) => saved.set(k, v === null ? null : JSON.stringify(v));
+// Saving the round list also tells the backup (if the golfer signed in) that there is something new.
+export const write = (k, v, { quiet = false } = {}) => { const ok = saved.set(k, v === null ? null : JSON.stringify(v)); if (k === 'ff-rounds' && !quiet) globalThis.dispatchEvent?.(new Event('ff-rounds')); return ok; };
 
 // ---------- Clubs ----------
 export const CLUBS = [['Driver', 230], ['3 wood', 210], ['5 wood', 195], ['4 hybrid', 182], ['5 iron', 170], ['6 iron', 160], ['7 iron', 150], ['8 iron', 139], ['9 iron', 127], ['Pitching wedge', 114], ['Gap wedge', 100], ['Sand wedge', 84], ['Lob wedge', 65]];
@@ -154,7 +155,7 @@ export const sampleRounds = map => [[86, 8, 7, 33, 13.1], [91, 6, 5, 36, 17.4], 
 const OPEN = 'ff-round', PAST = 'ff-rounds';
 export const openRound = () => read(OPEN, null);
 export const pastRounds = () => read(PAST, []);
-export const forget = id => write(PAST, pastRounds().filter(r => r.id !== id));
+export const forget = id => { write('ff-gone', [id, ...read('ff-gone', [])].slice(0, 500)); return write(PAST, pastRounds().filter(r => r.id !== id)); }; // remembered, so a backup doesn't bring it back
 // Rating and slope a golfer copied off the paper card, for tees our sources have no rating for. Kept on this phone, per course.
 export const myRates = id => read(`ff-rates-${id}`, {});
 export function saveRate(map, tee, who, cr, slope) { const all = myRates(map.id), k = tee.name; all[k] = { ...(all[k] || {}), [who]: [cr, slope] }; write(`ff-rates-${map.id}`, all); tee[who] = [cr, slope]; tee.mine = { ...(tee.mine || {}), [who]: true }; }

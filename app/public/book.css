@@ -1264,3 +1264,75 @@
 @media (min-width:520px){:is(.golfer,#_) .yr-all{grid-template-columns:1fr 1fr;column-gap:24px}}
 :is(.golfer,#_) .yh-end{height:22px}
 :is(.golfer,#_) .yh-hc>b{margin-left:-.035em}
+
+/* ---------- Friends and your account ---------- */
+:is(.golfer,#_) .fr .me-face,:is(.golfer,#_) .ac .me-face{width:44px;height:44px;font-size:15px;background:#dfe9e2;color:#1b4d3e;box-shadow:none}
+:is(.golfer,#_) .fr-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+:is(.golfer,#_) .fr-top h3{margin:0!important}
+:is(.golfer,#_) .fr-top h3 small{margin-left:8px;font:500 14px/1 var(--sans);color:var(--soft)}
+:is(.golfer,#_) button.fr-add{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 4px;background:none;border:0;font-weight:600;color:var(--green)}
+:is(.golfer,#_) .fr-add .ic svg{width:18px;height:18px}
+:is(.golfer,#_) .fr-ask{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:16px 18px;background:#fff;border-radius:18px;box-shadow:0 1px 0 #e2dfd5}
+:is(.golfer,#_) .fr-ask span{display:grid;gap:4px;font-size:14px;line-height:1.4;color:var(--soft)}
+:is(.golfer,#_) .fr-ask b{font:600 16px/1.3 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .fr-list,:is(.golfer,#_) .fr-asks,:is(.golfer,#_) .fr-wait{list-style:none;margin:0;padding:0}
+:is(.golfer,#_) .fr-list li+li{border-top:1px solid var(--rule)}
+:is(.golfer,#_) button.fr-row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;background:none;border:0;border-radius:0;text-align:left;color:var(--ink);box-shadow:none}
+:is(.golfer,#_) .fr-row span{display:grid;gap:2px;min-width:0}
+:is(.golfer,#_) .fr-row span b{font:600 15.5px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.golfer,#_) .fr-row span small{font-size:13px;line-height:1.35;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.golfer,#_) .fr-row strong{display:grid;justify-items:end;gap:2px;font:700 22px/1 var(--num);letter-spacing:-.02em}
+:is(.golfer,#_) .fr-row strong em{font:500 12px/1.2 var(--sans);font-style:normal;color:var(--soft);letter-spacing:0}
+:is(.golfer,#_) .fr-asks{display:grid;gap:8px;margin-bottom:10px}
+:is(.golfer,#_) .fr-asks li{display:grid;grid-template-columns:44px 1fr auto auto;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#e8f1eb}
+:is(.golfer,#_) .fr-asks span{display:grid;font-size:13px;color:var(--soft);min-width:0}
+:is(.golfer,#_) .fr-asks span b{font:600 15px/1.3 var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.golfer,#_) .fr-asks button{min-height:40px;padding:0 12px}
+:is(.golfer,#_) .fr-wait li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:13.5px;color:var(--soft);border-top:1px solid var(--rule)}
+:is(.golfer,#_) .fr-wait b{font-weight:600;color:var(--ink)}
+:is(.golfer,#_) .fr-wait button{min-height:36px}
+:is(.golfer,#_) .fr-none{display:grid;gap:10px;padding:16px 18px;background:#fff;border-radius:18px;box-shadow:0 1px 0 #e2dfd5}
+:is(.golfer,#_) .fr-none p{margin:0;font-size:14.5px;color:var(--soft)}
+
+:is(.golfer,#_) .ac{display:grid;gap:14px;padding:2px 0 10px}
+:is(.golfer,#_) .ac p{margin:0}
+:is(.golfer,#_) .ac-lead{font-size:16px;line-height:1.45}
+:is(.golfer,#_) .ac-ways{display:grid;gap:12px;margin:4px 0}
+:is(.golfer,#_) button.ac-apple{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;min-height:48px;border:0;border-radius:24px;background:#000;color:#fff;font:600 16px/1 var(--sans)}
+:is(.golfer,#_) .ac-apple svg{width:16px;height:19px;fill:#fff}
+:is(.golfer,#_) .ac-google{display:flex;justify-content:center;min-height:44px}
+:is(.golfer,#_) .ac-dev{display:grid;gap:6px;padding:12px 14px;border:1px dashed #c9c5b8;border-radius:14px;font-size:13px;color:var(--soft)}
+:is(.golfer,#_) .ac-dev div,:is(.golfer,#_) .ac-their div{display:flex;gap:10px}
+:is(.golfer,#_) .ac-dev input,:is(.golfer,#_) .ac-their input{flex:1;min-width:0}
+:is(.golfer,#_) .ac-small{font-size:13px;line-height:1.45;color:var(--soft)}
+:is(.golfer,#_) .ac-small a{color:var(--green)}
+:is(.golfer,#_) .ac h4{margin:8px 0 -4px;font:600 15px/1.3 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .ac-me{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px}
+:is(.golfer,#_) .ac-me span{display:grid;gap:2px;min-width:0}
+:is(.golfer,#_) .ac-me b{font:700 18px/1.2 var(--num)}
+:is(.golfer,#_) .ac-me small{font-size:13px;color:var(--soft)}
+:is(.golfer,#_) .ac-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;background:#fff;border-radius:16px;box-shadow:0 1px 0 #e2dfd5}
+:is(.golfer,#_) .ac-code b{font:700 26px/1 var(--num);letter-spacing:.08em;color:var(--ink);white-space:nowrap}
+:is(.golfer,#_) .ac-code.big b{font-size:32px}
+:is(.golfer,#_) .ac-their{display:grid;gap:6px}
+:is(.golfer,#_) .ac-their label{font-weight:600;font-size:15px}
+:is(.golfer,#_) .ac-their input{font:700 20px/1 var(--num);letter-spacing:.08em;text-transform:uppercase}
+:is(.golfer,#_) .ac-ok{padding:10px 14px;border-radius:12px;background:#e8f1eb;color:#1b4d3e;font-weight:600;font-size:14.5px}
+:is(.golfer,#_) .ac-end{display:grid;justify-items:start;gap:6px;margin-top:8px;padding-top:14px;border-top:1px solid var(--rule)}
+:is(.golfer,#_) button.ac-del{color:#b0442f;font-weight:600;min-height:40px;padding:0}
+:is(.golfer,#_) .ac-sure{display:grid;gap:10px;justify-items:start;padding:14px 16px;border-radius:14px;background:#f7e9e4;font-size:14px;line-height:1.45}
+:is(.golfer,#_) button.ac-delete{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#b0442f;color:#fff;font-weight:600}
+:is(.golfer,#_) .ac-row b small{display:block;margin-top:2px;font:400 13px/1.35 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .fr-vs{display:grid;grid-template-columns:1fr 1fr;margin:4px 0 0;border-radius:18px;background:#1b4d3e;color:#fff;overflow:hidden}
+:is(.golfer,#_) .fr-vs div{display:grid;gap:4px;padding:16px 18px}
+:is(.golfer,#_) .fr-vs div+div{border-left:1px solid #ffffff26}
+:is(.golfer,#_) .fr-vs dt{font-size:13.5px;color:#ffffffb3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.golfer,#_) .fr-vs dd{margin:0;font:700 40px/1 var(--num);letter-spacing:-.03em}
+:is(.golfer,#_) .fr-last{display:flex;align-items:center;gap:14px}
+:is(.golfer,#_) .fr-last b{font:700 40px/1 var(--num);letter-spacing:-.03em}
+:is(.golfer,#_) .fr-last span{display:grid;gap:2px;font-weight:600}
+:is(.golfer,#_) .fr-last small{font-weight:400;font-size:13px;color:var(--soft)}
+:is(.golfer,#_) .fr-spark{width:100%;height:auto}
+:is(.golfer,#_) .fr-spark path{fill:none;stroke:#1b4d3e;stroke-width:2;stroke-linejoin:round}
+:is(.golfer,#_) .fr-spark circle{fill:#1b4d3e}
+:is(.golfer,#_) .fr-none .ac-code{background:var(--page);box-shadow:none}

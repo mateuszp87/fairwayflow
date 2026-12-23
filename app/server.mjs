@@ -9,13 +9,14 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { createBackend } from './backend/backend.mjs';
 import { findAnywhere } from './backend/find-map.mjs';
+import { createGolfers, GOLFER_PATHS } from './backend/golfers.mjs';
 import { compose, PAGES } from './site/compose.mjs';
 export { atLocal, localTime, localDate } from './backend/backend.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), MAPS = path.join(here, 'public', 'maps');
 const INSIDE = fs.readdirSync(MAPS).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)); // one file each in public/maps
 const TYPES = { '.bin': 'application/octet-stream', '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-export const CSP = "default-src 'self'; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://elevation.nationalmap.gov https://api.weather.gov https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://api.opengolfapi.org https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+export const CSP = "default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; frame-src https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov; connect-src 'self' https://elevation.nationalmap.gov https://api.weather.gov https://photon.komoot.io https://nominatim.openstreetmap.org https://api.openstreetmap.org https://overpass-api.de https://api.opengolfapi.org https://planetarycomputer.microsoft.com https://basemap.nationalmap.gov https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 // Saves each course as a file. A file is written next to the old one and then swapped in, so a power cut cannot leave half a file.
 export function folderStore(dir) {
@@ -25,6 +26,7 @@ export function folderStore(dir) {
     async put(key, value) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${file(key)}.tmp`, JSON.stringify(value)); fs.renameSync(`${file(key)}.tmp`, file(key)); },
     async list(prefix) { return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.startsWith(prefix) && f.endsWith('.json')).map(f => f.slice(0, -5)) : []; },
     async all(key) { try { return fs.readFileSync(path.join(dir, `${key}.jsonl`), 'utf8').split('\n').filter(Boolean).slice(-200).map(l => JSON.parse(l)); } catch { return []; } },
+    async del(key) { try { fs.unlinkSync(file(key)); } catch { /* already gone */ } },
     async append(key, value) { fs.mkdirSync(dir, { recursive: true }); fs.appendFileSync(path.join(dir, `${key}.jsonl`), `${JSON.stringify(value)}\n`); },
   };
 }
@@ -37,11 +39,14 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, st
   const anywhere = findMap || findAnywhere(async () => JSON.parse(fs.readFileSync(path.join(here, 'public', 'courses-us.json'))));
   const back = createBackend({ demo, speed, secure, staffCode, staffCodes, teeSyncConnections, secret, log, inside: INSIDE, store: folderStore(dataDir), origins: (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(','), findMap: async (id, hint) => (INSIDE.includes(id) ? JSON.parse(fs.readFileSync(path.join(MAPS, `${id}.json`))) : anywhere(id, hint)) });
 
+  // Golfer accounts are optional. GOOGLE_CLIENT_ID / APPLE_SERVICE_ID switch sign-in on; the demo also has test accounts (GOLFER_DEV=1 elsewhere).
+  const mem = new Map(), golfers = createGolfers({ store: demo ? { get: async k => (mem.has(k) ? structuredClone(mem.get(k)) : null), put: async (k, v) => void mem.set(k, structuredClone(v)), del: async k => void mem.delete(k) } : folderStore(path.join(dataDir, 'golfers')), google: process.env.GOOGLE_CLIENT_ID || '', apple: process.env.APPLE_SERVICE_ID || '', dev: demo || process.env.GOLFER_DEV === '1', origins: (process.env.APP_ORIGINS || 'capacitor://localhost,https://localhost').split(',') });
+
   // Web requests in, web answers out.
   async function api(req, res) {
     const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
     const ip = (trustProxy && String(req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()) || req.socket.remoteAddress, has = req.method !== 'GET' && req.method !== 'HEAD';
-    const answer = await back.handle(new Request(`http://${req.headers.host || 'x'}${req.url}`, { method: req.method, headers, ...(has ? { body: Readable.toWeb(req), duplex: 'half' } : {}) }), ip);
+    const answer = await (GOLFER_PATHS.test(new URL(req.url, 'http://x').pathname) ? golfers : back).handle(new Request(`http://${req.headers.host || 'x'}${req.url}`, { method: req.method, headers, ...(has ? { body: Readable.toWeb(req), duplex: 'half' } : {}) }), ip);
     const out = {}; for (const [k, v] of answer.headers) if (k !== 'set-cookie') out[k] = v; const cookies = answer.headers.getSetCookie(); if (cookies.length) out['set-cookie'] = cookies;
     res.writeHead(answer.status, out); if (!answer.body) return res.end();
     const reader = answer.body.getReader(); res.on('close', () => reader.cancel().catch(() => {}));

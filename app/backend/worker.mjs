@@ -7,6 +7,7 @@ import { findAnywhere } from './find-map.mjs';
 import inside from './inside.json' with { type: 'json' };
 import popular from './popular.json' with { type: 'json' };
 import { nightly, keyOf, words, stateOf } from '../shared/ratings.mjs';
+import { createGolfers, GOLFER_PATHS } from './golfers.mjs';
 
 const roomStore = db => ({
   get: key => db.get(key).then(v => v ?? null), put: (key, value) => db.put(key, value), list: prefix => db.list({ prefix }).then(m => [...m.keys()]),
@@ -57,6 +58,15 @@ export class Ratings extends DurableObject {
   }
 }
 
+// Golfer accounts, backups and friends: one room for everyone, so a friend request can reach the other golfer straight away.
+export class Golfers extends DurableObject {
+  async fetch(req) {
+    const db = this.ctx.storage, { env } = this;
+    this.g ||= createGolfers({ store: { get: k => db.get(k).then(v => v ?? null), put: (k, v) => db.put(k, v), del: k => db.delete(k) }, google: env.GOOGLE_CLIENT_ID || '', apple: env.APPLE_SERVICE_ID || '' });
+    return this.g.handle(req, req.headers.get('x-ff-ip') || 'x');
+  }
+}
+
 let secret; // kept while this copy of the worker is warm
 const room = (env, name) => env.ROOM.get(env.ROOM.idFromName(name)), problem = (status, error) => Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 export default {
@@ -64,6 +74,7 @@ export default {
   async scheduled(event, env, ctx) { if (env.RATINGS) ctx.waitUntil(env.RATINGS.get(env.RATINGS.idFromName('ratings')).run()); },
   async fetch(req, env) {
     const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (GOLFER_PATHS.test(url.pathname)) { if (!env.GOLFERS) return problem(404, 'Not found.'); const headers = new Headers(req.headers); headers.set('x-ff-ip', req.headers.get('cf-connecting-ip') || 'x'); return env.GOLFERS.get(env.GOLFERS.idFromName('golfers')).fetch(new Request(url, { method: req.method, headers, body: ['GET', 'HEAD', 'DELETE'].includes(req.method) ? null : await req.text() })); }
     if (url.pathname === '/api/ratings') { const c = url.searchParams.get('c') || ''; if (req.method !== 'GET' || !/^[\w-]{1,40}$/.test(c)) return problem(400, 'Which course?'); return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url)); }
     try {
       // Which course is this about? Logins and the contact form belong to the front desk.

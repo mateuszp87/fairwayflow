@@ -85,7 +85,7 @@ function Home({ open, busy, error, ask = '' }) {
     ${!found && round && !round.done && html`<button class="resume" onClick=${() => open({ id: round.course, name: round.name })}><span><b>Carry on at ${round.name}</b><small>Hole ${round.hole}${Object.keys(round.scores).length ? `, ${Object.keys(round.scores).length} holes scored` : ''}</small></span><${Icon} name="chevron-right"/></button>`}
     ${!found && recent.length > 0 && html`<section><h2>Your courses</h2><ul class="a-courses">${recent.map(item)}</ul></section>`}
     ${!found && around?.length > 0 && html`<section><h2>Near you</h2><ul class="a-courses">${around.filter(c => !recent.some(x => x.id === c.id || x.name === c.name)).map(item)}</ul></section>`}
-    <p class="foot">Free, with no account. Your scores stay on this phone. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div></main>`;
+    <p class="foot">Free, no account needed. Your scores stay on this phone${server === null ? '' : ' unless you sign in to back them up'}. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div></main>`;
 }
 
 // On the website the app has a way back to the site, and to the list of courses. The installed app does not need one.
