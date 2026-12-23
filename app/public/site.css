@@ -548,3 +548,5 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .phone.still>.product-still-under+img{position:relative;inset:auto;z-index:1}
 @media(max-width:700px){.preview-cover{background-image:var(--preview-thumb-small)}.phone[data-preview]{--preview-inset:9px}.phone[data-preview]>.preview-cover{border-radius:37px}}
 @media(prefers-reduced-motion:reduce){[data-preview-ready=true]>.preview-cover{transition:none}}
+/* Named steps make the guided actions discoverable on both perspectives. */
+.walk-dots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.walk-dots button{width:auto;height:auto;min-height:44px;border-radius:12px;text-align:left;padding:9px 11px;font-size:12px;line-height:1.35}.walk-stage{background:radial-gradient(ellipse at center,var(--forest-tint),var(--ground))}.walk-phone{left:50%}.walk-ring{box-shadow:0 0 0 5px var(--forest-tint);border-width:3px}.walk-note{box-shadow:none}.walk-course .grp{max-height:100%;overflow:auto}
