@@ -14,6 +14,9 @@ import { groundOf } from '../shared/ground.mjs';
 import { Logo, Loading } from './walkers.mjs';
 import * as R from './round.mjs';
 import { Invites } from './friends.mjs';
+import { Safe, watch, flushReports } from './help.mjs';
+
+watch(); flushReports();
 
 const still = globalThis.FF_STATIC, server = still && !still.live ? null : globalThis.FF_SERVER || ''; // a copy of the site with no server still works, but rounds there are just for the golfer
 const INSIDE = { w1568094616: 'pine-ridge' }; // courses that come with the app
@@ -98,7 +101,7 @@ navigator.storage?.persist?.().catch(() => {});
 // The same tabs before a course is open. Play carries on with a round, or asks for a course first.
 function Shell({ open, busy, error }) {
   const [tab, setTab] = useState(location.hash === '#you' ? 'you' : 'course'), [, redraw] = useState(0), [ask, setAsk] = useState(''), go = k => { const round = R.openRound(); if (k !== 'course' && k !== 'you') { if (round && !round.done) return open({ id: round.course, name: round.name }, k); setTab('course'); setAsk({ hole: 'Pick a course and you are ready to play.', pace: 'Your pace shows once you start a round. Pick a course first.', card: 'Your card starts when you start a round. Pick a course first.' }[k]); return; } setAsk(''); setTab(k); };
-  return html`<div class="golfer g-shell"><section class="g-page">${tab === 'you' ? html`<${You} redraw=${redraw}/>` : html`<${Home} open=${open} busy=${busy} error=${error} ask=${ask}/>`}</section><nav class="g-tabs" aria-label="App">${TABS.map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} name=${pic}/><span>${label}</span></button>`)}</nav></div>`;
+  return html`<div class="golfer g-shell"><section class="g-page"><${Safe} name=${tab}>${tab === 'you' ? html`<${You} redraw=${redraw}/>` : html`<${Home} open=${open} busy=${busy} error=${error} ask=${ask}/>`}</${Safe}></section><nav class="g-tabs" aria-label="App">${TABS.map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} name=${pic}/><span>${label}</span></button>`)}</nav></div>`;
 }
 function App() {
   const [map, setMap] = useState(null), [, redraw] = useState(0), [any, setAny] = useState(false), [live, setLive] = useState(false), [busy, setBusy] = useState(null), [error, setError] = useState(''), [draw, setDraw] = useState(null), key = useRef(query.get('k')), mate = useRef(query.get('g')), [note, setNote] = useState('');
@@ -125,7 +128,7 @@ function App() {
   if (draw && !map) return html`<${Draw} ...${draw} onBack=${() => setDraw(null)} onDone=${m => { remember(m); R.write(`ff-map-${m.id}`, m); setDraw(null); open({ id: m.id }); }}/>`;
   if (!map) return query.get('c') && busy && !error ? html`<${Loading}>Opening the course…</${Loading}>` : html`${onSite && html`<${Strip}/>`}<${Shell} open=${open} busy=${busy} error=${error}/>`;
   const round = R.openRound(), leave = () => { setMap(null); key.current = null; history.replaceState(null, '', location.pathname); document.title = 'Fairway Flow'; }, out = round?.course === map.id && round.began && !round.done;
-  return html`${onSite && html`<${Strip} name=${map.name} onHome=${out ? null : leave}/>`}<${Golfer} key=${map.id} start=${first || ((round?.course === map.id && !round.done) || query.get('k') || query.get('g') ? 'hole' : 'course')} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} outNow=${any ? id => fetch(`${server}/api/now?c=${encodeURIComponent(id)}`).then(r => r.json()) : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} shelve=${shelve} first=${round?.course === map.id ? round : null} onHome=${leave} onWhich=${k => open({ id: `${map.id.split('_')[0]}_${k}` })}/>`;
+  return html`${onSite && html`<${Strip} name=${map.name} onHome=${out ? null : leave}/>`}<${Safe} name="round"><${Golfer} key=${map.id} start=${first || ((round?.course === map.id && !round.done) || query.get('k') || query.get('g') ? 'hole' : 'course')} api=${live ? api.current.api : null} map=${map} dayKey=${key.current} startJoin=${!!query.get('k')} goLive=${any ? goLive : null} outNow=${any ? id => fetch(`${server}/api/now?c=${encodeURIComponent(id)}`).then(r => r.json()) : null} onMove=${move} hello=${note} onCard=${c => { R.write(`ff-mycard-${map.id}`, c); typed(map); redraw(n => n + 1); }} link=${g => `${location.origin}${location.pathname}?c=${encodeURIComponent(map.id)}&g=${g}`} shelve=${shelve} first=${round?.course === map.id ? round : null} onHome=${leave} onWhich=${k => open({ id: `${map.id.split('_')[0]}_${k}` })}/></${Safe}>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 if (!globalThis.FF_SERVER && 'serviceWorker' in navigator) navigator.serviceWorker.register(still ? `${still.base}sw.js` : '/sw.js').then(() => navigator.serviceWorker.ready).then(w => setTimeout(() => w.active?.postMessage({ keep: [...new Set([`${location.origin}${location.pathname}`, ...performance.getEntriesByType('resource').map(e => e.name)])] }), 3500)).catch(() => {});

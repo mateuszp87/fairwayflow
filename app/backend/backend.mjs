@@ -317,6 +317,19 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       Promise.resolve().then(() => notify?.(lead)).catch(log);
       return json(200, { saved: true, receipt });
     }
+    // A golfer's problem report, or a crash the app noticed by itself. No location or scores come with either.
+    if (p === '/api/problem' && req.method === 'POST') {
+      const b = await body(req, 8000), crash = b.kind === 'crash', cut = (v, n) => String(v ?? '').trim().slice(0, n);
+      limit(ip, crash ? 'crash' : 'problem', crash ? 20 : 5, crash ? 60 * 60_000 : 10 * 60_000);
+      const i = b.info && typeof b.info === 'object' ? b.info : null, info = i && { app: cut(i.app, 40), phone: cut(i.phone, 40), screen: cut(i.screen, 20), course: cut(i.course, 60) || null, hole: Number.isInteger(i.hole) && i.hole > 0 && i.hole < 40 ? i.hole : null, online: !!i.online, store: !!i.store, errors: Array.isArray(i.errors) ? i.errors.slice(-5).map(e => cut(e, 300)) : [] };
+      const row = crash ? { at: new Date().toISOString(), kind: 'crash', from: cut(b.from, 20), message: cut(b.message, 300), stack: cut(b.stack, 1200), info } : { at: new Date().toISOString(), kind: 'report', topic: cut(b.topic, 40), note: cut(b.note, 1000), email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cut(b.email, 120)) ? cut(b.email, 120) : '', error: cut(b.error, 300) || null, info };
+      if (!crash && !row.note) stop(400, 'Say what happened, even in a few words.');
+      if (demo) return json(503, { error: 'Reports are off on the demo server.' });
+      const receipt = crypto.randomUUID(); await store.append('problems', { ...row, receipt });
+      if (!crash) Promise.resolve().then(() => notify?.({ kind: 'problem', at: row.at, email: row.email, course: row.topic, note: [row.note, row.error && `Screen broke: ${row.error}`, info && Object.entries(info).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('; ') || 'none' : v ?? '-'}`).join('\n')].filter(Boolean).join('\n\n') })).catch(log);
+      return json(200, { saved: true, receipt });
+    }
+    if (p === '/api/staff/problems') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('problems')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 300) }); }
     // What people sent through the site and the app. Only for whoever holds the code that opens everything.
     if (p === '/api/staff/inbox') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('contacts')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 200) }); }
     if (p === '/api/open' && req.method === 'POST') { limit(ip, 'open', 30, 60_000); const b = await body(req, 1_500_000), c = await openCourse(String(b.c || ''), b); if (!c) stop(404, 'We do not have that course yet.'); return json(200, { c: c.id, name: c.map.name }); }

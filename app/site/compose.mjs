@@ -32,6 +32,8 @@ export const PAGES = {
   '/demo': ['demo', 'Live demo, Fairway Flow', 'Try the golfer phone and the course screen side by side.'],
   '/contact': ['contact', 'Talk to us, Fairway Flow', 'Tell us about your course and we will walk through it with you.'],
   '/privacy': ['privacy', 'Privacy, Fairway Flow', 'What Fairway Flow stores, who sees it, and what stays on your phone.'],
+  '/terms': ['terms', 'Terms of use, Fairway Flow', 'The rules for using Fairway Flow, in plain words.'],
+  '/help': ['help', 'Help, Fairway Flow', 'Answers to common questions about the Fairway Flow golfer app, and how to report a problem.'],
 };
 
 const pic = (id, x, y) => `<img src="/photos/real/${id}.webp" alt="" loading="lazy" style="object-position:${x}% ${y}%">`;
