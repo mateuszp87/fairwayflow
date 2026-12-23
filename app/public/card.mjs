@@ -11,7 +11,7 @@ const sum = a => a.reduce((x, y) => x + y, 0), tick = () => { try { navigator.vi
 const PAINT = { black: '#191d1b', blue: '#2465c7', white: '#ffffff', gold: '#d9a520', yellow: '#f2c82e', red: '#cf3b2e', green: '#2f8a4e', silver: '#b9c0c2', grey: '#8d9698', gray: '#8d9698', orange: '#e57a22', purple: '#6d4bb0', burgundy: '#7c2238', maroon: '#7c2238', bronze: '#a8672f', copper: '#b4683a', brown: '#7a5234', teal: '#1f8c8c', cardinal: '#9b1b30', pink: '#e584a5', tan: '#c9ad82', navy: '#1c2f57' };
 export const paintOf = t => { const words = `${t?.color || ''} ${t?.name || ''}`.toLowerCase().split(/[^a-z]+/), hit = words.filter(w => PAINT[w]).map(w => PAINT[w]); return hit.length ? [...new Set(hit)].slice(0, 2) : null; };
 // A tee marker in its real colour. Two colours for a combined tee.
-export const Marker = ({ tee }) => { const c = paintOf(tee); return html`<i class="tm" aria-hidden="true" style=${c ? `background:${c.length > 1 ? `linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)` : c[0]}` : ''}></i>`; };
+export const Marker = ({ tee }) => { const c = paintOf(tee); if (!c) return null; /* no colour on the card, no dot */ return html`<i class="tm" aria-hidden="true" style=${c ? `background:${c.length > 1 ? `linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)` : c[0]}` : ''}></i>`; };
 export const shapeOf = (n, par) => { const d = n - par; return d <= -2 ? 'sc eagle' : d === -1 ? 'sc birdie' : d === 1 ? 'sc bogey' : d > 1 ? 'sc double' : 'sc'; };
 
 // ---------- After a hole ----------
