@@ -1354,3 +1354,16 @@
 :is(.golfer,#_) .g-offline{left:12px;translate:none;max-width:calc(100% - 96px);font-size:14px;padding:8px 14px!important;white-space:normal;line-height:1.3}
 :is(.golfer,#_) .cl-ready i{background:#e5efe8!important;color:var(--green)!important}
 :is(.golfer,#_) .cl-sky>div,:is(.golfer,#_) .cl-ready>div{padding-left:0;padding-right:0}
+/* Bag: the shot count only takes room when there are tracked shots, so the yards line up with the right edge. */
+:is(.golfer,#_) .u-bag button{grid-template-columns:104px minmax(0,1fr) 40px auto}
+:is(.golfer,#_) .u-bag small{font-size:12.5px;color:var(--soft);white-space:nowrap}
+:is(.golfer,#_) .u-bag small:empty{display:none}
+/* Per-hole averages: all 18 fit across a phone with no cut-off numbers. */
+.me-holes{gap:2px;overflow:visible}
+.me-holes li{min-width:0}
+.me-holes b{font-size:9.5px;letter-spacing:-.02em}
+/* Stats sections scroll sideways: shorter labels and a soft fade at the edge say there's more, instead of a word cut in half. */
+:is(.golfer,#_) .u-kinds{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+:is(.golfer,#_) .u-kinds button{padding:0 9px}
+:is(.golfer,#_) .u-kinds button{padding:0 7px}
+:is(.golfer,#_) .u-kinds{-webkit-mask-image:linear-gradient(90deg,#000 96%,transparent);mask-image:linear-gradient(90deg,#000 96%,transparent)}
