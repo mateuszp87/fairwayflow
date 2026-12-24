@@ -96,3 +96,30 @@ test('course messages have kinds: weather always reaches a phone, the rest can b
   assert.ok(!JSON.stringify(await staff.live('w77', 'staff')).includes('aaaaaaaa'), 'push addresses never reach the course screen');
   await back.close();
 });
+
+test('a pilot morning at Pine Ridge: tee sheet in, groups check in with the day code, live spots, a weather alert, and the pilot numbers add up', async () => {
+  const back = make(memory(), { staffCodes: 'pine-ridge:manager:mgr-pine,other-course:manager:mgr-other' }), C = 'pine-ridge';
+  const owner = phone(back), mgr = phone(back), stranger = phone(back), a = phone(back), b = phone(back), c = phone(back), walk = phone(back);
+  await owner.post('staff/login', { code: 'owner-code' });
+  const local = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })), m = local.getHours() * 60 + local.getMinutes();
+  const rows = [-30, -20, -10, 40].map(d => ({ minutes: Math.max(0, Math.min(1439, Math.floor((m + d) / 10) * 10)), size: 4, start: 1, holes: 18 }));
+  assert.equal((await owner.post('staff/teesheet', { c: C, rows })).status, 200);
+  const desk = await owner.live(C, 'staff'), key = desk.key, [g1, g2] = (await a.post('sheet', { c: C, key })).groups;
+  assert.equal((await a.post('join', { c: C, key: 'WRONG1', group: g1.id })).status, 403, 'only with the code from the sign');
+  assert.equal((await a.post('join', { c: C, key, group: g1.id })).status, 200); assert.equal((await b.post('join', { c: C, key, group: g2.id })).status, 200);
+  assert.equal((await walk.post('start', { c: C, size: 2 })).status, 403, 'a course with a tee sheet does not take walk-ups without it');
+  for (const [hole, frac] of [[1, 0.3], [2, 0.6], [3, null]]) { await a.post('check', { c: C, hole, by: 'gps' }); if (frac !== null) await a.post('spot', { c: C, hole, frac, side: 0 }); }
+  await b.post('check', { c: C, hole: 1, by: 'golfer' });
+  const seen = await c.post('sheet', { c: C, key }); assert.ok(seen.groups.find(g => g.id === g1.id).joined, 'the tee-time list shows who already checked in');
+  const mine = await b.live(C); assert.equal(mine.others.find(o => o.tee === g1.tee)?.sure, false, 'b sees a by tee time; a moved to hole 3 with no new spot, so it is shown as estimated, not live'); assert.ok(!JSON.stringify(mine).includes('"name"'));
+  assert.equal((await owner.post('staff/message', { c: C, to: 'all', text: 'Lightning nearby. Head in.', kind: 'weather' })).status, 200);
+  assert.ok((await a.live(C)).pings.some(p => /^course-weather-/.test(p.kind)), 'the weather alert reached the group');
+  assert.equal((await stranger.live(C, 'staff')).status, 401);
+  const report = async who => { const r = await back.handle(new Request(`http://ff.test/api/staff/pilot?c=${C}`, { headers: { cookie: Object.entries(who.jar()).map(([k, v]) => `${k}=${v}`).join('; ') } }), '1.1.1.1'); return [r.status, r.status === 200 ? await r.json() : null]; };
+  assert.equal((await report(stranger))[0], 401);
+  await mgr.post('staff/login', { code: 'mgr-other' }); assert.equal((await report(mgr))[0], 403, 'another course’s manager cannot see these');
+  const pine = phone(back); await pine.post('staff/login', { code: 'mgr-pine' }); const [ok, r] = await report(pine); assert.equal(ok, 200);
+  assert.equal(r.teeTimes, 4); assert.equal(r.checkedIn, 2); assert.equal(r.withPhoneSpot, 1); assert.equal(r.onMap, 33, 'a had a spot on 2 of 3 holes, b on none'); assert.equal(typeof r.minutesBeforeTee, 'number');
+  assert.deepEqual(Object.keys(r).sort(), ['asOf', 'checkedIn', 'date', 'minutesBeforeTee', 'noPhone', 'onMap', 'teeTimes', 'walkUps', 'withPhoneSpot'], 'only counts, nothing personal');
+  await back.close();
+});

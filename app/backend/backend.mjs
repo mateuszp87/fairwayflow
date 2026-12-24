@@ -171,7 +171,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const needGroup = who => who || stop(401, 'Join your tee time first.');
   // Let a phone into a group. It gets a pass that only opens that group, for that day.
   async function letIn(c, g, req, out, extra = {}) {
-    const token = await pass('g', c.id, g.id, c.day.date, hex(random(4))); g.joined = true; g.code ||= word(6);
+    const token = await pass('g', c.id, g.id, c.day.date, hex(random(4))); g.joined = true; g.code ||= word(6); g.joinedAt ||= c.now();
     if (req.headers.get('x-fairway-app')) return { token, ...extra };
     out.cookies.push(cookie(`ff_${c.id}`, token, 60 * 60 * 18)); return extra;
   }
@@ -347,6 +347,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       if (!crash) Promise.resolve().then(() => notify?.({ kind: 'problem', at: row.at, email: row.email, course: row.topic, note: [row.note, row.error && `Screen broke: ${row.error}`, info && Object.entries(info).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('; ') || 'none' : v ?? '-'}`).join('\n')].filter(Boolean).join('\n\n') })).catch(log);
       return json(200, { saved: true, receipt });
     }
+    // The pilot's numbers for a course today. The owner, or that course's manager.
+    if (p === '/api/staff/pilot') { const who = await staffOf(req), id = url.searchParams.get('c'); if (!who || (who.course && (who.course !== id || who.role !== 'manager')) || (!who.course && who.role)) stop(who ? 403 : 401, who ? 'Only the owner or this course’s manager can see these.' : 'Sign in first.'); const c = await club(id); if (!c) stop(404, 'We do not have that course yet.'); return json(200, E.pilotReport(c.today(), c.now())); }
     if (p === '/api/staff/problems') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('problems')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 300) }); }
     // What people sent through the site and the app. Only for whoever holds the code that opens everything.
     if (p === '/api/staff/inbox') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('contacts')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 200) }); }

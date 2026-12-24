@@ -141,6 +141,7 @@ export function spot(day, id, hole, frac, at, side = 0, who = 0) {
   if (!last || g.finished || hole !== last.hole || !(frac >= 0 && frac <= 1)) return;
   g.spots ||= {}; if (Object.keys(g.spots).length >= 6 && !g.spots[who]) return;
   g.spots[who] = round10(hole, frac, side, at); g.seen ||= at;
+  if (!(g.heldHoles ||= []).includes(hole)) g.heldHoles.push(hole); // for the pilot numbers: which holes had a real position at least once
   const fresh = Object.values(g.spots).filter(s => s.hole === hole && at - s.at < 2 * MIN), mean = k => fresh.reduce((n, s) => n + s[k], 0) / fresh.length;
   g.spot = round10(hole, mean('frac'), mean('side'), at);
 }
@@ -730,4 +731,13 @@ export function learned(course, groups, now, time) {
 export function summary(course, day, now) {
   const groups = analyse(course, day, now), l = learned(course, groups, clocks(day, now).play(now), () => ''), said = day.groups.map(g => g.said?.enjoy).filter(Boolean), worst = [...l.holes].sort((a, b) => b.wait - a.wait)[0];
   return { date: day.date, rounds: groups.filter(g => g.started).length, players: groups.filter(g => g.started).reduce((n, g) => n + g.size, 0), round: l.averageRound, target: l.target, wait: l.totalWait, worst: worst?.wait ? worst.hole : null, holes: l.holes.map(h => h.wait), enjoy: said.length ? +(said.reduce((a, b) => a + b, 0) / said.length).toFixed(1) : null, helped: day.log.filter(e => e.after !== null && e.before !== null && e.after < e.before - 2).length };
+}
+
+// The shadow pilot's numbers for one day: did groups check in, how early, and how much of each round was on the map. No names, no phones.
+export function pilotReport(day, now) {
+  const booked = day.groups.filter(g => !g.walk), joined = booked.filter(g => g.joined), played = day.groups.filter(g => g.joined && g.checks.length);
+  const lead = joined.filter(g => g.joinedAt).map(g => Math.round((g.tee - g.joinedAt) / MIN)).sort((a, b) => a - b), mid = l => (l.length ? l[Math.floor((l.length - 1) / 2)] : null);
+  const cover = played.map(g => { const holes = new Set(g.checks.map(c => c.hole)).size; return holes ? Math.min(1, (g.heldHoles?.length || 0) / holes) : 0; });
+  return { date: day.date, asOf: now, teeTimes: booked.length, checkedIn: joined.length, noPhone: booked.filter(g => g.noPhone).length, walkUps: day.groups.filter(g => g.walk).length,
+    withPhoneSpot: played.filter(g => g.heldHoles?.length).length, minutesBeforeTee: mid(lead), onMap: cover.length ? Math.round((cover.reduce((a, b) => a + b, 0) / cover.length) * 100) : null };
 }
