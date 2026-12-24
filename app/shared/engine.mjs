@@ -118,8 +118,8 @@ export function stopRound(day, id, at) {
 // Lightning, frost or a shotgun that is not ready: every clock stops until staff start it again.
 export function holdCourse(day, on, at, why = '') {
   day.holds ||= []; const open = day.holds.find(h => !h.to);
-  if (on) { if (open) fail('The course is already on hold.'); day.holds.push({ from: at, to: null, why: String(why || '').trim().slice(0, 80) }); message(day, 'all', why ? `Play is on hold: ${why}. Your time stops until we start again.` : 'Play is on hold. Your time stops until we start again.', at, 'Course'); }
-  else { if (!open) fail('The course is not on hold.'); open.to = Math.max(at, open.from + 1000); message(day, 'all', 'Play is open again. Your finish time has been updated.', at, 'Course'); }
+  if (on) { if (open) fail('The course is already on hold.'); day.holds.push({ from: at, to: null, why: String(why || '').trim().slice(0, 80) }); message(day, 'all', why ? `Play is on hold: ${why}. Your time stops until we start again.` : 'Play is on hold. Your time stops until we start again.', at, 'Course', 'weather'); }
+  else { if (!open) fail('The course is not on hold.'); open.to = Math.max(at, open.from + 1000); message(day, 'all', 'Play is open again. Your finish time has been updated.', at, 'Course', 'weather'); }
 }
 // Playing time leaves out every hold. `play` turns a clock time into playing time, and `real` turns it back.
 function clocks(day, now) {
@@ -233,11 +233,15 @@ export function report(day, id, kind, at, hole) {
   day.reports.push({ id: day.nextId++, group: id, kind, at, hole, done: null });
 }
 
-export function message(day, to, text, at, by) {
+// Four kinds of message. Weather and safety always reach the phone; golfers can mute the rest. Pace notes are capped so they never feel like nagging.
+export const MESSAGE_KINDS = ['weather', 'pace', 'food', 'note'], PACE_NOTES = 2;
+export function message(day, to, text, at, by, kind = 'note') {
   const clean = String(text || '').trim().slice(0, 160);
   if (!clean) fail('Write a message first.');
+  if (!MESSAGE_KINDS.includes(kind)) fail('Pick what kind of message this is.');
   if (to !== 'all') findGroup(day, to);
-  day.messages.push({ id: day.nextId++, to, text: clean, at, by, seen: [] });
+  if (kind === 'pace') { if (to === 'all') fail('Pace notes go to one group at a time.'); if (day.messages.filter(m => m.kind === 'pace' && m.to === to).length >= PACE_NOTES) fail(`This group has had ${PACE_NOTES} pace notes this round. Send a ranger instead.`); }
+  day.messages.push({ id: day.nextId++, to, text: clean, at, by, kind, seen: [] });
   if (day.messages.length > 200) day.messages.shift();
 }
 
@@ -327,7 +331,7 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
   }
   for (const r of day.reports) if (!r.told) { r.told = true; const g = day.groups.find(g => g.id === r.group); news(day, now, r.kind === 'hand' ? 'hand' : 'report', `${g ? `${time(g.tee)} group: ` : ''}${REPORTS[r.kind]}`, r.hole, r.group); changed = true; }
   for (const o of day.orders) { const g = day.groups.find(g => g.id === o.group); if (!g) continue; if (!o.told) { o.told = true; news(day, now, 'food', `${time(g.tee)} group ordered for the ${o.after === 9 ? 'turn' : 'finish'}`, null, g.id); changed = true; } if (o.state === 'ready' && !o.rang) { o.rang = true; ping(g, now, `ready${o.after}`, 'Your food is ready', 'Pay when you pick it up.', true); changed = true; } }
-  for (const m of day.messages) if (!m.rang) { m.rang = true; for (const g of day.groups) if ((m.to === 'all' || m.to === g.id) && g.joined && !g.finished) ping(g, now, `course${m.id}`, 'From the course', m.text, true); changed = true; }
+  for (const m of day.messages) if (!m.rang) { m.rang = true; for (const g of day.groups) if ((m.to === 'all' || m.to === g.id) && g.joined && !g.finished) { const k = m.kind || 'note'; ping(g, now, `course-${k}-${m.id}`, k === 'weather' ? 'Weather and safety' : k === 'food' ? 'Your food' : 'From the course', m.text, k === 'weather' || k === 'note'); } changed = true; }
   day.was = is;
   return changed;
 }

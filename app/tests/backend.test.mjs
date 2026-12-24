@@ -75,3 +75,24 @@ test('the list of courses for Cloudflare matches the maps in the app', () => { a
 test('the work behind a busy course stays light', async () => {
   const back = make(memory(), { demo: true, inside: ['pine-ridge'], staffCode: 'demo' }), club = await back.club('pine-ridge'); club.sim.run(club.now()); let t = performance.now(); for (let i = 0; i < 20; i++) { club.seen = null; club.view('staff'); } const each = (performance.now() - t) / 20; assert.ok(each < 60, `${each.toFixed(1)} ms`); console.log(`# a staff screen takes ${each.toFixed(1)} ms`); await back.close();
 });
+
+test('course messages have kinds: weather always reaches a phone, the rest can be muted, pace notes are capped, dead push addresses are dropped', async () => {
+  const sent = [], back = make(memory(), { pushSend: async (token, m) => { sent.push([token.slice(0, 4), m.title, m.text]); return token.startsWith('dead') ? 'gone' : 'sent'; } });
+  const a = phone(back), b = phone(back), staff = phone(back), wait = () => new Promise(r => setTimeout(r, 30));
+  await a.post('open', { c: 'w77', tz: 'America/New_York' }); await a.post('start', { c: 'w77', size: 2 }); await a.post('check', { c: 'w77', hole: 1, by: 'gps' });
+  const code = (await a.live('w77')).invite; await b.post('mate', { c: 'w77', code });
+  assert.equal((await a.post('push', { c: 'w77', token: 'nothex', platform: 'ios' })).status, 400);
+  assert.equal((await a.post('push', { c: 'w77', token: 'a'.repeat(64), platform: 'ios', off: ['course-note', 'course-pace'] })).status, 200);
+  assert.equal((await b.post('push', { c: 'w77', token: 'dead'.repeat(16), platform: 'ios', off: [] })).status, 200);
+  await staff.post('staff/login', { code: 'owner-code' }); const id = (await staff.live('w77', 'staff')).groups[0].id, say = (text, kind) => staff.post('staff/message', { c: 'w77', to: id, text, kind });
+  assert.equal((await say('Hi', 'party')).status, 400, 'only the four kinds');
+  assert.equal((await say('Cart path only on 7', 'note')).status, 200); await wait();
+  assert.deepEqual(sent.filter(x => x[2] === 'Cart path only on 7').map(x => x[0]), ['dead'], 'muted for one golfer, sent to the other');
+  assert.equal((await say('Lightning in the area. Head in now.', 'weather')).status, 200); await wait();
+  assert.deepEqual(sent.filter(x => x[2].startsWith('Lightning')).map(x => [x[0], x[1]]), [['aaaa', 'Weather and safety']], 'weather ignores mutes, and the dead address was dropped after the last one');
+  assert.equal((await say('The hole ahead is clear', 'pace')).status, 200); assert.equal((await say('Still clear ahead', 'pace')).status, 200);
+  assert.equal((await say('Third one', 'pace')).status, 400, 'two pace notes a round, then a ranger');
+  assert.equal((await staff.post('staff/message', { c: 'w77', to: 'all', text: 'Everyone speed up', kind: 'pace' })).status, 400, 'pace notes go to one group');
+  assert.ok(!JSON.stringify(await staff.live('w77', 'staff')).includes('aaaaaaaa'), 'push addresses never reach the course screen');
+  await back.close();
+});

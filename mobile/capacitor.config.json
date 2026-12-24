@@ -3,6 +3,15 @@
   "appName": "Fairway Flow",
   "webDir": "www",
   "backgroundColor": "#ffffff",
-  "plugins": { "SystemBars": { "style": "LIGHT" } },
-  "android": { "useLegacyBridge": true }
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    },
+    "PushNotifications": {
+      "presentationOptions": []
+    }
+  },
+  "android": {
+    "useLegacyBridge": true
+  }
 }
