@@ -7,7 +7,8 @@ import { apns } from './push.mjs';
 import { findAnywhere } from './find-map.mjs';
 import inside from './inside.json' with { type: 'json' };
 import popular from './popular.json' with { type: 'json' };
-import { nightly, keyOf, words, stateOf } from '../shared/ratings.mjs';
+import { nightly, keyOf, words, stateOf, feedQueue } from '../shared/ratings.mjs';
+import { unpack } from '../shared/courses.mjs';
 import { createGolfers, GOLFER_PATHS } from './golfers.mjs';
 
 const roomStore = db => ({
@@ -38,17 +39,24 @@ export class Ratings extends DurableObject {
   cell(lat, lon) { return `g:${Math.floor(lat)},${Math.floor(lon)}`; }
   async keep(key, c) { if (c.lat == null) return; const k = this.cell(c.lat, c.lon), list = (await this.ctx.storage.get(k)) || []; if (!list.includes(key)) await this.ctx.storage.put(k, [...list, key]); }
   async seed() { const v = `${popular.length}:${popular.map(c => c.want || 2).join('')}`; if ((await this.ctx.storage.get('seeded')) === v) return; const queue = (await this.ctx.storage.get('queue')) || {}; for (const c of popular) { const k = keyOf(c), was = queue[k] || {}; queue[k] = { ...c, ...was, want: Math.max(was.want || 0, c.want || 2) }; } await this.ctx.storage.put('queue', queue); await this.ctx.storage.put('seeded', v); } // reloads whenever the starter list changes
-  // Nightly: as many courses as the plan allows. Their free plan is 35 requests a day; GCA_DAILY sets ours.
+  // Every few minutes: a small batch, inside the plan's daily limit. Their free plan is 35 requests a day, Pro 10,000.
+  // GCA_DAILY is ours for the day (UTC), GCA_RUN for one batch (under 50, Cloudflare's limit on calls out from one run).
   async run() {
     const key = this.env.GOLFCOURSEAPI_KEY; if (!key) return { skipped: 'no GOLFCOURSEAPI_KEY secret' }; await this.seed();
+    const db = this.ctx.storage, day = `spent:${new Date().toISOString().slice(0, 10)}`, spent = (await db.get(day)) || 0, daily = Math.max(2, Math.min(100000, +this.env.GCA_DAILY || 30)), per = Math.max(2, Math.min(45, +this.env.GCA_RUN || 30)), budget = Math.min(per, daily - spent);
+    if (budget < 2) return { skipped: 'used up for today', spent };
+    try { this.all ||= unpack(await (await this.env.ASSETS.fetch(new Request('https://assets.local/courses-us.json'))).json()); await feedQueue({ store: this.store(), list: this.all, take: Math.floor(budget / 2) }); } catch (e) { console.log('course list', e.message); }
     const ask = async u => { const r = await fetch(`https://api.golfcourseapi.com${u}`, { headers: { Authorization: `Bearer ${key}` } }); if (!r.ok) { const e = new Error(`GolfCourseAPI ${r.status}`); e.status = r.status; throw e; } return r.json(); };
-    const done = await nightly({ store: this.store(), ask, budget: Math.max(2, Math.min(9000, +this.env.GCA_DAILY || 30)) });
+    const done = await nightly({ store: this.store(), ask, budget }); await db.put(day, spent + done.used);
     for (const [k, what] of done.done) if (/rated tees/.test(what)) await this.keep(k, await this.ctx.storage.get(`c:${k}`));
-    console.log('ratings night', JSON.stringify(done)); return done;
+    const rated = ((await db.get('rated')) || 0) + done.done.filter(([, w]) => /rated tees/.test(w)).length; await db.put('rated', rated);
+    console.log('ratings run', JSON.stringify({ used: done.used, spent: spent + done.used, rated, done: done.done.slice(0, 5) })); return { ...done, spent: spent + done.used, rated };
   }
+  // How far along: courses stored, how many were asked for today. No course data, only counts.
+  async progress() { const db = this.ctx.storage; return { rated: (await db.get('rated')) || 0, today: (await db.get(`spent:${new Date().toISOString().slice(0, 10)}`)) || 0, cursor: (await db.get('cursor')) || 0, list: this.all?.length || null, key: !!this.env.GOLFCOURSEAPI_KEY }; }
   // One course for the app: by its id, or a stored course with the same name within 4 km. Unknown courses join the queue.
   async fetch(req) {
-    const u = new URL(req.url); if (u.pathname.endsWith('/run')) return Response.json(await this.run());
+    const u = new URL(req.url); if (u.pathname.endsWith('/run')) return Response.json(await this.run()); if (u.pathname.endsWith('/progress')) return Response.json(await this.progress());
     await this.seed(); const id = u.searchParams.get('c'), name = (u.searchParams.get('name') || '').slice(0, 120), region = (u.searchParams.get('region') || '').slice(0, 80), lat = +u.searchParams.get('lat'), lon = +u.searchParams.get('lon');
     let hit = await this.ctx.storage.get(`c:${id}`);
     if (!hit && Number.isFinite(lat) && Number.isFinite(lon) && name) { const w = words(name); for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) for (const k of (await this.ctx.storage.get(this.cell(lat + dy, lon + dx))) || []) { const c = await this.ctx.storage.get(`c:${k}`), cw = words(c?.name); if (c && w.filter(x => cw.includes(x)).length >= Math.min(2, w.length) && Math.hypot((c.lat - lat) * 111, (c.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) < 4) hit = c; } }
@@ -76,6 +84,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (GOLFER_PATHS.test(url.pathname)) { if (!env.GOLFERS) return problem(404, 'Not found.'); const headers = new Headers(req.headers); headers.set('x-ff-ip', req.headers.get('cf-connecting-ip') || 'x'); return env.GOLFERS.get(env.GOLFERS.idFromName('golfers')).fetch(new Request(url, { method: req.method, headers, body: ['GET', 'HEAD', 'DELETE'].includes(req.method) ? null : await req.text() })); }
+    if (url.pathname === '/api/ratings/progress') return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url));
     if (url.pathname === '/api/ratings') { const c = url.searchParams.get('c') || ''; if (req.method !== 'GET' || !/^[\w-]{1,40}$/.test(c)) return problem(400, 'Which course?'); return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url)); }
     try {
       // Which course is this about? Logins and the contact form belong to the front desk.

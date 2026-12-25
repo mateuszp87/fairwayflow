@@ -39,3 +39,14 @@ test('a night fetches the most-wanted courses inside the budget and stops at the
   const r2 = await nightly({ store, ask: limit, budget: 30, now: 2000 }); assert.equal(r2.used, 1); assert.ok(kept.get('queue').a, 'still queued after the limit');
   assert.equal(keyOf({ name: 'Pebble Beach Golf Links', state: 'CA' }), 'pebble-beach@CA');
 });
+
+test('every US course gets its turn: the queue is topped up from the full list, a few at a time', async () => {
+  const { feedQueue } = await import('../shared/ratings.mjs');
+  const kept = new Map([['c:w2', { tees: [] }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
+  const list = [{ id: 'w1', name: 'Alpha Golf Club', region: 'Eugene, Oregon', lat: 44, lon: -123, holes: 0 }, { id: 'w2', name: 'Beta Golf Club', region: 'Bend, Oregon', holes: 18 }, { id: 'w3', name: 'Gamma Golf Course', region: 'Salem, Oregon', holes: 18 }, { id: 'w4', name: '1st Tee Practice Green', region: 'Salem, Oregon', holes: 0 }, { id: 'w5', name: 'Delta Links', region: 'Austin, Texas', holes: 9 }];
+  let r = await feedQueue({ store, list, take: 2, now: 1 }); assert.deepEqual(Object.keys(kept.get('queue')), ['w3', 'w5'], 'drawn courses first, stored ones skipped');
+  assert.equal(kept.get('queue').w3.state, 'OR'); r = await feedQueue({ store, list, take: 2, now: 2 }); assert.equal(r.added, 0, 'enough waiting already');
+  kept.set('queue', {}); r = await feedQueue({ store, list, take: 5, now: 3 }); assert.deepEqual(Object.keys(kept.get('queue')), ['w1'], 'practice greens are not courses'); assert.equal(r.at, list.length);
+  kept.set('queue', {}); assert.equal((await feedQueue({ store, list, take: 5, now: 4 })).added, 0, 'one lap, then a 30-day rest');
+  assert.ok((await feedQueue({ store, list, take: 5, now: 31 * 864e5 })).added > 0, 'then round again');
+});
