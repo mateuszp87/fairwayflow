@@ -46,6 +46,7 @@ export const ICONS = {
   'monitor': '<rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" />',
   'globe': '<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />',
   'chevron-down': '<path d="m6 9 6 6 6-6" />',
+  'chevron-up': '<path d="m18 15-6-6-6 6" />',
   'arrow-right': '<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
   'arrow-up-right': '<path d="M7 7h10v10" /><path d="M7 17 17 7" />',
   'timer': '<line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" />',

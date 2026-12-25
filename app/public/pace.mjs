@@ -47,7 +47,7 @@ function Track({ T, onOpen }) {
 }
 
 export function Pace({ map, view, me, r, put, t, setOpen, over, title, text, tone, actors, act, setLook, setTab, seq, here: spot = null, photo = true, memory }) {
-  const [, beat] = useState(0), [show, set] = useState(null), [who, setWho] = useState(null), [all, setAll] = useState(false); useEffect(() => { const x = setInterval(() => beat(n => n + 1), 10_000); return () => clearInterval(x); }, []);
+  const [, beat] = useState(0), [show, set] = useState(null), [who, setWho] = useState(null), [all, setAll] = useState(false), [more, setMore] = useState(false); useEffect(() => { const x = setInterval(() => beat(n => n + 1), 10_000); return () => clearInterval(x); }, []);
   useBack(!memory && !!show, () => set(null));
   const tz = view?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, am = ms => clockAm(ms, tz);
   const now = view?.now || Date.now(), started = me ? me.started : !!r?.began, on = started && !over, T = started && (me || r) ? timing({ map, r, me, view, seq, now }) : null, H = T && map.holes[T.hole - 1];
@@ -77,9 +77,9 @@ export function Pace({ map, view, me, r, put, t, setOpen, over, title, text, ton
   return html`<div class="fx fx-pace">${head}
     <div class="fx-sheet">${!started ? html`<h2>${me ? title : 'Your round has not started'}</h2><p class="why">${me ? text : 'Tee off and this shows when you will be done, how each hole is going and what is ahead.'}</p>`
       : over ? finished
-      : html`${hero}<${Track} T=${T} onOpen=${() => set('every')}/>${hole}${rows}<button class="fx-link" onClick=${() => set('every')}>See every hole<${Icon} name="chevron-right"/></button>${goal}${yours}`}
+      : html`${hero}${rows}<button class="fx-link" aria-expanded=${more} onClick=${() => setMore(m => !m)}>${more ? 'Show less' : 'More about your round'}<${Icon} name=${more ? 'chevron-up' : 'chevron-down'}/></button>${more && html`<${Track} T=${T} onOpen=${() => set('every')}/>${hole}<button class="fx-link" onClick=${() => set('every')}>See every hole<${Icon} name="chevron-right"/></button>${goal}${yours}`}`}
       ${me && !over && view?.seen === false && html`<p class="p-unseen" role="status"><b>Other golfers cannot see your group yet</b>That happens once your phone finds you on the course. Keep location on for this app.</p>`}
-      ${groups}
-      ${on && !memory && html`<button class="quiet" onClick=${texting}><${Icon} name="share-2"/>Send someone your finish time</button>`}${me && !over && html`<button class="quiet" onClick=${() => setOpen({ is: 'pick' })}>We are on a different hole</button>`}</div>
+      ${(more || !on) && groups}
+      ${on && more && !memory && html`<button class="quiet" onClick=${texting}><${Icon} name="share-2"/>Send someone your finish time</button>`}${me && !over && html`<button class="quiet" onClick=${() => setOpen({ is: 'pick' })}>We are on a different hole</button>`}</div>
     ${show === 'every' && T && html`<${Every} T=${T} t=${am} me=${me} onClose=${() => set(null)} onHole=${go}/>`}${show === 'alerts' && html`<${Alerts} live=${!!me} onClose=${() => set(null)}/>`}</div>`;
 }
