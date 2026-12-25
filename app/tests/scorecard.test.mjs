@@ -31,6 +31,11 @@ test('it looks near the course, checks each card, and copes with the service bei
   const reply = d => ({ ok: true, json: async () => d }), seen = [], get = async u => { seen.push(u); return u.includes('/search') ? reply({ courses: [{ id: 'bad', name: 'Pine Ridge Golf Club', latitude: 44.12, longitude: -122.916 }, { id: 'right', name: 'Pine Ridge', latitude: 44.121, longitude: -122.915 }] }) : reply(u.endsWith('/tees') ? { tees } : u.includes('bad') ? rows(() => ({ blue: 300 }), () => 4) : good); };
   const found = await findCard(map, { get }); assert.equal(found.id, 'right'); assert.ok(seen.length <= 6);
   await assert.rejects(findCard(map, { get: async () => ({ ok: false, status: 429 }) }));
+  // Their new address names fields differently; their old one answers with an empty list. Both still find the card.
+  const fresh = async u => u.includes('/search') ? reply(u.includes('/api/v1/') ? { courses: [{ id: 'right', course_name: 'Pine Ridge', lat: 44.121, lng: -122.915 }] } : { courses: [] }) : reply(u.endsWith('/tees') ? tees : good.holes.map(h => ({ ...h, hole: h.number, number: undefined })));
+  assert.equal((await findCard(map, { get: fresh }))?.id, 'right', 'the new address and its field names');
+  const moved = [], stale = async u => { moved.push(u); return u.includes('/search') ? reply(u.includes('/api/v1/') ? { courses: [] } : { courses: [{ id: 'right', name: 'Pine Ridge', latitude: 44.121, longitude: -122.915 }] }) : reply(u.endsWith('/tees') ? { tees } : good); };
+  assert.equal((await findCard(map, { get: stale }))?.id, 'right', 'falls back to the old address'); assert.ok(moved.some(u => u.includes('/api/v1/')) && moved.some(u => !u.includes('/api/v1/')));
 });
 test('stats know where shots went', () => {
   const r = R.newRound(map, { players: ['You'] }); r.scores = { 1: { strokes: [4], putts: 2, fairway: 'left', green: 'hit' }, 2: { strokes: [5], putts: 1, green: 'short', chips: 1 }, 3: { strokes: [6], putts: 3, green: 'left', sand: 1, pen: 1 }, 4: { strokes: [3] } };
