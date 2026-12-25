@@ -2,6 +2,7 @@
 // A golfer who came from the sign at a course never sees this: they go straight to their tee time and are asked there.
 import { html, useState } from './vendor/preact.js';
 import { icon } from './icons.mjs';
+import { Logo } from './walkers.mjs';
 const Icon = ({ name }) => html`<span class="ic" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`;
 import { saved } from './ui.mjs';
 import { SignIn, useAccount, canSignIn } from './friends.mjs';
@@ -12,7 +13,7 @@ export const chosen = () => !!R.read(KEY, null);
 const native = () => !!globalThis.FF_NATIVE;
 // Alerts can be asked for in the app, and in browsers that have them. Safari on iPhone does not, outside the app.
 const canAlert = () => native() || ('Notification' in globalThis && Notification.permission === 'default');
-const photo = new URL('photos/real/golden.webp', import.meta.url).href, logo = new URL('logo.png', import.meta.url).href;
+const photo = new URL('photos/real/golden.webp', import.meta.url).href;
 
 export function Welcome() {
   const s = useAccount(), [step, setStep] = useState(chosen() ? null : 'hello'), [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ export function Welcome() {
   const alerts = async () => { setBusy(true); try { if (native()) await globalThis.FF_NATIVE.pushToken?.(); else await Notification.requestPermission(); } catch { /* they can turn alerts on later in Settings */ } setBusy(false); done(); };
   if (step === 'hello') return html`<div class="ob ob-hello" role="dialog" aria-modal="true" aria-label="Welcome to Fairway Flow">
     <div class="ob-photo" style=${`background-image:url(${photo})`}></div>
-    <div class="ob-sheet"><img class="ob-logo" src=${logo} alt="Fairway Flow" width="96" height="56"/>
+    <div class="ob-sheet"><span class="ob-logo"><${Logo} w=${96} name/></span>
       <h1>Yardages, your score, and when you’ll finish</h1>
       <p>At courses that use Fairway Flow you also see the wait ahead and get the course’s alerts.</p>
       <button class="main a-big" onClick=${() => after('guest')}>Just play today</button>
