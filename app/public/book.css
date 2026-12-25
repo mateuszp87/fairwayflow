@@ -1534,3 +1534,6 @@ html[data-theme=dark] .ob-logo{color:#eef1ee}
 /* Panels that are dark in both themes keep their original light details (white buttons on the dark hole panel, for one). */
 html[data-theme=dark] :is(.golfer,#_) :is(.y-sheet,.v-green,.me-hero,.glass,.y-panel){--bg-card:#fff;--bg-soft:#e9eee6;--bg-warm:#fde9da;--fg:#181c19;--fg-2:#5c665e;--fg-green:#1b4d3e;--fg-line:#e2e0d8}
 html[data-theme=dark] :is(.golfer,#_) .pick2 [aria-pressed=true]{background:#2f3833;color:#fff;box-shadow:0 1px 3px #0008}
+html[data-theme=dark] :is(.golfer,#_) .fx-strip button:is([aria-current=true],[aria-current=page],[aria-pressed=true],[aria-selected=true]){background:#eef1ee;color:#0c100e}
+html[data-theme=dark] :is(.golfer,#_) .fx-holes>li+li{border-top-color:#252c29}
+html[data-theme=dark] :is(.golfer,#_) .cm-map :is(img,canvas){filter:brightness(.78) saturate(.9)}
