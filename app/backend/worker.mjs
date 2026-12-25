@@ -63,7 +63,7 @@ export class Ratings extends DurableObject {
 export class Golfers extends DurableObject {
   async fetch(req) {
     const db = this.ctx.storage, { env } = this;
-    this.g ||= createGolfers({ store: { get: k => db.get(k).then(v => v ?? null), put: (k, v) => db.put(k, v), del: k => db.delete(k) }, google: env.GOOGLE_CLIENT_ID || '', apple: env.APPLE_SERVICE_ID || '' });
+    this.g ||= createGolfers({ store: { get: k => db.get(k).then(v => v ?? null), put: (k, v) => db.put(k, v), del: k => db.delete(k) }, google: env.GOOGLE_CLIENT_ID || '', apple: env.APPLE_SERVICE_ID || '', adminCode: env.ADMIN_CODE || '', mail: lead => mail(env, lead) });
     return this.g.handle(req, req.headers.get('x-ff-ip') || 'x');
   }
 }
@@ -94,7 +94,7 @@ async function handName(map) { const { cleanMap } = await import('./clean-map.mj
 
 // Each message from the site or the app is also emailed, to the addresses in the MAIL_TO secret (comma separated).
 // Cloudflare only sends to addresses verified in Email Routing, and from an address on the domain.
-const SAYS = { course: 'A course wrote in', golfer: 'A golfer wrote in', app: 'Someone wants the app', map: 'A golfer reported a map problem', problem: 'A golfer reported a problem' };
+const SAYS = { course: 'A course wrote in', golfer: 'A golfer wrote in', app: 'Someone wants the app', map: 'A golfer reported a map problem', problem: 'A golfer reported a problem', report: 'A comment or round was reported in Activity' };
 async function mail(env, lead) {
   const to = String(env.MAIL_TO || '').split(',').map(s => s.trim()).filter(Boolean), from = env.MAIL_FROM || 'app@playfairwayflow.com'; if (!env.MAIL || !to.length) return;
   const clean = v => String(v || '').replace(/[\r\n]+/g, ' ').trim(), body = [['From', [clean(lead.name), clean(lead.email)].filter(Boolean).join(', ')], ['Course', clean(lead.course)], ['Message', String(lead.note || '').trim()], ['Sent', lead.at]].filter(x => x[1]).map(([k, v]) => `${k}: ${v}`).join('\n\n');
