@@ -2,8 +2,11 @@
 import { CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { Capacitor } from '@capacitor/core';
 
 const Geo = registerPlugin('BackgroundGeolocation');
+let tokenAsk = null;
 
 globalThis.FF_NATIVE = {
   // Keeps working with the phone locked. Same shape as the browser version: returns a function that stops it.
@@ -20,6 +23,14 @@ globalThis.FF_NATIVE = {
   },
   // Opens this app's own page in the phone's Settings, for when location or alerts are turned off.
   settings() { return Geo.openSettings().catch(() => {}); },
+  // Asks once for alerts and returns this iPhone's push address for the course, or null. Android waits for Google's push setup.
+  pushToken() {
+    if (Capacitor.getPlatform() !== 'ios') return Promise.resolve(null);
+    return (tokenAsk ||= (async () => {
+      const p = await PushNotifications.requestPermissions().catch(() => null); if (p?.receive !== 'granted') return null;
+      return new Promise(done => { let ok, bad; const stop = () => { ok?.remove(); bad?.remove(); }; (async () => { ok = await PushNotifications.addListener('registration', t => { stop(); done(t.value); }); bad = await PushNotifications.addListener('registrationError', () => { stop(); done(null); }); await PushNotifications.register(); })().catch(() => done(null)); setTimeout(() => done(null), 15_000); });
+    })().then(t => { if (!t) tokenAsk = null; return t; }));
+  },
   // A tap you can feel: a light one for a saved score, a happy one for a birdie or better.
   buzz(kind) { (kind === 'win' ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Light })).catch(() => {}); },
   // Waits, messages and food, when the app is in a pocket.

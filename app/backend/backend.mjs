@@ -1,6 +1,7 @@
 // The live part of Fairway Flow: who is on the course, where, and what staff see.
 // It speaks plain web requests and knows nothing about where it runs. server.mjs runs it on any computer, and worker.mjs runs it on Cloudflare.
 // Each course is a "club" with its own day. Clubs are opened the first time somebody needs them, so every course works, not only customers.
+import { muted } from './push.mjs';
 import * as E from '../shared/engine.mjs';
 import { staffAuth } from './staff-auth.mjs';
 import { demoDay, demoReact, demoSettings, demoSpots } from '../shared/demo.mjs';
@@ -31,7 +32,7 @@ const goodZone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); 
 
 // `store` keeps things: get(key), put(key, value), list(prefix), append(key, value), all(key) for what was appended. All may be async.
 // `inside` lists the courses that come with the app, and `findMap(id, hint)` fetches any other one.
-export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', staffAuthUrl, staffAuthKey, staffAuthFetch, secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], teeSyncConnections = '', log = console.log }) {
+export function createBackend({ store, inside = [], findMap, staffCode, staffCodes = '', staffAuthUrl, staffAuthKey, staffAuthFetch, secret, notify = null, demo = false, speed = 20, secure = true, origins = ['capacitor://localhost', 'https://localhost'], contactOrigins = [], teeSyncConnections = '', pushSend = null, log = console.log }) {
   // One code opens everything. `staffCodes` can give each course and job its own, like "pine-ridge:manager:CODE,pine-ridge:kitchen:CODE".
   const logins = [...(staffCode ? [{ code: staffCode, course: null, role: null }] : []), ...staffCodes.split(',').map(x => x.trim().split(':')).filter(x => x.length === 3 && x[2].length >= 4).map(([course, role, code]) => ({ course: course === '*' ? null : course, role, code }))];
   const emailAuth = staffAuth({ url: staffAuthUrl, key: staffAuthKey, fetcher: staffAuthFetch });
@@ -48,7 +49,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const cookies = req => Object.fromEntries((req.headers.get('cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x[0] && x[1]));
   const staffOf = async req => { const token = cookies(req).ff_staff, e = await read(token, 'e'); if (e && +e[1] > Date.now() && emailAuth) { const m = await emailAuth.member(e[0]); return m ? { course: m.course_id, role: m.role, id: m.user_id, email: m.email } : null; } const f = await read(token, 's'); return f && +f[2] > Date.now() && (!emailAuth || (!f[0] && !f[1])) ? { course: f[0] || null, role: f[1] || null } : null; };
   // What each job may change. Managers and the pro shop can do everything.
-  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
+  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'unjoin', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
   const allowed = (who, course, action) => !!who && (!who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history');
   // Browsers use a cookie. The iPhone and Android apps send the same pass in a header.
   const golferPass = (req, id) => (req.headers.get('authorization') || '').match(/^Bearer ([\w.~-]{20,200})$/)?.[1] || cookies(req)[`ff_${id}`];
@@ -67,7 +68,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     today() {
       const now = this.now(), date = localDate(now, this.course.tz);
       if (!this.day || (!demo && this.day.date !== date && now > atLocal(date, 180, this.course.tz))) {
-        if (this.day?.groups.some(g => g.checks.length)) { for (const g of this.day.groups) { delete g.spot; delete g.spots; delete g.cards; delete g.code; delete g.pings; delete g.badge; } this.keepDay(this.day); }
+        if (this.day?.groups.some(g => g.checks.length)) { for (const g of this.day.groups) { delete g.spot; delete g.spots; delete g.cards; delete g.code; delete g.pings; delete g.badge; delete g.push; } this.keepDay(this.day); }
         this.day = E.newDay(date, word(6), this.course.holes.length); this.save();
       }
       return this.day;
@@ -92,17 +93,28 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     }
     async send(s) { try { if (s.authorize && !(await s.authorize())) { s.close(); return; } s.write(`data: ${JSON.stringify(this.view(s.role, s.group, s.phone))}\n\n`); } catch (e) { if (!e.closed) log(e); s.close(); } }
     push() { this.seen = null; for (const s of this.live) this.send(s); }
+    // New alerts for a group go to the phones in it that asked for them, once each, and never what that golfer muted.
+    notifyPhones() {
+      if (!pushSend || demo) return; let dirty = false;
+      for (const g of this.today().groups) for (const [phone, reg] of Object.entries(g.push || {})) {
+        const fresh = (g.pings || []).filter(p => p.at > reg.last && !muted(p.kind, reg.off)).reverse(); if (!fresh.length) continue;
+        reg.last = Math.max(...fresh.map(p => p.at)); dirty = true;
+        for (const p of fresh) pushSend(reg.token, { title: p.title, text: p.text, urgent: p.urgent, id: p.id }).then(r => { if (r === 'gone' && g.push?.[phone]?.token === reg.token) { delete g.push[phone]; this.save(); } }, log);
+      }
+      if (dirty) this.save();
+    }
     // After a tap, whoever made it sees the result at once. Everyone else gets one update soon after, however many taps came in between.
     changed(group, wait = 1200) {
       E.watch(this.course, this.today(), this.now(), this.settings, this.time); this.save(); this.seen = null;
       for (const s of this.live) if (group === 'staff' ? s.role === 'staff' : s.group === group) this.send(s);
+      this.notifyPhones();
       const due = Date.now() + wait; if (this.due && this.due <= due) return; clearTimeout(this.later); this.due = due; this.later = setTimeout(() => { this.due = null; this.push(); }, wait);
     }
     // While somebody is looking, work the day out again every few seconds. With nobody looking, it sleeps.
     beat() {
       if (this.sim) { this.sim.run(this.now()); demoSpots(this.sim, this.day, this.now()); }
       const day = this.today(), now = this.now(), idle = this.waitingToStart();
-      const news = E.watch(this.course, day, now, this.settings, this.time); if (E.tick(this.course, day, now) || news || idle) this.save(); this.push();
+      const news = E.watch(this.course, day, now, this.settings, this.time); if (E.tick(this.course, day, now) || news || idle) this.save(); this.push(); this.notifyPhones();
     }
     join(s) { this.live.add(s); if (this.sim) this.sim.run(this.now()); this.timer ||= setInterval(() => { try { this.beat(); } catch (e) { log(e); } }, demo ? 1500 : 8000); this.seen = null; this.send(s); }
     quit(s) { this.live.delete(s); if (!this.live.size) { clearInterval(this.timer); this.timer = null; } }
@@ -159,7 +171,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const needGroup = who => who || stop(401, 'Join your tee time first.');
   // Let a phone into a group. It gets a pass that only opens that group, for that day.
   async function letIn(c, g, req, out, extra = {}) {
-    const token = await pass('g', c.id, g.id, c.day.date, hex(random(4))); g.joined = true; g.code ||= word(6);
+    const token = await pass('g', c.id, g.id, c.day.date, hex(random(4))); g.joined = true; g.code ||= word(6); g.joinedAt ||= c.now();
     if (req.headers.get('x-fairway-app')) return { token, ...extra };
     out.cookies.push(cookie(`ff_${c.id}`, token, 60 * 60 * 18)); return extra;
   }
@@ -185,7 +197,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     },
     // A friend's phone joins the same group from the link.
     async mate(c, b, who, req, out) { const g = c.findWalk(String(b.code || '').toUpperCase()); if (!g) stop(403, 'That link is not for a round today. Ask your friend for a new one.'); return letIn(c, g, req, out); },
-    async leave(c, b, who, req, out) { if (who) { const g = c.day.groups.find(g => g.id === who.group); if (g?.cards) delete g.cards[who.phone]; } out.cookies.push(cookie(`ff_${c.id}`, '', 0)); return {}; },
+    async leave(c, b, who, req, out) { if (who) { const g = c.day.groups.find(g => g.id === who.group); if (g?.cards) delete g.cards[who.phone]; if (g?.push) delete g.push[who.phone]; } out.cookies.push(cookie(`ff_${c.id}`, '', 0)); return {}; },
     // Everyone's own card, so friends in the group see each other's scores as they go.
     async card(c, b, who) {
       // A phone can also score friends who have no phone with them ("extras"); the whole group sees those too.
@@ -204,8 +216,16 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async stop(c, b, who) { const g = E.findGroup(c.day, needGroup(who).group), others = Object.keys(g?.cards || {}).filter(k => k !== who.phone && !g.cards[k].done); if (others.length) { g.cards[who.phone] = { ...(g.cards[who.phone] || { name: 'Golfer', scores: {} }), done: true }; return { left: true }; } E.stopRound(c.today(), who.group, c.now()); return {}; },
     async report(c, b, who) { E.report(c.today(), needGroup(who).group, b.kind, c.now(), Number.isInteger(b.hole) && b.hole >= 1 && b.hole <= 18 ? b.hole : null); return {}; },
     async pin(c, b, who) { E.reportPin(c.today(), needGroup(who).group, b.hole, b.at, c.now()); return {}; },
+    // The phone app hands over its Apple push address after check-in, with the alerts this golfer turned off. Gone at the end of the day.
+    async push(c, b, who) {
+      const g = E.findGroup(c.today(), needGroup(who).group), token = String(b.token || '');
+      if (!/^[0-9a-f]{32,200}$/i.test(token) || b.platform !== 'ios') stop(400, 'That push address is not one we can use.');
+      g.push ||= {}; g.push[who.phone] = { token, platform: 'ios', off: Array.isArray(b.off) ? b.off.filter(x => typeof x === 'string').slice(0, 20) : [], last: g.push[who.phone]?.last ?? c.now() }; return {};
+    },
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
     async badge(c, b, who) { E.badge(c.today(), needGroup(who).group, b.t, b.hue); return {}; },
+    // Joined up with another group by mistake: undo it, and the two are not joined again today.
+    async unjoin(c, b, who) { E.unjoin(c.today(), needGroup(who).group); return {}; },
     async order(c, b, who) { E.order(c.today(), c.settings, needGroup(who).group, b.items, c.now(), b.after === 9 ? 9 : 18); return {}; },
     async finishby(c, b, who) { const g = needGroup(who).group, day = c.today(); let at = b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, c.course.tz) : NaN; if (at && at < c.now() - 6 * 3600e3) at += 24 * 3600e3; /* past midnight is tomorrow */ E.finishBy(day, g, at); return {}; },
     async feedback(c, b, who) { E.feedback(c.today(), needGroup(who).group, b.enjoy, b.rushed, b.note); return {}; },
@@ -214,9 +234,10 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const by = b => String(b.name || 'Staff').trim().slice(0, 24) || 'Staff';
   const staffActions = {
     async handle(c, b) { const t = E.staffView(c.course, c.today(), c.now()).todo.find(t => t.key === b.key); E.handle(c.course, c.day, b.key, b.did, c.now(), by(b), c.time); if (c.sim && t) demoReact(c.sim, { type: 'handle', group: t.group, kind: t.kind }, c.now()); return {}; },
-    async message(c, b) { E.message(c.today(), b.to === 'all' ? 'all' : Number(b.to), b.text, c.now(), by(b)); if (c.sim && b.to !== 'all') demoReact(c.sim, { type: 'message', group: Number(b.to) }, c.now()); return {}; },
+    async message(c, b) { E.message(c.today(), b.to === 'all' ? 'all' : Number(b.to), b.text, c.now(), by(b), b.kind || 'note'); if (c.sim && b.to !== 'all') demoReact(c.sim, { type: 'message', group: Number(b.to) }, c.now()); return {}; },
     async move(c, b) { E.checkIn(c.today(), b.group, b.hole, c.now(), 'staff'); if (c.sim) demoReact(c.sim, { type: 'check', group: b.group, hole: b.hole }, c.now()); return {}; },
     async undo(c, b) { E.undoCheckIn(c.today(), b.group); return {}; },
+    async unjoin(c, b) { E.unjoin(c.today(), b.group); return {}; },
     async course(c, b) { E.holdCourse(c.today(), !!b.on, c.now(), b.why); return {}; },
     async plan(c, b) { E.setPlan(c.today(), b.group, b.holes, b.start, 'staff'); return {}; },
     async hold(c, b) { E.holdStart(c.today(), b.group, b.minutes); return {}; },
@@ -329,6 +350,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
       if (!crash) Promise.resolve().then(() => notify?.({ kind: 'problem', at: row.at, email: row.email, course: row.topic, note: [row.note, row.error && `Screen broke: ${row.error}`, info && Object.entries(info).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('; ') || 'none' : v ?? '-'}`).join('\n')].filter(Boolean).join('\n\n') })).catch(log);
       return json(200, { saved: true, receipt });
     }
+    // The pilot's numbers for a course today. The owner, or that course's manager.
+    if (p === '/api/staff/pilot') { const who = await staffOf(req), id = url.searchParams.get('c'); if (!who || (who.course && (who.course !== id || who.role !== 'manager')) || (!who.course && who.role)) stop(who ? 403 : 401, who ? 'Only the owner or this course’s manager can see these.' : 'Sign in first.'); const c = await club(id); if (!c) stop(404, 'We do not have that course yet.'); return json(200, E.pilotReport(c.today(), c.now())); }
     if (p === '/api/staff/problems') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('problems')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 300) }); }
     // What people sent through the site and the app. Only for whoever holds the code that opens everything.
     if (p === '/api/staff/inbox') { const who = await staffOf(req); if (!who || who.course || who.role) stop(who ? 403 : 401, who ? 'Only the owner can read these.' : 'Sign in first.'); return json(200, { list: ((await store.all?.('contacts')) || []).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 200) }); }

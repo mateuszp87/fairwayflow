@@ -1,0 +1,48 @@
+# Check-in: asks for the course side
+
+The golfer side of check-in is built: a get-ready link for confirmation texts (`/play?c=<course>&ready`), a short "what gets shared" list on the tee-time picker, and location sharing that stops by itself after ten minutes away from the course or when the round ends. These are the course-side pieces that would make the shadow pilot at Pine Ridge work well. They are suggestions for whoever owns the course screen, not changes made to it.
+
+## 1. Checked in or not, on the tee sheet
+
+The starter needs to see at a glance which groups have checked in, so they can nudge the ones that have not.
+
+- On each tee time in the staff tee sheet: **Checked in** (a group phone joined) or **Not yet**.
+- The data is already there: each group has `joined`.
+- A count at the top of the day: "14 of 22 groups checked in".
+
+## 2. A "No phone" button
+
+Some groups will have no phone, or nobody willing. The starter taps **No phone** on that tee time.
+
+- The group still counts and still gets an estimated position from its tee time, like groups do today.
+- It stops showing as "Not yet", so the starter is not nudging them again.
+- It is counted separately in the day's numbers, so the course can see how many groups had no phone.
+
+## 3. The get-ready link for the confirmation text
+
+Somewhere on the tee sheet or sign screen, show the course's link to paste into foreUP's confirmation or reminder message:
+
+`https://playfairwayflow.com/play?c=<course id>&ready`
+
+It cannot carry the day's code. Golfers still check in with the sign at the course, so nobody joins from home.
+
+## 4. Numbers for the shadow pilot
+
+At the end of the day, the course and we want to know:
+
+- groups on the tee sheet, groups checked in, groups marked No phone
+- how long after arrival groups checked in, if we can tell
+- how much of each checked-in round had a position (holes with a spot vs holes played)
+
+## 5. Kinds of course messages (decided Dec 23)
+
+The course can send a group four kinds of message. Each needs a kind so the golfer app can treat it right:
+
+| Kind | Golfer can mute it | Example |
+|---|---|---|
+| Weather and lightning | No | "Play is on hold. Head to the nearest shelter." |
+| Pace nudge | Yes, and capped per round | "The hole ahead is clear, feel free to keep moving." |
+| Food ready | Yes | "Your order is ready at the turn." |
+| Note from staff | Yes | "Cart path only on 7 today." |
+
+Messages go to every phone in the group that allowed notifications, and show in the app for the rest. Pace nudges should be worded as help, never as a warning.

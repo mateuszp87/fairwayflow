@@ -118,8 +118,8 @@ export function stopRound(day, id, at) {
 // Lightning, frost or a shotgun that is not ready: every clock stops until staff start it again.
 export function holdCourse(day, on, at, why = '') {
   day.holds ||= []; const open = day.holds.find(h => !h.to);
-  if (on) { if (open) fail('The course is already on hold.'); day.holds.push({ from: at, to: null, why: String(why || '').trim().slice(0, 80) }); message(day, 'all', why ? `Play is on hold: ${why}. Your time stops until we start again.` : 'Play is on hold. Your time stops until we start again.', at, 'Course'); }
-  else { if (!open) fail('The course is not on hold.'); open.to = Math.max(at, open.from + 1000); message(day, 'all', 'Play is open again. Your finish time has been updated.', at, 'Course'); }
+  if (on) { if (open) fail('The course is already on hold.'); day.holds.push({ from: at, to: null, why: String(why || '').trim().slice(0, 80) }); message(day, 'all', why ? `Play is on hold: ${why}. Your time stops until we start again.` : 'Play is on hold. Your time stops until we start again.', at, 'Course', 'weather'); }
+  else { if (!open) fail('The course is not on hold.'); open.to = Math.max(at, open.from + 1000); message(day, 'all', 'Play is open again. Your finish time has been updated.', at, 'Course', 'weather'); }
 }
 // Playing time leaves out every hold. `play` turns a clock time into playing time, and `real` turns it back.
 function clocks(day, now) {
@@ -141,6 +141,7 @@ export function spot(day, id, hole, frac, at, side = 0, who = 0) {
   if (!last || g.finished || hole !== last.hole || !(frac >= 0 && frac <= 1)) return;
   g.spots ||= {}; if (Object.keys(g.spots).length >= 6 && !g.spots[who]) return;
   g.spots[who] = round10(hole, frac, side, at); g.seen ||= at;
+  if (!(g.heldHoles ||= []).includes(hole)) g.heldHoles.push(hole); // for the pilot numbers: which holes had a real position at least once
   const fresh = Object.values(g.spots).filter(s => s.hole === hole && at - s.at < 2 * MIN), mean = k => fresh.reduce((n, s) => n + s[k], 0) / fresh.length;
   g.spot = round10(hole, mean('frac'), mean('side'), at);
 }
@@ -233,11 +234,15 @@ export function report(day, id, kind, at, hole) {
   day.reports.push({ id: day.nextId++, group: id, kind, at, hole, done: null });
 }
 
-export function message(day, to, text, at, by) {
+// Four kinds of message. Weather and safety always reach the phone; golfers can mute the rest. Pace notes are capped so they never feel like nagging.
+export const MESSAGE_KINDS = ['weather', 'pace', 'food', 'note'], PACE_NOTES = 2;
+export function message(day, to, text, at, by, kind = 'note') {
   const clean = String(text || '').trim().slice(0, 160);
   if (!clean) fail('Write a message first.');
+  if (!MESSAGE_KINDS.includes(kind)) fail('Pick what kind of message this is.');
   if (to !== 'all') findGroup(day, to);
-  day.messages.push({ id: day.nextId++, to, text: clean, at, by, seen: [] });
+  if (kind === 'pace') { if (to === 'all') fail('Pace notes go to one group at a time.'); if (day.messages.filter(m => m.kind === 'pace' && m.to === to).length >= PACE_NOTES) fail(`This group has had ${PACE_NOTES} pace notes this round. Send a ranger instead.`); }
+  day.messages.push({ id: day.nextId++, to, text: clean, at, by, kind, seen: [] });
   if (day.messages.length > 200) day.messages.shift();
 }
 
@@ -327,7 +332,13 @@ export function watch(course, day, now, settings = newSettings(), time = t => ne
   }
   for (const r of day.reports) if (!r.told) { r.told = true; const g = day.groups.find(g => g.id === r.group); news(day, now, r.kind === 'hand' ? 'hand' : 'report', `${g ? `${time(g.tee)} group: ` : ''}${REPORTS[r.kind]}`, r.hole, r.group); changed = true; }
   for (const o of day.orders) { const g = day.groups.find(g => g.id === o.group); if (!g) continue; if (!o.told) { o.told = true; news(day, now, 'food', `${time(g.tee)} group ordered for the ${o.after === 9 ? 'turn' : 'finish'}`, null, g.id); changed = true; } if (o.state === 'ready' && !o.rang) { o.rang = true; ping(g, now, `ready${o.after}`, 'Your food is ready', 'Pay when you pick it up.', true); changed = true; } }
-  for (const m of day.messages) if (!m.rang) { m.rang = true; for (const g of day.groups) if ((m.to === 'all' || m.to === g.id) && g.joined && !g.finished) ping(g, now, `course${m.id}`, 'From the course', m.text, true); changed = true; }
+  for (const m of day.messages) if (!m.rang) { m.rang = true; for (const g of day.groups) if ((m.to === 'all' || m.to === g.id) && g.joined && !g.finished) { const k = m.kind || 'note'; ping(g, now, `course-${k}-${m.id}`, k === 'weather' ? 'Weather and safety' : k === 'food' ? 'Your food' : 'From the course', m.text, k === 'weather' || k === 'note'); } changed = true; }
+  for (const x of joinUp(day, now)) {
+    const [la, lb] = [`${time(x.a.tee)} group`, `${time(x.b.tee)} group`];
+    if (x.kind === 'join') { ping(x.a, now, 'join', `Playing with the ${lb}`, 'Your finish time now counts you as one group. Undo it in Pace if that is wrong.', false); ping(x.b, now, 'join', `Playing with the ${la}`, 'Your finish time now counts you as one group. Undo it in Pace if that is wrong.', false); news(day, now, 'join', `${la} and ${lb} joined up on hole ${x.hole}, now ${Math.min(8, x.a.size + x.b.size)} players`, x.hole, x.a.id); }
+    else { ping(x.a, now, 'split', `The ${lb} went its own way`, 'Your finish time is back to just your group.', false); ping(x.b, now, 'split', `You split off from the ${la}`, 'Your finish time is back to just your group.', false); news(day, now, 'split', `${lb} split off from the ${la} near hole ${x.hole}`, x.hole, x.b.id); }
+    changed = true;
+  }
   day.was = is;
   return changed;
 }
@@ -402,6 +413,48 @@ export function playingOrder(groups) {
   return order;
 }
 
+// ---------- Groups that join up or split off on the course ----------
+// Two groups that reach the same hole within a few minutes of each other, two holes in a row, are playing together.
+// Groups stuck on a backed-up tee never pass this: one tees off and leaves first, so they stay a hole apart.
+// The earlier tee time leads. Each group keeps its own phones, cards and messages; pace, the map and waits treat them as one.
+export const TOGETHER = 3 * MIN;
+const lastTwo = g => g.checks.filter(c => c.by !== 'staff').slice(-2);
+const playTogether = (a, b) => { const x = lastTwo(a), y = lastTwo(b); return x.length === 2 && y.length === 2 && x.every((c, i) => c.hole === y[i].hole && Math.abs(c.at - y[i].at) <= TOGETHER); };
+const playApart = (a, b) => { const x = a.checks.slice(-2).map(c => c.hole), y = b.checks.slice(-2).map(c => c.hole); return x.length === 2 && y.length === 2 && !x.some(h => y.includes(h)); };
+const pairKey = (a, b) => `${Math.min(a, b)}-${Math.max(a, b)}`;
+export const leadOf = (day, id) => { const g = day.groups.find(x => x.id === id); return g?.joinedTo ? day.groups.find(x => x.id === g.joinedTo) || g : g; };
+export const together = (day, id) => { const lead = leadOf(day, id); if (!lead) return []; return [lead, ...(lead.joinedBy || []).map(i => day.groups.find(x => x.id === i)).filter(Boolean)].filter(g => g.id !== id); };
+function asOne(day, g) {
+  if (!g.joinedBy?.length) return g;
+  const more = g.joinedBy.map(id => day.groups.find(x => x.id === id)).filter(Boolean), first = new Map();
+  for (const c of [g, ...more].flatMap(x => x.checks)) { const o = first.get(c.hole); if (!o || c.at < o.at) first.set(c.hole, c); }
+  const spots = { ...(g.spots || {}) }; for (const f of more) for (const [k, v] of Object.entries(f.spots || {})) spots[`${f.id}:${k}`] = v;
+  const spot = [g.spot, ...more.map(f => f.spot)].filter(Boolean).sort((a, b) => b.at - a.at)[0];
+  return { ...g, size: Math.min(8, g.size + more.reduce((n, f) => n + f.size, 0)), checks: [...first.values()].sort((a, b) => a.at - b.at), spots, ...(spot ? { spot } : {}), seen: g.seen || more.find(f => f.seen)?.seen };
+}
+function link(day, a, b) { b.joinedTo = a.id; a.joinedBy = [...(a.joinedBy || []), b.id]; }
+function unlink(day, b) { const a = day.groups.find(x => x.id === b.joinedTo); if (a) { a.joinedBy = (a.joinedBy || []).filter(i => i !== b.id); if (!a.joinedBy.length) delete a.joinedBy; } delete b.joinedTo; }
+// Runs with every watch. Returns what changed, so watch can tell people.
+export function joinUp(day, now) {
+  const live = day.groups.filter(g => !g.finished && g.checks.length), out = [];
+  day.apart ||= [];
+  for (const b of live.filter(g => g.joinedTo)) { const a = day.groups.find(x => x.id === b.joinedTo); if (!a || a.finished || playApart(a, b)) { unlink(day, b); day.apart.push(pairKey(b.id, a?.id ?? 0)); if (a) out.push({ kind: 'split', a, b, hole: b.checks.at(-1).hole }); } }
+  const free = live.filter(g => !g.joinedTo && !g.joinedBy?.length).sort((x, y) => x.tee - y.tee);
+  for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
+    const a = free[i], b = free[j];
+    if (b.joinedTo || b.joinedBy?.length || a.joinedTo || a.joinedBy?.length || day.apart.includes(pairKey(a.id, b.id)) || a.size + b.size > 8 || !playTogether(a, b)) continue; // two groups at a time, eight players at most
+    link(day, a, b); out.push({ kind: 'join', a, b, hole: b.checks.at(-1).hole });
+  }
+  return out;
+}
+// A golfer or staff says it is wrong: undo it, and do not join those two again today.
+export function unjoin(day, id) {
+  const g = findGroup(day, id), lead = leadOf(day, id), gone = g.joinedTo ? [g] : (lead.joinedBy || []).map(i => findGroup(day, i));
+  if (!gone.length) fail('This group is not playing with another one.');
+  day.apart ||= []; for (const b of gone) { day.apart.push(pairKey(b.id, lead.id)); unlink(day, b); }
+  return { lead, gone };
+}
+
 // Rows come back in playing order. Inside each row, arr, off, done and waits are in the order that group plays the holes,
 // in playing time. `place(hole)` finds a hole in them (-1 if they are not playing it) and `real(t)` gives the clock time.
 // A group that started from the app is only real once a phone has put it on the course. Until then it is left out of
@@ -413,7 +466,7 @@ export const counts = (g, now) => !g.walk || g.phantom || (!!g.seen && (!!g.fini
 export function here(day, id, at) { const g = findGroup(day, id); g.seen ||= at; return g; }
 export function analyse(course, day, clockNow, extra = [], keep = null) {
   const { holes } = course, N = holes.length, flag = course.flagAfter ?? FLAG, { play, real } = clocks(day, clockNow), now = play(clockNow);
-  const order = playingOrder([...day.groups.filter(g => g.id === keep || counts(g, clockNow)), ...extra]).map(g => {
+  const order = playingOrder([...day.groups.filter(g => !g.joinedTo && (g.id === keep || counts(g, clockNow))).map(g => asOne(day, g)), ...extra]).map(g => {
     const start = startOf(g) - 1, n = planned(g, N), seq = Array.from({ length: n }, (_, k) => (start + k) % N), before = [0]; // target minutes to reach each tee
     for (const h of seq) before.push(before.at(-1) + holes[h].target);
     const at = hole => { const k = (hole - 1 - start + N) % N; return k < n ? k : -1; };
@@ -592,6 +645,7 @@ export function outNow(course, day, clock) {
 // A golfer in a group: their own round in full, other groups as unlabelled markers.
 // `known` is the same analysis, if it has just been done for another group.
 export function playerView(course, day, id, clock, settings = newSettings(), known = null) {
+  const self = id, own = day.groups.find(g => g.id === self); if (own?.joinedTo) id = own.joinedTo; // playing with another group: their shared round, our own messages
   course = { ...course, flagAfter: settings.flagAfter };
   let groups = known || analyse(course, day, clock, [], id); if (!groups.some(g => g.id === id)) groups = analyse(course, day, clock, [], id); const i = groups.findIndex(g => g.id === id), now = clocks(day, clock).play(clock), hold = onHold(day);
   if (i < 0) fail('That tee time is no longer on the sheet.');
@@ -610,13 +664,14 @@ export function playerView(course, day, id, clock, settings = newSettings(), kno
     ahead: ahead && active(ahead) ? { hole: ahead.hole, phase: phase(ahead), frac: ahead.spotAt ? Math.round(ahead.frac * 10) / 10 : null, near: me.apart < 1.2 } : null,
     // Who is on the hole you are about to play. `measured` means a phone reported it in the last few minutes.
     look: lookAhead(course, me, groups, clock),
-    others: groups.filter(g => active(g) && g.id !== id).map((g, n) => ({ key: g.id * 7 % 997, hole: g.hole, size: g.size, frac: g.spotAt ? (g.hole === me.hole ? Math.round(g.frac * 50) / 50 : Math.round(g.frac * 10) / 10) : ZONES[phase(g)], side: g.spotAt ? g.side : 0, sure: !!g.spotAt, ahead: g === ahead, ...mark(day, g, clock), gap: me.n === g.n && me.start === g.start ? Math.round((g.at + g.frac - me.at - me.frac) * 2) / 2 : null })),
+    others: groups.filter(g => active(g) && g.id !== id).map((g, n) => ({ key: g.id * 7 % 997, hole: g.hole, size: g.size, tee: g.walk ? null : g.tee, waiting: (g.waitingNow || 0) >= 2, frac: g.spotAt ? (g.hole === me.hole ? Math.round(g.frac * 50) / 50 : Math.round(g.frac * 10) / 10) : ZONES[phase(g)], side: g.spotAt ? g.side : 0, sure: !!g.spotAt, ahead: g === ahead, ...mark(day, g, clock), gap: me.n === g.n && me.start === g.start ? Math.round((g.at + g.frac - me.at - me.frac) * 2) / 2 : null })),
     food: settings.food.on && !me.finished ? { menu: settings.food.menu, after: me.n > 9 ? sideOf(me) : 18, ask: me.started && ((me.n > 9 && me.at >= 6 && me.at <= 8) || me.at >= me.n - 3), order: day.orders.filter(o => o.group === id).map(o => ({ after: o.after, items: o.items, state: o.state, at: o.at })).at(-1) || null } : null,
     phones: settings.phones || null,
-    pings: (mine.pings || []).slice(0, 20),
+    pings: ((own || mine).pings || []).slice(0, 20),
+    together: together(day, self).map(g => ({ tee: g.walk ? null : g.tee, size: g.size })),
     upcoming, rest: me.finished ? [] : me.order.slice(me.at + 1, me.n).map((h, n) => ({ hole: h + 1, at: me.real(me.arrive[me.at + 1 + n]), wait: Math.round(me.waits[me.at + 1 + n]) })),
-    messages: day.messages.filter(m => (m.to === 'all' || m.to === id) && !m.seen.includes(id) && now - m.at < 120 * MIN).map(m => ({ id: m.id, text: m.text, at: m.at })),
-    reports: day.reports.filter(r => r.group === id && now - r.at < 45 * MIN).map(r => ({ kind: r.kind, done: !!r.done })),
+    messages: day.messages.filter(m => (m.to === 'all' || m.to === self || m.to === id) && !m.seen.includes(self) && now - m.at < 120 * MIN).map(m => ({ id: m.id, text: m.text, at: m.at })),
+    reports: day.reports.filter(r => r.group === self && now - r.at < 45 * MIN).map(r => ({ kind: r.kind, done: !!r.done })),
   };
 }
 
@@ -689,6 +744,7 @@ export function staffView(course, day, now, time = t => new Date(t).toISOString(
   const open = (hold ? todo.filter(t => t.kind === 'report') : todo).filter(t => !(day.handled[t.key] && clock - day.handled[t.key] < SNOOZE * MIN)).sort((a, b) => b.rank - a.rank);
   return {
     role: 'staff', now: clock, hold: hold && { from: hold.from, why: hold.why }, course: course.id, date: day.date, key: day.key, holes: load, todo: open, unseen: day.groups.filter(g => !g.finished && !counts(g, clock)).length,
+    together: day.groups.filter(g => g.joinedBy?.length).map(g => ({ lead: g.id, with: g.joinedBy.slice() })),
     groups: groups.map(g => ({ id: g.id, tee: g.tee, size: g.size, joined: g.joined, status: g.status, hole: g.hole, frac: g.frac, side: g.side, phase: phase(g), dots: g.dots, apart: g.aheadId ? Math.round(g.gapOpen) : 0, here: Math.round(g.here), seenAt: g.spotAt, start: g.start, plan: g.n, place: g.at + 1, stopped: g.stopped, times: g.started ? g.order.slice(0, g.finished ? g.n : g.at).map((h, k) => ({ hole: h + 1, took: Math.round((g.done[k] - g.arr[k]) / MIN), waited: Math.round(g.waits[k]), target: Math.round(course.holes[h].target) })) : [], behind: Math.round(g.behind), waited: Math.round(g.waited), gapOpen: Math.round(g.gapOpen), waiting: Math.ceil(g.waitingNow), finish: range(g), lastHole: g.lastHole, lastAt: g.lastAt, started: g.started, finished: g.finished })),
     grounds: groundsView(course, groups, now, real), orders, settings, pinsCrowd: crowdPins(day),
     checking: groups.filter(g => active(g) && g.status !== 'unseen').length, onCourse: groups.filter(active).length,
@@ -726,4 +782,13 @@ export function learned(course, groups, now, time) {
 export function summary(course, day, now) {
   const groups = analyse(course, day, now), l = learned(course, groups, clocks(day, now).play(now), () => ''), said = day.groups.map(g => g.said?.enjoy).filter(Boolean), worst = [...l.holes].sort((a, b) => b.wait - a.wait)[0];
   return { date: day.date, rounds: groups.filter(g => g.started).length, players: groups.filter(g => g.started).reduce((n, g) => n + g.size, 0), round: l.averageRound, target: l.target, wait: l.totalWait, worst: worst?.wait ? worst.hole : null, holes: l.holes.map(h => h.wait), enjoy: said.length ? +(said.reduce((a, b) => a + b, 0) / said.length).toFixed(1) : null, helped: day.log.filter(e => e.after !== null && e.before !== null && e.after < e.before - 2).length };
+}
+
+// The shadow pilot's numbers for one day: did groups check in, how early, and how much of each round was on the map. No names, no phones.
+export function pilotReport(day, now) {
+  const booked = day.groups.filter(g => !g.walk), joined = booked.filter(g => g.joined), played = day.groups.filter(g => g.joined && g.checks.length);
+  const lead = joined.filter(g => g.joinedAt).map(g => Math.round((g.tee - g.joinedAt) / MIN)).sort((a, b) => a - b), mid = l => (l.length ? l[Math.floor((l.length - 1) / 2)] : null);
+  const cover = played.map(g => { const holes = new Set(g.checks.map(c => c.hole)).size; return holes ? Math.min(1, (g.heldHoles?.length || 0) / holes) : 0; });
+  return { date: day.date, asOf: now, teeTimes: booked.length, checkedIn: joined.length, noPhone: booked.filter(g => g.noPhone).length, walkUps: day.groups.filter(g => g.walk).length,
+    withPhoneSpot: played.filter(g => g.heldHoles?.length).length, minutesBeforeTee: mid(lead), onMap: cover.length ? Math.round((cover.reduce((a, b) => a + b, 0) / cover.length) * 100) : null };
 }

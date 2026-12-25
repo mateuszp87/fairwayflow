@@ -6,6 +6,7 @@ import { CardTable, Stats, Hit, shapeOf } from './card.mjs';
 import { Logo } from './walkers.mjs';
 import { GolfMap } from './map.mjs';
 import * as R from './round.mjs';
+import { KeepRound } from './welcome.mjs';
 
 const Icon = ({ name }) => html`<span class="ic" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`, sum = a => a.reduce((x, y) => x + y, 0), buzz = () => { try { navigator.vibrate?.(8); } catch { /* not on this phone */ } };
 
@@ -104,5 +105,5 @@ export function Recap({ map, r: live, mins: liveMins, onClose, onShare, photo = 
     </div>
     ${(best && d(best) <= 0) || mins ? html`<dl class="rc-facts">${best && d(best) <= 0 && html`<div><dt>Best hole</dt><dd>${R.nameOf(r.scores[best].strokes[0], parAt(best))} on ${best}</dd></div>`}${mins ? html`<div><dt>Time on the course</dt><dd>${duration(mins)}</dd></div>` : ''}</dl>` : ''}
     ${(() => { const g = (entry ? entry.group : live?.group) || []; if (g.length < 2) return ''; const net = g.every(x => x.net !== null), /* net only when everyone has a handicap, or it compares unlike things */ full = g.every(x => x.holes === g[0].holes), rows = [...g].sort((x, y) => (net && x.net !== null && y.net !== null ? x.net - y.net : 0) || (x.strokes - x.par) - (y.strokes - y.par)); return html`<section class="rc-group"><h3>Your group<small>${net ? 'Sorted by net' : 'Sorted by score'}</small></h3><ol>${rows.map((x, i) => html`<li key=${x.name + i} class=${x.mine && i === 0 ? 'top' : ''}><i>${i + 1}</i><span><b>${x.name}</b>${full ? '' : `${x.holes} holes`}</span><strong>${x.strokes}<em>${R.toPar(x.strokes - x.par)}</em></strong>${net ? html`<u>${x.net === null ? '–' : x.net}<em>net</em></u>` : ''}</li>`)}</ol></section>`; })()}
-    <div class="rc-do">${onShare && html`<button class="main" onClick=${onShare}><${Icon} name="share-2"/>Share it</button>`}<button class="quiet" onClick=${onClose}>${entry ? 'Close' : 'Done'}</button></div></div></div></div>`;
+    ${!entry && html`<${KeepRound}/>`}<div class="rc-do">${onShare && html`<button class="main" onClick=${onShare}><${Icon} name="share-2"/>Share it</button>`}<button class="quiet" onClick=${onClose}>${entry ? 'Close' : 'Done'}</button></div></div></div></div>`;
 }
