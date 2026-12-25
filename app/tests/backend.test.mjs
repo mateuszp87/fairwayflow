@@ -97,7 +97,9 @@ test('course messages have kinds: weather always reaches a phone, the rest can b
   await back.close();
 });
 
-test('a pilot morning at Pine Ridge: tee sheet in, groups check in with the day code, live spots, a weather alert, and the pilot numbers add up', async () => {
+test('a pilot morning at Pine Ridge: tee sheet in, groups check in with the day code, live spots, a weather alert, and the pilot numbers add up', async t => {
+  // It books tee times half an hour back, so it cannot run in the 40 minutes either side of midnight at the course.
+  { const l = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })), mm = l.getHours() * 60 + l.getMinutes(); if (mm < 40 || mm > 1390) return t.skip('too close to midnight at the course'); }
   const back = make(memory(), { staffCodes: 'pine-ridge:manager:mgr-pine,other-course:manager:mgr-other' }), C = 'pine-ridge';
   const owner = phone(back), mgr = phone(back), stranger = phone(back), a = phone(back), b = phone(back), c = phone(back), walk = phone(back);
   await owner.post('staff/login', { code: 'owner-code' });
