@@ -1,4 +1,5 @@
 // The golfer app from the first screen: pick any course, carry on with a round, or look back at old ones.
+import './theme.mjs'; // light or dark, before anything draws
 import { html, render, useState, useEffect, useRef } from './vendor/preact.js';
 import { fillTees } from '../shared/ratings.mjs';
 import { httpApi, duration, saved } from './ui.mjs';

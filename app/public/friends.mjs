@@ -146,7 +146,7 @@ export function Friends({ mine }) {
   const load = () => friendsApi.list().then(d => { setData(d); setErr(''); }).catch(e => setErr(e.message));
   useEffect(() => { if (s.me) load(); else setData(null); }, [s.me?.id]);
   if (!canSignIn(s.cfg)) return null;
-  if (!s.me) return html`<section class="fr"><div class="fr-ask"><span><b>Golf with friends</b>See your friends' handicaps and rounds, and back up your own. Optional.</span><button class="quiet" onClick=${() => setPop('in')}>Sign in</button></div>${pop === 'in' && html`<${SignIn} onClose=${() => setPop(null)}/>`}</section>`;
+  if (!s.me) return html`<section class="fr"><div class="fr-ask"><span><b>Play with friends</b>Add friends and back up your rounds.</span><button class="quiet" onClick=${() => setPop('in')}>Sign in</button></div>${pop === 'in' && html`<${SignIn} onClose=${() => setPop(null)}/>`}</section>`;
   const n = data?.friends.length || 0;
   return html`<section class="fr"><${Invites}/><div class="fr-top"><h3>Friends${n ? html`<small>${n}</small>` : ''}</h3><button class="plain fr-add" onClick=${() => setPop('add')}><${Icon} name="plus"/>Add</button></div>
     ${err && html`<p class="bad" role="alert">${err}</p>`}

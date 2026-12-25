@@ -10,35 +10,45 @@ const HIDE = /poi|housenumber|aeroway|building|transit|ferry|oneway|shield/;
 // The open map lists some practice greens, tee markers and mini golf as courses. They are not places to play a round.
 export const notCourse = /^#|\b(\d+(st|nd|rd|th)? tee|tee (red|white|blue|black|gold)|putting|practice|hole \d|mini(ature)? golf|disc golf|frisbee|footgolf|putt[- ]putt)\b|^driving range|driving range$|green$/i;
 
-let lib = null, style = null;
+let lib = null; const styles = {};
 const loadLib = () => lib ||= new Promise((ok, no) => {
   if (globalThis.maplibregl) return ok(globalThis.maplibregl);
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `${BASE}maplibre-gl.css`; document.head.append(css);
   const s = document.createElement('script'); s.src = `${BASE}maplibre-gl-csp.js`; s.onload = () => { const m = globalThis.maplibregl; m.setWorkerUrl(`${BASE}maplibre-gl-csp-worker.js`); ok(m); }; s.onerror = () => { lib = null; no(new Error('offline')); }; document.head.append(s);
 });
-// The street map, quieted down and in the app's colours. Asked for once.
-const loadStyle = () => style ||= fetch(STYLE).then(r => { if (!r.ok) throw new Error('offline'); return r.json(); }).then(s => {
+const dark = () => document.documentElement.dataset.theme === 'dark';
+// The street map, quieted down and in the app's colours, light or dark to match the app. Asked for once each.
+const loadStyle = (night = dark()) => styles[night] ||= fetch(STYLE).then(r => { if (!r.ok) throw new Error('offline'); return r.json(); }).then(s => {
   s.layers = s.layers.filter(l => !HIDE.test(l.id)).map(l => {
-    const p = { ...l.paint };
-    if (l.id === 'background') p['background-color'] = '#f3f1ea';
-    else if (l.type === 'fill' && /water/.test(l.id)) p['fill-color'] = '#a9cfe8';
-    else if (l.type === 'fill' && /park|wood|grass|landcover/.test(l.id)) p['fill-color'] = '#d9ead3';
+    const p = { ...l.paint }, id = l.id;
+    if (!night) {
+      if (id === 'background') p['background-color'] = '#f3f1ea';
+      else if (l.type === 'fill' && /water/.test(id)) p['fill-color'] = '#a9cfe8';
+      else if (l.type === 'fill' && /park|wood|grass|landcover/.test(id)) p['fill-color'] = '#d9ead3';
+    } else {
+      if (id === 'background') p['background-color'] = '#121715';
+      else if (l.type === 'fill') p['fill-color'] = /water/.test(id) ? '#1b2a33' : /park|wood|grass|landcover/.test(id) ? '#16211b' : '#141a17';
+      else if (l.type === 'line') p['line-color'] = /water|river|stream/.test(id) ? '#1b2a33' : /boundary/.test(id) ? '#3a423e' : /motorway|trunk|primary/.test(id) ? '#3d4642' : '#2a312e';
+      else if (l.type === 'symbol') { p['text-color'] = '#a7afaa'; p['text-halo-color'] = '#0c100e'; }
+      else if (l.type === 'fill-extrusion') p['fill-extrusion-color'] = '#1a201d';
+    }
     return { ...l, paint: p };
   });
   return s;
-}).catch(e => { style = null; throw e; });
+}).catch(e => { delete styles[night]; throw e; });
 
 const points = list => ({ type: 'FeatureCollection', features: list.map(c => ({ type: 'Feature', properties: { id: c.id, name: c.name }, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } })) });
 const FONT = ['Noto Sans Bold'];
 // Groups as green circles with how many courses are inside, single courses as green dots with their names once you are close.
 function addCourses(map, list) {
   map.addSource('c', { type: 'geojson', data: points(list), cluster: true, clusterRadius: 46, clusterMaxZoom: 9 });
-  map.addLayer({ id: 'groups', type: 'circle', source: 'c', filter: ['has', 'point_count'], paint: { 'circle-color': '#1b4d3e', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5, 'circle-radius': ['step', ['get', 'point_count'], 14, 10, 17, 50, 21, 200, 26, 1000, 31] } });
+  const ring = dark() ? '#0c100e' : '#fff', dot = dark() ? '#3e9a6a' : '#1b4d3e', word = dark() ? '#8fd3ab' : '#1b4d3e';
+  map.addLayer({ id: 'groups', type: 'circle', source: 'c', filter: ['has', 'point_count'], paint: { 'circle-color': dot, 'circle-stroke-color': ring, 'circle-stroke-width': 2.5, 'circle-radius': ['step', ['get', 'point_count'], 14, 10, 17, 50, 21, 200, 26, 1000, 31] } });
   map.addLayer({ id: 'counts', type: 'symbol', source: 'c', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONT, 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
-  map.addLayer({ id: 'one', type: 'circle', source: 'c', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': '#1b4d3e', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
-  map.addLayer({ id: 'names', type: 'symbol', source: 'c', filter: ['!', ['has', 'point_count']], minzoom: 9.4, layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12.5, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': '#1b4d3e', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+  map.addLayer({ id: 'one', type: 'circle', source: 'c', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': dot, 'circle-radius': 8, 'circle-stroke-color': ring, 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'names', type: 'symbol', source: 'c', filter: ['!', ['has', 'point_count']], minzoom: 9.4, layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12.5, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': word, 'text-halo-color': ring, 'text-halo-width': 1.6 } });
   map.addSource('pick', { type: 'geojson', data: points([]) });
-  map.addLayer({ id: 'picked', type: 'circle', source: 'pick', paint: { 'circle-color': '#1b4d3e', 'circle-radius': 13, 'circle-stroke-color': '#fff', 'circle-stroke-width': 4 } });
+  map.addLayer({ id: 'picked', type: 'circle', source: 'pick', paint: { 'circle-color': dot, 'circle-radius': 13, 'circle-stroke-color': ring, 'circle-stroke-width': 4 } });
 }
 const milesTo = (a, c) => { if (!a) return null; const r = Math.PI / 180, x = (c.lon - a.lon) * r * Math.cos(((a.lat + c.lat) / 2) * r), y = (c.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 3958.8; };
 const say = n => (n < 10 ? n.toFixed(1) : Math.round(n)) + (n >= 0.95 && n < 1.05 ? ' mile' : ' miles');

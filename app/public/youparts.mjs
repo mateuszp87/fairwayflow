@@ -16,9 +16,10 @@ export function better(list, hc) {
   const f = full18(list); // newest first
   if (f.length < 2) return null;
   const n = Math.min(5, Math.floor(f.length / 2)), now = mean(f.slice(0, n).map(r => r.strokes)), was = mean(f.slice(n, n * 2).map(r => r.strokes)), by = was - now;
-  const head = Math.abs(by) < 0.75 ? 'Holding steady' : by > 0 ? `Yes, ${one(by)} shots better` : 'A tougher stretch lately';
-  const body = `Your last ${n === 1 ? 'round was' : `${n} rounds average`} ${one(now)}, ${Math.abs(by) < 0.75 ? 'about the same as' : `${one(Math.abs(by))} ${by > 0 ? 'better than' : 'more than'}`} the ${n === 1 ? 'one' : `${n}`} before.`;
-  const mv = hc?.history?.filter(h => h.hi !== null) || [], hcLine = mv.length >= 2 && Math.abs(mv.at(-1).hi - mv[Math.max(0, mv.length - 6)].hi) >= 0.1 ? `Handicap ${mv.at(-1).hi < mv[Math.max(0, mv.length - 6)].hi ? 'down' : 'up'} ${one(Math.abs(mv.at(-1).hi - mv[Math.max(0, mv.length - 6)].hi))} over your last ${Math.min(5, mv.length - 1)} rounds.` : '';
+  const num = v => (Number.isInteger(Math.round(v * 10) / 10) ? String(Math.round(v)) : one(v)), shots = v => `${num(Math.abs(v))} ${num(Math.abs(v)) === '1' ? 'shot' : 'shots'}`;
+  const head = Math.abs(by) < 0.75 ? 'Holding steady' : by > 0 ? `${shots(by)} better` : `${shots(by)} higher`;
+  const body = n === 1 ? `${num(now)} last time, ${num(was)} the round before.` : Math.abs(by) < 0.75 ? `Averaging ${num(now)} over your last ${n}, about the same as before.` : `Averaging ${num(now)} over your last ${n}, ${by > 0 ? 'down' : 'up'} from ${num(was)}.`;
+  const mv = hc?.history?.filter(h => h.hi !== null) || [], hcLine = mv.length >= 2 && Math.abs(mv.at(-1).hi - mv[Math.max(0, mv.length - 6)].hi) >= 0.1 ? `Handicap ${mv.at(-1).hi < mv[Math.max(0, mv.length - 6)].hi ? 'down' : 'up'} ${one(Math.abs(mv.at(-1).hi - mv[Math.max(0, mv.length - 6)].hi))}.` : '';
   return { head, body, hcLine, tone: Math.abs(by) < 0.75 ? 'even' : by > 0 ? 'up' : 'down' };
 }
 
