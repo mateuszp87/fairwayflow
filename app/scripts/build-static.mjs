@@ -26,7 +26,9 @@ const tagged = (html, p) => (site ? html.replace('</title>', () => `</title>\n<l
 const fix = html => html.replace(/(href|src|poster|data-qr)="(\/[^"]*)"/g, (_, a, link) => `${a}="${address(link)}"`).replace(/srcset="([^"]+)"/g,(_,list)=>`srcset="${list.split(',').map(part=>part.trim().replace(/^(\/\S+)/,link=>address(link))).join(', ')}"`).replace('</head>', () => `${flags}\n</head>`);
 
 fs.rmSync(out, { recursive: true, force: true });
-fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage)\.html$|\/_[a-z]\./.test(f) });
+fs.cpSync(path.join(app, 'public'), out, { recursive: true, filter: f => !/(play|manage|review)\.html$|\/_[a-z]\./.test(f) });
+// The review page (reports and our posts) only makes sense with the live server behind it.
+if (live) fs.copyFileSync(path.join(app, 'public', 'review.html'), path.join(out, 'review.html'));
 fs.cpSync(path.join(app, 'shared'), path.join(out, 'shared'), { recursive: true });
 for (const p of Object.keys(PAGES)) put(path.join(p, 'index.html'), tagged(fix(compose(p, { contact: !!contactEndpoint || live, mail: contact })), p));
 for (const p of ['play', 'manage']) put(`${p}/index.html`, fix(fs.readFileSync(path.join(app, 'public', `${p}.html`), 'utf8')).replace('<head>', `<head>\n<base href="${base}">`));

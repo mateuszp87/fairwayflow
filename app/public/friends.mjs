@@ -88,7 +88,32 @@ let wait; globalThis.addEventListener?.('ff-rounds', () => { if (!state.session)
 // A round this phone scored for friends who have accounts: each of them gets their own share in their history.
 // Kept on the phone until it sends, so a round finished with no signal still gets there.
 async function flush() { const list = R.read('ff-send', []); if (!list.length || !state.session) return; const left = []; for (const x of list) { try { await call('POST', '/api/friends/round', x); } catch (e) { if (/signal|connection/i.test(e.message)) left.push(x); } } R.write('ff-send', left.length ? left : null); }
+globalThis.addEventListener?.('ff-left', e => { const v = e.detail?.v; if (v) sendLive({ left: true }, v); });
 globalThis.addEventListener?.('ff-finished', e => { const { map, v } = e.detail || {}; if (!v?.links) return; const out = v.links.map((to, i) => (to && i ? { to, round: R.entryFor(map, v, i) } : null)).filter(Boolean); if (!out.length) return; R.write('ff-send', [...R.read('ff-send', []), ...out].slice(-20)); flush().catch(() => {}); });
+
+// ---------- Activity ----------
+export const actApi = {
+  feed: before => call('GET', `/api/act/feed${before ? `?before=${before}` : ''}`), post: (owner, id) => call('GET', `/api/act/post?owner=${encodeURIComponent(owner)}&id=${encodeURIComponent(id)}`), live: owner => call('GET', `/api/act/live?owner=${encodeURIComponent(owner)}`),
+  nice: (owner, id) => call('POST', '/api/act/nice', { owner, id }), comment: (owner, id, text) => call('POST', '/api/act/comment', { owner, id, text }), uncomment: (owner, id, cid) => call('POST', '/api/act/uncomment', { owner, id, cid }),
+  hide: (id, hidden) => call('POST', '/api/act/hide', { id, hidden }), report: (owner, id, cid, why) => call('POST', '/api/act/report', { owner, id, cid, why }), block: id => call('POST', '/api/act/block', { id }),
+  watch: (owner, on) => call('POST', '/api/act/watch', { owner, on }), cheer: (owner, hole) => call('POST', '/api/act/watch', { owner, cheer: true, hole }), seen: () => call('POST', '/api/act/seen'),
+  week: () => call('GET', `/api/act/week?tz=${new Date().getTimezoneOffset()}`), news: () => call('GET', '/api/act/news'), join: (id, out = false) => call('POST', '/api/act/join', { id, out }),
+  notify: async notify => keepMe(await call('PUT', '/api/me', { notify })),
+};
+// The round being played, for friends to follow: sent a few seconds after each score while signed in and sharing.
+// Done when the round is finished; left when a new course is started over it. Friends stop seeing it after two quiet hours anyway.
+let liveWait, liveSent = '';
+export function sendLive(extra = {}, v = R.openRound(), map = v && R.read(`ff-map-${v.course}`, null)) {
+  if (!state.session || state.me?.share?.live === false || state.me?.share?.rounds === false) return;
+  if (!v?.id || v.type === 'practice' || !map?.holes) return;
+  const seq = R.seqOf(v), line = seq.map(h => [h, R.parOf(map, h), v.scores?.[h]?.strokes?.[0] || 0]).filter(x => x[2]), next = seq.find(h => !v.scores?.[h]?.strokes?.[0]);
+  if (!line.length && !extra.left) return;
+  const live = { id: v.id, course: v.course, name: map.name || v.name, tee: v.tee || '', size: map.holes.length, plan: seq.length, began: v.began || v.at || Date.now(), line, hole: next || null, done: !!v.done || !next, ...extra }, key = JSON.stringify(live);
+  if (key === liveSent) return; liveSent = key; call('PUT', '/api/act/live', { live }).catch(() => { liveSent = ''; });
+}
+globalThis.addEventListener?.('ff-round', () => { clearTimeout(liveWait); liveWait = setTimeout(() => sendLive(), 4000); });
+globalThis.addEventListener?.('ff-left', e => { const v = e.detail?.v; if (v) sendLive({ left: true }, v); });
+globalThis.addEventListener?.('ff-finished', e => { clearTimeout(liveWait); const { map, v } = e.detail || {}; sendLive({ done: true }, v, map); });
 
 // ---------- Friends ----------
 export const friendsApi = {
@@ -127,7 +152,8 @@ export function AccountSheet({ onClose }) {
   const pick = (label, k) => html`<div class="pick2" role="group" aria-label=${label}><b>${label}</b><div>${[[false, 'Off'], [true, 'On']].map(([v, t]) => html`<button key=${t} aria-pressed=${(me.share?.[k] !== false) === v} onClick=${() => act(() => friendsApi.share({ ...me.share, [k]: v }))}>${t}</button>`)}</div></div>`;
   return html`<${Sheet} title="Your account" onClose=${onClose}><div class="ac">
     <div class="ac-me"><${Face} name=${me.name} photo=${saved.get('ff-photo')}/><span><b>${me.name || 'No name yet'}</b><small>${me.backedUp ? `Rounds backed up ${ago(me.backedUp)}` : 'Not backed up yet'}</small></span><button class="quiet" disabled=${s.busy} onClick=${() => act(sync, 'Backed up.')}>Back up now</button></div>
-    <h4>What friends see</h4>${pick('Your handicap', 'hc')}${pick('Your rounds and scores', 'rounds')}
+    <h4>What friends see</h4>${pick('Your handicap', 'hc')}${pick('Your rounds and scores', 'rounds')}${pick('The round you are playing', 'live')}
+    <h4>Alerts</h4><div class="pick2" role="group" aria-label="When a friend you follow finishes"><b>When a friend you follow finishes</b><div>${[[false, 'Off'], [true, 'On']].map(([v, t]) => html`<button key=${t} aria-pressed=${(me.notify?.friends !== false) === v} onClick=${() => act(() => actApi.notify({ friends: v }))}>${t}</button>`)}</div></div>
     <h4>Your friend code</h4><div class="ac-code"><b>${spaced(me.code)}</b><button class="quiet" onClick=${() => shareCode(me.code, setNote)}>Share</button></div>
     <p class="hint">Anyone with this code can ask to be your friend. You say yes or no. <button class="plain" onClick=${() => act(friendsApi.newCode, 'New code made. The old one no longer works.')}>Make a new code</button></p>
     ${note && html`<p class="hint" role="status">${note}</p>`}${(err || s.error) && html`<p class="bad" role="alert">${err || s.error}</p>`}

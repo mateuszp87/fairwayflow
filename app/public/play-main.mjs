@@ -14,7 +14,8 @@ import { GolfMap } from './map.mjs';
 import { groundOf } from '../shared/ground.mjs';
 import { Logo, Loading } from './walkers.mjs';
 import * as R from './round.mjs';
-import { Invites } from './friends.mjs';
+import { Invites, useAccount } from './friends.mjs';
+import { Activity, useWaiting } from './act.mjs';
 import { Safe, watch, flushReports } from './help.mjs';
 import { Ready } from './checkin.mjs';
 import { Welcome } from './welcome.mjs';
@@ -102,7 +103,7 @@ function Numbers({ onYou }) {
 function Home({ open, busy, error, ask = '', onYou }) {
   const [wide, setWide] = useState(wideNow); useEffect(() => { const q = matchMedia('(min-width:900px)'), f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
   const [text, setText] = useState(''), [found, setFound] = useState(null), [note, setNote] = useState(''), [looking, setLooking] = useState(false), at = useRef(null), turn = useRef(0), nearby = useRef(false);
-  const box = useRef(), round = R.openRound(), recent = kept(), [around, setAround] = useState(null), [allowed, setAllowed] = useState(saved.get('ff-location')), [here, setHere] = useState(null), [sky, setSky] = useState(null), [big, setBig] = useState(false);
+  const box = useRef(), round = R.openRound(), recent = kept(), [around, setAround] = useState(null), [allowed, setAllowed] = useState(saved.get('ff-location')), [here, setHere] = useState(null), [sky, setSky] = useState(null), [big, setBig] = useState(false), [act, setAct] = useState(false), account = useAccount(), waiting = useWaiting(act ? null : account.me);
   useEffect(() => { const q = text.trim(); if (nearby.current) { nearby.current = false; return; } if (q.length < 2) { setFound(null); return; } const mine = ++turn.current, timer = setTimeout(async () => { const slow = setTimeout(() => mine === turn.current && setLooking(true), 250); setNote(''); try { const r = await searchCourses(q, { at: at.current, early: r => { clearTimeout(slow); if (mine === turn.current) setFound(r); } }); if (mine === turn.current) setFound(r); } catch { if (mine === turn.current) setNote('Search needs a signal. Courses you have already opened are below.'); } clearTimeout(slow); if (mine === turn.current) setLooking(false); }, 160); return () => clearTimeout(timer); }, [text]);
   useEffect(() => { const t = setTimeout(() => allCourses().catch(() => {}), 600); return () => clearTimeout(t); }, []); // ready before anyone types
   useEffect(() => { if (allowed === 'on') near(true); }, []); // location already allowed: the nearby list fills itself
@@ -119,7 +120,7 @@ function Home({ open, busy, error, ask = '', onYou }) {
   const name = (saved.get('ff-name') || '').split(' ')[0], set = here && sunset(here.lat, here.lon), weatherLine = [sky && `${sky.words ? `${sky.words}, ` : ''}${sky.f}°`, sky && sky.mph > 0 && `wind ${sky.mph} mph`, set && set > new Date() && `sunset ${clock(set)}`].filter(Boolean).join(', ');
   const others = around?.filter(c => c.id !== top?.id && !recent.some(x => x.id === c.id || x.name === c.name)).slice(0, 4) || [];
   return html`<main class="a-home hm">${wide && html`<${Page}/>`}<div class="h-in">
-    <header class="hm-top"><${Logo} w=${96} name/><button class="hm-me" onClick=${onYou} aria-label="You">${name ? name[0].toUpperCase() : html`<${Icon} name="user"/>`}</button></header>
+    <header class="hm-top"><${Logo} w=${96} name/><span class="hm-tr"><button class="hm-bell" onClick=${() => setAct(true)} aria-label=${waiting ? 'Activity, something new' : 'Activity'}><${Icon} name="bell"/>${waiting > 0 && html`<i></i>`}</button><button class="hm-me" onClick=${onYou} aria-label="You">${(name || account.me?.name || '').trim() ? (name || account.me.name).trim()[0].toUpperCase() : html`<${Icon} name="user"/>`}</button></span></header>
     ${weatherLine && html`<p class="hm-sky"><${Icon} name="sun"/>${weatherLine}</p>`}
     <h1>${hello()}${name ? `, ${name}` : ''}</h1><${Invites}/>${ask && html`<p class="h-ask" role="status">${ask}</p>`}
     <div class="hm-find"><form class="a-find" role="search" onSubmit=${e => e.preventDefault()}><label class="sr" for="q">Course name</label><${Icon} name="search"/><input id="q" ref=${box} type="search" value=${text} autocomplete="off" placeholder="Search courses" onInput=${e => setText(e.target.value)}/></form><button class="hm-map" onClick=${() => setBig(true)}><${Icon} name="map"/>Map</button></div>
@@ -133,7 +134,7 @@ function Home({ open, busy, error, ask = '', onYou }) {
     ${!found && recent.length > 1 && html`<section><h2>Your courses</h2><ul class="a-courses">${recent.slice(1).map(item)}</ul></section>`}
     ${!found && html`<${Numbers} onYou=${onYou}/>`}
     <p class="foot">Free, no account needed. Your scores stay on this phone${server === null ? '' : ' unless you sign in to back them up'}. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div>
-    ${big && html`<${AllCourses} at=${here} busy=${busy} onClose=${() => setBig(false)} onOpen=${c => open(c)}/>`}</main>`;
+    ${big && html`<${AllCourses} at=${here} busy=${busy} onClose=${() => setBig(false)} onOpen=${c => open(c)}/>`}</main>${act && html`<${Activity} onClose=${() => setAct(false)}/>`}`;
 }
 
 // On the website the app has a way back to the site, and to the list of courses. The installed app does not need one.
@@ -167,7 +168,7 @@ function App() {
   useEffect(() => { const back = () => { const c = new URLSearchParams(location.search).get('c'); if (!c) { setMap(null); key.current = null; document.title = 'Fairway Flow'; } else if (!on.current) go.current({ id: c }); }; addEventListener('popstate', back); return () => removeEventListener('popstate', back); }, []);
   const on = useRef(null), go = useRef(open); on.current = map; go.current = open;
   // A round left open at another course is kept in Rounds before a new one starts.
-  const shelve = async () => { const o = R.unfinished(map.id); if (!o) return; try { R.shelve(typed(await getCourse({ id: o.course })), o); } catch { /* its map is gone and there is no signal: keep the strokes alone */ R.write('ff-rounds', [{ id: o.id, course: o.course, name: o.name, region: o.region, when: Date.now(), ...strokesOnly(o) }, ...R.pastRounds().filter(x => x.id !== o.id)].slice(0, 200)); } remember(map); };
+  const shelve = async () => { const o = R.unfinished(map.id); if (!o) return; globalThis.dispatchEvent?.(new CustomEvent('ff-left', { detail: { v: o } })); /* friends stop seeing it as live */ try { R.shelve(typed(await getCourse({ id: o.course })), o); } catch { /* its map is gone and there is no signal: keep the strokes alone */ R.write('ff-rounds', [{ id: o.id, course: o.course, name: o.name, region: o.region, when: Date.now(), ...strokesOnly(o) }, ...R.pastRounds().filter(x => x.id !== o.id)].slice(0, 200)); } remember(map); };
   const api = useRef(null); if (map && live && api.current?.id !== map.id) api.current = { id: map.id, api: httpApi(map.id) };
   // Start sharing a round that is being set up. A course marked by hand gets a name of its own, so the round moves to that one.
   const goLive = async o => { const id = await openLive(map); if (id !== map.id) { const named = { ...map, id }; R.write(`ff-map-${id}`, named); remember(named); } const { badge, ...how } = o, where = o.where === undefined ? await whereNow() : o.where, res = await httpApi(id).post('start', { ...how, where }); if (res?.near) return { near: res.near, where }; if (badge) await httpApi(id).post('badge', badge).catch(() => {}); R.write(LIVE(id), today()); if (id === map.id) { setLive(true); return { map, seen: res?.seen }; } const named = { ...map, id }; return { moved: named }; };

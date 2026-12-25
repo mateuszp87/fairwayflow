@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fairway Flow review</title>
+<style>
+@font-face{font-family:"Inter";font-weight:100 900;src:url(/fonts/inter.woff2) format("woff2")}
+*{box-sizing:border-box}body{margin:0;font:400 15px/1.45 Inter,system-ui,sans-serif;background:#eef1ef;color:#0e1210}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px}h2{font-size:18px;margin:30px 0 10px}
+p.lead{color:#5f6863;margin:0 0 20px}.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:10px}
+.who{color:#5f6863;font-size:13.5px}.text{font-size:16px;margin:8px 0 12px;white-space:pre-wrap}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:99px;padding:9px 16px;font-weight:600;background:#e6ebe8;color:#0e1210;cursor:pointer}button.go{background:#1b4d3e;color:#fff}button.no{background:#f6dcd8;color:#8b2a1d}
+input,select,textarea{border:1px solid #d3dbd6;border-radius:10px;padding:9px 12px;background:#fff;width:100%}label{display:grid;gap:4px;font-size:13.5px;color:#5f6863;margin-bottom:10px}
+.done{opacity:.6}.tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;background:#e6ebe8}.bad{color:#b3402f}
+</style>
+</head>
+<body><main id="app"><h1>Review</h1><p class="lead">Reported comments and rounds, and the posts in From us. For the Fairway Flow team only.</p>
+<form id="in" class="card"><label>Review code<input id="code" type="password" autocomplete="current-password" required></label><button class="go">Open</button><p id="err" class="bad"></p></form>
+<div id="out" hidden></div></main>
+<script type="module" src="/review.mjs"></script>
+</body>
+</html>
