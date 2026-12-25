@@ -16,6 +16,7 @@ import * as R from './round.mjs';
 import { Invites } from './friends.mjs';
 import { Safe, watch, flushReports } from './help.mjs';
 import { Ready } from './checkin.mjs';
+import { Welcome } from './welcome.mjs';
 
 watch(); flushReports();
 
@@ -102,7 +103,7 @@ navigator.storage?.persist?.().catch(() => {});
 // The same tabs before a course is open. Play carries on with a round, or asks for a course first.
 function Shell({ open, busy, error }) {
   const [tab, setTab] = useState(location.hash === '#you' ? 'you' : 'course'), [, redraw] = useState(0), [ask, setAsk] = useState(''), go = k => { const round = R.openRound(); if (k !== 'course' && k !== 'you') { if (round && !round.done) return open({ id: round.course, name: round.name }, k); setTab('course'); setAsk({ hole: 'Pick a course and you are ready to play.', pace: 'Your pace shows once you start a round. Pick a course first.', card: 'Your card starts when you start a round. Pick a course first.' }[k]); return; } setAsk(''); setTab(k); };
-  return html`<div class="golfer g-shell"><section class="g-page"><${Safe} name=${tab}>${tab === 'you' ? html`<${You} redraw=${redraw}/>` : html`<${Home} open=${open} busy=${busy} error=${error} ask=${ask}/>`}</${Safe}></section><nav class="g-tabs" aria-label="App">${TABS.map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} name=${pic}/><span>${label}</span></button>`)}</nav></div>`;
+  return html`<div class="golfer g-shell"><section class="g-page"><${Safe} name=${tab}>${tab === 'you' ? html`<${You} redraw=${redraw}/>` : html`<${Home} open=${open} busy=${busy} error=${error} ask=${ask}/>`}</${Safe}></section>${tab === 'course' && html`<${Welcome}/>`}<nav class="g-tabs" aria-label="App">${TABS.map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} name=${pic}/><span>${label}</span></button>`)}</nav></div>`;
 }
 function App() {
   const [map, setMap] = useState(null), [, redraw] = useState(0), [any, setAny] = useState(false), [live, setLive] = useState(false), [busy, setBusy] = useState(null), [error, setError] = useState(''), [draw, setDraw] = useState(null), key = useRef(query.get('k')), mate = useRef(query.get('g')), [note, setNote] = useState('');
