@@ -49,7 +49,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
   const cookies = req => Object.fromEntries((req.headers.get('cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x[0] && x[1]));
   const staffOf = async req => { const token = cookies(req).ff_staff, e = await read(token, 'e'); if (e && +e[1] > Date.now() && emailAuth) { const m = await emailAuth.member(e[0]); return m ? { course: m.course_id, role: m.role, id: m.user_id, email: m.email } : null; } const f = await read(token, 's'); return f && +f[2] > Date.now() && (!emailAuth || (!f[0] && !f[1])) ? { course: f[0] || null, role: f[1] || null } : null; };
   // What each job may change. Managers and the pro shop can do everything.
-  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
+  const MAY = { ranger: ['handle', 'message', 'move', 'undo', 'unjoin', 'course'], grounds: ['pin', 'pinareas', 'move', 'undo'], kitchen: ['orderstate', 'food', 'phones'] };
   const allowed = (who, course, action) => !!who && (!who.course || who.course === course) && (!action || !MAY[who.role] || MAY[who.role].includes(action) || action === 'history');
   // Browsers use a cookie. The iPhone and Android apps send the same pass in a header.
   const golferPass = (req, id) => (req.headers.get('authorization') || '').match(/^Bearer ([\w.~-]{20,200})$/)?.[1] || cookies(req)[`ff_${id}`];
@@ -224,6 +224,8 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     },
     async spot(c, b, who) { E.spot(c.today(), needGroup(who).group, b.hole, b.frac, c.now(), Number(b.side), who.phone); return {}; },
     async badge(c, b, who) { E.badge(c.today(), needGroup(who).group, b.t, b.hue); return {}; },
+    // Joined up with another group by mistake: undo it, and the two are not joined again today.
+    async unjoin(c, b, who) { E.unjoin(c.today(), needGroup(who).group); return {}; },
     async order(c, b, who) { E.order(c.today(), c.settings, needGroup(who).group, b.items, c.now(), b.after === 9 ? 9 : 18); return {}; },
     async finishby(c, b, who) { const g = needGroup(who).group, day = c.today(); let at = b.minutes === null ? null : Number.isInteger(b.minutes) && b.minutes >= 0 && b.minutes < 1440 ? atLocal(day.date, b.minutes, c.course.tz) : NaN; if (at && at < c.now() - 6 * 3600e3) at += 24 * 3600e3; /* past midnight is tomorrow */ E.finishBy(day, g, at); return {}; },
     async feedback(c, b, who) { E.feedback(c.today(), needGroup(who).group, b.enjoy, b.rushed, b.note); return {}; },
@@ -235,6 +237,7 @@ export function createBackend({ store, inside = [], findMap, staffCode, staffCod
     async message(c, b) { E.message(c.today(), b.to === 'all' ? 'all' : Number(b.to), b.text, c.now(), by(b), b.kind || 'note'); if (c.sim && b.to !== 'all') demoReact(c.sim, { type: 'message', group: Number(b.to) }, c.now()); return {}; },
     async move(c, b) { E.checkIn(c.today(), b.group, b.hole, c.now(), 'staff'); if (c.sim) demoReact(c.sim, { type: 'check', group: b.group, hole: b.hole }, c.now()); return {}; },
     async undo(c, b) { E.undoCheckIn(c.today(), b.group); return {}; },
+    async unjoin(c, b) { E.unjoin(c.today(), b.group); return {}; },
     async course(c, b) { E.holdCourse(c.today(), !!b.on, c.now(), b.why); return {}; },
     async plan(c, b) { E.setPlan(c.today(), b.group, b.holes, b.start, 'staff'); return {}; },
     async hold(c, b) { E.holdStart(c.today(), b.group, b.minutes); return {}; },
