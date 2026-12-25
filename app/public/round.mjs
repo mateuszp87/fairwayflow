@@ -231,12 +231,12 @@ export function roundLine(x, { memory = false } = {}) {
 
 // A picture of the finished card to share or keep.
 export async function cardPicture(map, r, minutesText, { from = null, line = '' } = {}) {
-  await Promise.all([document.fonts?.load('800 200px "Gabarito"'), document.fonts?.load('600 40px "DM Sans"'), document.fonts?.load('500 40px "DM Sans"'), document.fonts?.ready]).catch(() => {});
+  await Promise.all([document.fonts?.load('800 200px "Inter"'), document.fonts?.load('600 40px "Inter"'), document.fonts?.load('500 40px "Inter"'), document.fonts?.ready]).catch(() => {});
   try { return await drawCard(map, r, minutesText, from, line); } catch { return drawCard(map, r, minutesText, null, line); } /* a map that can't be copied falls back to the drawn course */
 }
 // 1080 x 1350, the recap card as a picture: the course behind the score, the round as a scorecard, four numbers, the name.
 function drawCard(map, r, minutesText, from, line) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), num = '"Gabarito",system-ui,sans-serif', body = '"DM Sans",system-ui,sans-serif';
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), num = '"Inter",system-ui,sans-serif', body = '"Inter",system-ui,sans-serif';
   const ink = '#181c19', soft = '#5c665e', rule = '#e2e0d8', red = '#b0442f', box = '#7d8a81', P = { x: 40, y: 40, w: 1000, h: 640 }, L = 90, R2 = 990;
   x.fillStyle = '#f6f5f0'; x.fillRect(0, 0, W, H);
   // the picture: whatever is behind the score on screen (photo or course map), else the course drawn in lines

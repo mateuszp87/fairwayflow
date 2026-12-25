@@ -1,7 +1,8 @@
+@font-face{font-family:"Inter";font-weight:100 900;src:url(/fonts/inter.woff2) format("woff2");font-display:swap}
 /* The golfer app. Pale paper, ink and fine rules, like a yardage book, with the photo of the hole doing most of the work.
    One typeface, Hanken Grotesk, with figures that line up. Sizes: 11.5, 13, 14.5, 16, 19, 24 and 34. The hole gets the screen, so everything round it stays small.
    :is(.golfer,#_) is .golfer with the weight of an id, so this file always wins over the older rules in app.css. */
-:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f0f3ee;--rule:#dde3da;--ink:#0b1410;--soft:#4e5c54;--green:#1f5a3e;--green-dark:#17472f;--red:#bb3b2b;--blue:#1f63d1;--flag:#b7d3c2;--night:#0a130f;--night-2:#18241e;--night-3:#2a3830;--lime:#b7d3c2;--deep:#17281f;--deep-2:#24392d;--gold:#b7d3c2;--cream:#fff;--line:#e1e7d6;--edge:#c3cdb4;--field:#84917f;--wash:#f0f3ee;--mist:#e6ebe3;--paper:#fff;--num:"Gabarito",system-ui,sans-serif;--wide:var(--sans);--head:var(--sans);background:var(--page);color:var(--ink);font:450 14.5px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f0f3ee;--rule:#dde3da;--ink:#0b1410;--soft:#4e5c54;--green:#1f5a3e;--green-dark:#17472f;--red:#bb3b2b;--blue:#1f63d1;--flag:#b7d3c2;--night:#0a130f;--night-2:#18241e;--night-3:#2a3830;--lime:#b7d3c2;--deep:#17281f;--deep-2:#24392d;--gold:#b7d3c2;--cream:#fff;--line:#e1e7d6;--edge:#c3cdb4;--field:#84917f;--wash:#f0f3ee;--mist:#e6ebe3;--paper:#fff;--num:"Inter",system-ui,sans-serif;--wide:var(--sans);--head:var(--sans);background:var(--page);color:var(--ink);font:450 14.5px/1.45 var(--sans);font-variant-numeric:tabular-nums}
 :is(.golfer,#_) :is(h1,h2,h3,h4,legend),:is(.a-home,#_) :is(h1,h2,h3){font-family:var(--sans)!important;font-weight:650!important;color:inherit;letter-spacing:-.015em!important}
 :is(.golfer,#_) h2{font-size:19px!important;line-height:1.2}:is(.golfer,#_) h3{font-size:16px!important;line-height:1.25}:is(.golfer,#_) h4{font-size:16px;margin:0}:is(.golfer,#_) legend{font-size:14.5px!important}:is(.golfer,#_) b{font-weight:650}
 :is(.golfer,#_) button{border-radius:7px}
@@ -151,7 +152,7 @@
 :is(.golfer,#_) .g-tabs,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs{background:var(--night);border-top:1px solid var(--night-3)}:is(.golfer,#_) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button,:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs button:not([aria-current]){color:#93a39a;font-weight:600}:is(.golfer,#_) .g-tabs [aria-current],:is(.golfer,#_)[data-tab=hole]:not(.a-wide) .g-tabs [aria-current]{color:#fff!important}:is(.golfer,#_).a-wide .g-tabs{background:var(--night);border-left:0!important}:is(.golfer,#_).a-wide .g-tabs [aria-current]{background:var(--night-2)!important;box-shadow:inset 3px 0 0 var(--lime)}:is(.golfer,#_) .g-tabs i{border-color:var(--night)}
 :is(.golfer,#_) :is(h1,h2,h3){font-weight:750!important}:is(.golfer,#_) .main{font-weight:700;border-radius:10px}:is(.golfer,#_) .quiet{border-radius:10px}
 @media(max-width:350px){:is(.golfer,#_) .y-four [data-k=pin] b{font-size:46px}:is(.golfer,#_) .y-four [data-k=pin]{column-gap:8px;padding-left:10px}:is(.golfer,#_) .y-four button{padding-left:8px}:is(.golfer,#_) .y-four b{font-size:19px}:is(.golfer,#_) .g-bar .t-name{font-size:0!important;gap:6px!important}}
-:is(.golfer,#_),:is(.a-home,#_){--sans:"DM Sans",system-ui,sans-serif;letter-spacing:0}
+:is(.golfer,#_),:is(.a-home,#_){--sans:"Inter",system-ui,sans-serif;letter-spacing:0}
 /* Panels that open above the plate are part of it, so they are dark too */
 :is(.golfer,#_) .y-sheet{--page:#121d17;--page-2:#1f2c25;--ink:#fff;--soft:#b5c2ba;--rule:#2a3830;--edge:#46564d;--green:#b7d3c2;--blue:#7fb4ff;background:var(--page)}
 :is(.golfer,#_) .y-sheet .main{background:var(--bg-card,#fff);color:#0a130f}:is(.golfer,#_) .y-sheet .main:hover:not(:disabled){background:var(--bg-soft,#e9eee6)}:is(.golfer,#_) .y-sheet .y-big .like dd{color:var(--lime)}:is(.golfer,#_) .y-note{color:inherit}:is(.golfer,#_) .y-plus em,:is(.golfer,#_) .y-sheet .y-plus em{background:var(--lime);color:#0a130f}
@@ -294,7 +295,7 @@
    No yellow. Soft grey tiles and pill buttons instead of boxes and borders.
    ========================================================================== */
 
-:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f1f4f2;--wash:#f1f4f2;--mist:#e9eeeb;--rule:#e2e0d8;--line:#e2e0d8;--edge:#d3dbd6;--ink:#181c19;--soft:#5c665e;--field:#6b776f;--green:#1b4d3e;--green-dark:#143a2f;--lime:#b7d3c2;--flag:#b7d3c2;--gold:#b7d3c2;--red:#c43c2c;--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Gabarito",system-ui,sans-serif;--head:"Gabarito",system-ui,sans-serif;--wide:"Gabarito",system-ui,sans-serif;letter-spacing:0;font-family:var(--sans)}
+:is(.golfer,#_),:is(.a-home,#_){--page:#fff;--page-2:#f1f4f2;--wash:#f1f4f2;--mist:#e9eeeb;--rule:#e2e0d8;--line:#e2e0d8;--edge:#d3dbd6;--ink:#181c19;--soft:#5c665e;--field:#6b776f;--green:#1b4d3e;--green-dark:#143a2f;--lime:#b7d3c2;--flag:#b7d3c2;--gold:#b7d3c2;--red:#c43c2c;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Inter",system-ui,sans-serif;--head:"Inter",system-ui,sans-serif;--wide:"Inter",system-ui,sans-serif;letter-spacing:0;font-family:var(--sans)}
 :is(.golfer,#_) .fx{--pine:#0f3d2e;--sun:#e4ece7;--line2:#e2e0d8;--go:#1b4d3e;background:var(--bg-card,#fff)}
 
 /* Buttons: one green pill, one soft grey pill */
@@ -478,7 +479,7 @@
    JetBrains Mono: every yardage, score, timer, handicap (700, -0.03em),
    and metadata in caps (500, +0.06em). tabular-nums everywhere.
    ========================================================================== */
-:is(.golfer,#_),:is(.a-home,#_){--page:#f6f5f0;--page-2:#fff;--wash:#f6f5f0;--mist:#eceae3;--rule:#e2e0d8;--line:#e2e0d8;--ink:#181c19;--soft:#5c665e;--green:#1b4d3e;--green-dark:#143a2f;--tint:#e3ebe5;--red:#a5493a;--head:"Gabarito",system-ui,sans-serif;--sans:"DM Sans",system-ui,sans-serif;--num:"Gabarito",system-ui,sans-serif;font-family:var(--sans);font-variant-numeric:tabular-nums}
+:is(.golfer,#_),:is(.a-home,#_){--page:#f6f5f0;--page-2:#fff;--wash:#f6f5f0;--mist:#eceae3;--rule:#e2e0d8;--line:#e2e0d8;--ink:#181c19;--soft:#5c665e;--green:#1b4d3e;--green-dark:#143a2f;--tint:#e3ebe5;--red:#a5493a;--head:"Inter",system-ui,sans-serif;--sans:"Inter",system-ui,sans-serif;--num:"Inter",system-ui,sans-serif;font-family:var(--sans);font-variant-numeric:tabular-nums}
 :is(.golfer,#_) *,:is(.a-home,#_) *{font-variant-numeric:tabular-nums}
 
 /* Cards: white, hairline border, no shadow */
@@ -523,7 +524,7 @@
 :is(.golfer,#_) .y-strip.seen{background:var(--bg-soft,#e3ebe5);color:var(--ink);border:0}
 
 /* Mono only where a number ticks: yardages, scores, timers, handicap and caps metadata. Words stay in Work Sans. */
-:is(.golfer,#_),:is(.a-home,#_){--num:"DM Sans",system-ui,sans-serif;--mono:"Gabarito",system-ui,sans-serif}
+:is(.golfer,#_),:is(.a-home,#_){--num:"Inter",system-ui,sans-serif;--mono:"Inter",system-ui,sans-serif}
 :is(.golfer,#_) :is(.fx-hero b,.me-hc b,.me-strip dd,.s-tiles b,.y-four b,.g-yards b,.p-big,.fx-finish b,.p-finish b){font-family:var(--mono)}
 :is(.golfer,#_) .y-four b.word,:is(.golfer,#_) .t-list b{font-family:var(--sans)}
 :is(.golfer,#_) .t-list span>b,:is(.golfer,#_) .t-list strong{font-family:var(--mono)}
@@ -539,14 +540,13 @@
 
 /* ==========================================================================
    Lively pass (Dec 17 2026, late). This block wins over everything above.
-   Gabarito: titles and every number (playful, athletic, still clean).
-   DM Sans: reading text, buttons and labels.
+   Inter for everything (see the end of this file): titles, numbers, reading text, buttons and labels.
    Ground #f6f5f0, cards #fff, ink #181c19, muted #5c665e, forest #1b4d3e.
    Pop comes from soft tints, never from loud colour:
      sage #e2ede4 / sky #e3ebf3 / sand #f3ead9 / clay #f4e3dc / heather #ece6f1
    each with its own deep icon colour. The hole screen stays dark glass, no green fill.
    ========================================================================== */
-:is(.golfer,#_),:is(.a-home,#_){--head:"Gabarito",system-ui,sans-serif;--num:"Gabarito",system-ui,sans-serif;--mono:"Gabarito",system-ui,sans-serif;--sans:"DM Sans",system-ui,sans-serif;--sage:#e2ede4;--sage-i:#2f6b4a;--sky:#e3ebf3;--sky-i:#3d5f86;--sand:#f3ead9;--sand-i:#8a6331;--clay:#f4e3dc;--clay-i:#a5493a;--heather:#ece6f1;--heather-i:#6a5384}
+:is(.golfer,#_),:is(.a-home,#_){--head:"Inter",system-ui,sans-serif;--num:"Inter",system-ui,sans-serif;--mono:"Inter",system-ui,sans-serif;--sans:"Inter",system-ui,sans-serif;--sage:#e2ede4;--sage-i:#2f6b4a;--sky:#e3ebf3;--sky-i:#3d5f86;--sand:#f3ead9;--sand-i:#8a6331;--clay:#f4e3dc;--clay-i:#a5493a;--heather:#ece6f1;--heather-i:#6a5384}
 :is(.golfer,#_) :is(h1,h2,h3,.fx-sheet h2,.me-who b,.t-sheet h2),:is(.a-home,#_) :is(h1,h2){font-family:var(--head);font-weight:700;letter-spacing:-.01em}
 :is(.golfer,#_) :is(.fx-hero b,.me-hc b,.me-strip dd,.s-tiles b,.y-four b,.g-yards b,.p-big,.fx-finish b,.p-finish b,.t-list strong){font-family:var(--num);font-weight:700;letter-spacing:-.01em}
 :is(.golfer,#_) .fx-hero b{font-size:52px}
@@ -658,7 +658,7 @@
 @media(prefers-reduced-motion:reduce){:is(.golfer,#_) .score-chip,:is(.golfer,#_) .cheer.pass .mark,:is(.golfer,#_) .cheer.pass::before,:is(.golfer,#_) .cheer.pass::after{animation:none}}
 
 /* Toasts: the same dark glass, a little rounder */
-.app .toast{background:#121915eb;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:600 15px/1.3 "DM Sans",system-ui,sans-serif;border-radius:18px;padding:12px 18px;box-shadow:0 10px 30px #0003}
+.app .toast{background:#121915eb;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:600 15px/1.3 "Inter",system-ui,sans-serif;border-radius:18px;padding:12px 18px;box-shadow:0 10px 30px #0003}
 .app .toast.bad{background:#7a3427eb}
 :is(.golfer,#_) .cheer .hill g{fill:#7fa98c}:is(.golfer,#_) .cheer .hill>path{fill:#0f2a21}
 
@@ -1437,7 +1437,7 @@
 .ob{position:fixed;inset:0;z-index:60;background:var(--bg-ground,#f6f5f0);display:flex;flex-direction:column;animation:fade .2s}
 .ob-photo{flex:1;min-height:200px;background:#1b4d3e center 30%/cover no-repeat}
 .ob-sheet{margin-top:-28px;background:var(--bg-ground,#f6f5f0);border-radius:28px 28px 0 0;padding:26px 22px calc(26px + var(--sab,0px));display:grid;gap:12px;position:relative}
-:is(.golfer,#_) .ob h1{font:700 30px/1.12 "Gabarito",system-ui,sans-serif;letter-spacing:-.01em;color:var(--fg,#181c19);margin:0}
+:is(.golfer,#_) .ob h1{font:700 30px/1.12 "Inter",system-ui,sans-serif;letter-spacing:-.01em;color:var(--fg,#181c19);margin:0}
 :is(.golfer,#_) .ob-sheet>p{font:400 17px/1.45 var(--sans);color:var(--fg-2,#5c665e);margin:0 0 6px}
 :is(.golfer,#_) .ob .ob-small{font:500 14px/1.4 var(--sans);color:var(--fg-2,#5c665e);text-align:center;margin:2px 0 0}
 .ob-logo{display:block;width:96px;color:#1d3b2c}.ob-logo svg{display:block}
@@ -1481,21 +1481,21 @@
 :is(.a-home,#_) .nm-bar{position:absolute;left:12px;right:12px;top:calc(12px + var(--sat,env(safe-area-inset-top,0px)));display:flex;gap:8px;z-index:3}
 :is(.a-home,#_) .nm-find{flex:1;position:relative;margin:0}
 :is(.a-home,#_) .nm-find .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--fg-2,#5c665e)}
-:is(.a-home,#_) .nm-find input[type=search]{width:100%;height:50px;border-radius:999px!important;border:0!important;padding:0 16px 0 42px!important;font:500 16px/1 "DM Sans",system-ui,sans-serif;background:var(--bg-card,#fff);box-shadow:0 6px 18px #0003;color:var(--fg,#181c19)}
-:is(.a-home,#_) .nm-list{height:50px;border-radius:999px;border:0;padding:0 18px;background:#1b4d3e;color:#fff;font:700 15px/1 "DM Sans",system-ui,sans-serif;box-shadow:0 6px 18px #0003}
+:is(.a-home,#_) .nm-find input[type=search]{width:100%;height:50px;border-radius:999px!important;border:0!important;padding:0 16px 0 42px!important;font:500 16px/1 "Inter",system-ui,sans-serif;background:var(--bg-card,#fff);box-shadow:0 6px 18px #0003;color:var(--fg,#181c19)}
+:is(.a-home,#_) .nm-list{height:50px;border-radius:999px;border:0;padding:0 18px;background:#1b4d3e;color:#fff;font:700 15px/1 "Inter",system-ui,sans-serif;box-shadow:0 6px 18px #0003}
 :is(.a-home,#_) .nm-found{position:absolute;left:12px;right:12px;top:calc(70px + var(--sat,env(safe-area-inset-top,0px)));z-index:3;list-style:none;margin:0;padding:4px 0;background:var(--bg-card,#fff);border-radius:18px;box-shadow:0 10px 30px #0003;max-height:50vh;overflow:auto}
 :is(.a-home,#_) .nm-found button{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;padding:11px 16px;min-height:0}
-:is(.a-home,#_) .nm-found b{font:600 15.5px/1.25 "DM Sans",system-ui,sans-serif;color:var(--fg,#181c19)}.nm-found small{color:var(--fg-2,#5c665e);font-size:13px}
+:is(.a-home,#_) .nm-found b{font:600 15.5px/1.25 "Inter",system-ui,sans-serif;color:var(--fg,#181c19)}.nm-found small{color:var(--fg-2,#5c665e);font-size:13px}
 :is(.a-home,#_) .nm-none{padding:12px 16px;color:var(--fg-2,#5c665e)}
 :is(.a-home,#_) .nm-here{position:absolute;right:12px;bottom:calc(190px + env(safe-area-inset-bottom,0px));z-index:3;width:48px;height:48px;border-radius:999px;border:0;background:var(--bg-card,#fff);color:#1f6feb;display:grid;place-items:center;box-shadow:0 6px 18px #0003;padding:0}
 :is(.a-home,#_) .nm-card{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;background:var(--bg-card,#fff);border-radius:24px;padding:16px;box-shadow:0 10px 30px #0004;display:grid;gap:12px}
 :is(.a-home,#_) .nm-ct{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
-:is(.a-home,#_) .nm-ct>span{display:grid;gap:3px}.nm-ct b{font:700 20px/1.2 Gabarito,system-ui,sans-serif;color:var(--fg,#181c19)}.nm-ct small{color:var(--fg-2,#5c665e);font-size:14px}
-:is(.a-home,#_) .nm-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.nm-tags span{font:700 12px/1 "DM Sans",system-ui,sans-serif;border-radius:999px;padding:6px 10px;background:var(--bg-soft,#eceae3);color:var(--fg-2,#5c665e)}.nm-tags span.lv{background:var(--bg-soft,#e2ede4);color:var(--fg-green,#2f6b4a)}
+:is(.a-home,#_) .nm-ct>span{display:grid;gap:3px}.nm-ct b{font:700 20px/1.2 "Inter",system-ui,sans-serif;color:var(--fg,#181c19)}.nm-ct small{color:var(--fg-2,#5c665e);font-size:14px}
+:is(.a-home,#_) .nm-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.nm-tags span{font:700 12px/1 "Inter",system-ui,sans-serif;border-radius:999px;padding:6px 10px;background:var(--bg-soft,#eceae3);color:var(--fg-2,#5c665e)}.nm-tags span.lv{background:var(--bg-soft,#e2ede4);color:var(--fg-green,#2f6b4a)}
 :is(.a-home,#_) .nm-x{width:36px;height:36px;border-radius:999px;border:0;background:var(--bg-soft,#f1f0ea);display:grid;place-items:center;padding:0;flex:none;min-height:0}
-:is(.a-home,#_) .nm-do{display:flex;gap:10px}.nm-do .main{flex:1;min-height:50px}.nm-do .quiet{display:grid;place-items:center;padding:0 20px;min-height:50px;border:1px solid var(--fg-line,#e2e0d8);border-radius:999px;text-decoration:none;color:var(--fg,#181c19);font:600 15px/1 "DM Sans",system-ui,sans-serif;background:var(--bg-card,#fff)}
-:is(.a-home,#_) .nm-sum{gap:3px}.nm-sum b{font:700 19px/1.2 Gabarito,system-ui,sans-serif;color:var(--fg,#181c19)}.nm-sum small{color:var(--fg-2,#5c665e);font-size:14px}
-:is(.a-home,#_) .nm-note{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;background:var(--bg-card,#fff);border-radius:16px;padding:12px 16px;font:500 15px/1.4 "DM Sans",system-ui,sans-serif;color:var(--fg,#181c19);box-shadow:0 6px 18px #0002;max-width:80%;text-align:center;margin:0}
+:is(.a-home,#_) .nm-do{display:flex;gap:10px}.nm-do .main{flex:1;min-height:50px}.nm-do .quiet{display:grid;place-items:center;padding:0 20px;min-height:50px;border:1px solid var(--fg-line,#e2e0d8);border-radius:999px;text-decoration:none;color:var(--fg,#181c19);font:600 15px/1 "Inter",system-ui,sans-serif;background:var(--bg-card,#fff)}
+:is(.a-home,#_) .nm-sum{gap:3px}.nm-sum b{font:700 19px/1.2 "Inter",system-ui,sans-serif;color:var(--fg,#181c19)}.nm-sum small{color:var(--fg-2,#5c665e);font-size:14px}
+:is(.a-home,#_) .nm-note{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;background:var(--bg-card,#fff);border-radius:16px;padding:12px 16px;font:500 15px/1.4 "Inter",system-ui,sans-serif;color:var(--fg,#181c19);box-shadow:0 6px 18px #0002;max-width:80%;text-align:center;margin:0}
 :is(.a-home,#_) .nm-credit{position:absolute;right:8px;bottom:2px;z-index:2;font-size:10px;color:#555;margin:0;background:#fff9;padding:1px 4px;border-radius:4px}
 :is(.a-home,#_) .nm-full .maplibregl-canvas:focus{outline:none}
 
@@ -1537,3 +1537,6 @@ html[data-theme=dark] :is(.golfer,#_) .pick2 [aria-pressed=true]{background:#2f3
 html[data-theme=dark] :is(.golfer,#_) .fx-strip button:is([aria-current=true],[aria-current=page],[aria-pressed=true],[aria-selected=true]){background:#eef1ee;color:#0c100e}
 html[data-theme=dark] :is(.golfer,#_) .fx-holes>li+li{border-top-color:#252c29}
 html[data-theme=dark] :is(.golfer,#_) .cm-map :is(img,canvas){filter:brightness(.78) saturate(.9)}
+
+/* Type: Inter across the golfer app (Dec 25). Sharper numbers than Gabarito, calmer than DM Sans. */
+:is(.golfer,#_),:is(.a-home,#_),:is(.draw,#_){--head:"Inter",system-ui,sans-serif;--wide:"Inter",system-ui,sans-serif;--num:"Inter",system-ui,sans-serif;--mono:"Inter",system-ui,sans-serif;--sans:"Inter",system-ui,sans-serif;font-optical-sizing:auto}
