@@ -1433,3 +1433,72 @@
 :is(.golfer,#_) .wl{display:grid;gap:12px}:is(.golfer,#_) .wl-lead{font:400 17px/1.45 var(--sans);color:var(--ink,#181c19);margin:0 0 6px}:is(.golfer,#_) .wl-small{font:500 14px/1.4 var(--sans);color:#5c665e;text-align:center;margin:4px 0 0}
 :is(.golfer,#_) .wl-keep{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e2e0d8;border-radius:20px;padding:14px 16px;margin:4px 0 12px;text-align:left}:is(.golfer,#_) .wl-keep span{flex:1;display:grid;gap:2px;font:400 14px/1.4 var(--sans);color:#5c665e}:is(.golfer,#_) .wl-keep b{font:700 16px/1.3 var(--sans);color:#181c19}:is(.golfer,#_) .wl-keep :is(.main,.quiet){flex:none;width:auto;min-height:44px;padding-inline:18px}
 :is(.golfer,#_) .pc-with{display:flex;align-items:center;gap:14px;background:#e3ebf3;border-radius:20px;padding:14px 16px}:is(.golfer,#_) .pc-with span{flex:1;display:grid;gap:2px;font:400 14px/1.4 var(--sans);color:#3d5f86}:is(.golfer,#_) .pc-with b{font:700 16px/1.3 var(--sans);color:#181c19}:is(.golfer,#_) .fx .pc-with :is(.main,.quiet){flex:none;width:auto;min-height:44px;padding-inline:18px}
+/* First open: a photo, one question, then the two things the phone will ask for */
+.ob{position:fixed;inset:0;z-index:60;background:#f6f5f0;display:flex;flex-direction:column;animation:fade .2s}
+.ob-photo{flex:1;min-height:200px;background:#1b4d3e center 30%/cover no-repeat}
+.ob-sheet{margin-top:-28px;background:#f6f5f0;border-radius:28px 28px 0 0;padding:26px 22px calc(26px + var(--sab,0px));display:grid;gap:12px;position:relative}
+:is(.golfer,#_) .ob h1{font:700 30px/1.12 "Gabarito",system-ui,sans-serif;letter-spacing:-.01em;color:#181c19;margin:0}
+:is(.golfer,#_) .ob-sheet>p{font:400 17px/1.45 var(--sans);color:#5c665e;margin:0 0 6px}
+:is(.golfer,#_) .ob .ob-small{font:500 14px/1.4 var(--sans);color:#5c665e;text-align:center;margin:2px 0 0}
+.ob-logo{width:96px;height:auto}
+.ob-ask{justify-content:center}.ob-ask-in{padding:calc(40px + var(--sat,0px)) 24px calc(28px + var(--sab,0px));display:grid;gap:18px;flex:1;align-content:center;max-width:520px;margin:0 auto;width:100%;box-sizing:border-box}
+.ob-tile{width:64px;height:64px;border-radius:22px;display:grid;place-items:center}.ob-tile .i{width:30px;height:30px}.ob-tile.sage{background:#e2ede4;color:#2f6b4a}.ob-tile.sky{background:#e3ebf3;color:#3d5f86}
+:is(.golfer,#_) .ob-why{list-style:none;margin:0;padding:0;display:grid;gap:14px}:is(.golfer,#_) .ob-why li{background:#fff;border:1px solid #e2e0d8;border-radius:20px;padding:14px 16px;display:grid;gap:3px;font:400 15px/1.45 var(--sans);color:#5c665e}:is(.golfer,#_) .ob-why b{font:700 16px/1.3 var(--sans);color:#181c19}
+.ob-do{display:grid;gap:8px;margin-top:8px}:is(.golfer,#_) .ob-do .plain{min-height:48px;font:700 16px/1 var(--sans);color:#1b4d3e;background:none;border:0}
+
+/* Home, the Clubhouse layout: greeting and weather, your course from above, a map of courses near you, your numbers. */
+:is(.a-home,#_).hm .h-in{padding:calc(12px + var(--sat,0px)) 18px 28px;display:grid;gap:14px;max-width:560px;margin:0 auto}
+:is(.a-home,#_) .hm-top{display:flex;align-items:center;justify-content:space-between}
+:is(.a-home,#_) .hm-me{width:42px;height:42px;border-radius:999px;background:var(--sage);border:2px solid var(--sage-i);color:var(--sage-i);font:700 17px/1 var(--head);display:grid;place-items:center;padding:0}
+:is(.a-home,#_) .hm-sky{display:flex;align-items:center;gap:6px;margin:0 0 -10px;color:var(--soft);font:500 14.5px/1.3 var(--sans)}
+:is(.a-home,#_).hm h1{margin:0!important;font:700 30px/1.1 var(--head)}
+:is(.a-home,#_) .hm-course{position:relative;background:#fff;border:1px solid var(--rule);border-radius:22px;overflow:hidden;margin:0}
+:is(.a-home,#_) .hm-photo{position:relative;height:150px;overflow:hidden;background:#46553f}
+:is(.a-home,#_) .hm-photo img{position:absolute;width:256px;height:256px;max-width:none}
+:is(.a-home,#_) .hm-none{display:grid;place-items:center;color:#cfd8c8;background:var(--sage)}
+:is(.a-home,#_) .hm-tag{position:absolute;left:12px;top:12px;background:#121915e6;color:#fff;font:600 13px/1 var(--sans);padding:8px 12px;border-radius:999px}
+:is(.a-home,#_) .hm-cin{padding:14px 16px 16px;display:grid;gap:4px}
+:is(.a-home,#_) .hm-cin h2{margin:0!important;font:700 21px/1.2 var(--head)!important}
+:is(.a-home,#_) .hm-cin p{margin:0;color:var(--soft);font-size:14.5px}
+:is(.a-home,#_) .hm-do{display:flex;gap:10px;margin-top:10px}
+:is(.a-home,#_) .hm-do .main{flex:1;min-height:50px}
+:is(.a-home,#_) .hm-do .quiet{flex:none;padding-inline:20px;min-height:50px;border:1px solid var(--rule)}
+:is(.a-home,#_) .hm-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+:is(.a-home,#_) .hm-head h2{margin:0!important;font:700 19px/1.2 var(--head)!important}
+:is(.a-home,#_) .hm-link{background:none;border:0;padding:6px 0;color:var(--green);font:700 15px/1 var(--sans);min-height:0}
+:is(.a-home,#_) .hm-near,:is(.a-home,#_) .hm-golf{margin:0;display:grid;gap:10px}
+:is(.a-home,#_) .hm-near>.hm-head,:is(.a-home,#_) .hm-golf>.hm-head{margin:0}
+:is(.a-home,#_) .hm-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+:is(.a-home,#_) .hm-tile{border:0;border-radius:18px;padding:11px 10px;display:grid;gap:3px;text-align:left;min-height:0}
+:is(.a-home,#_) .hm-tile b{font:700 21px/1 var(--head);color:var(--ink)}
+:is(.a-home,#_) .hm-tile small{font:600 12px/1.2 var(--sans)}
+:is(.a-home,#_) .hm-tile.sage{background:var(--sage);color:var(--sage-i)}:is(.a-home,#_) .hm-tile.sky{background:#e3ebf3;color:#3d5f86}:is(.a-home,#_) .hm-tile.sand{background:#f3ead9;color:#8a6331}:is(.a-home,#_) .hm-tile.clay{background:#f4e3dc;color:#a5493a}
+
+/* The full map of courses, opened from the Map button. */
+:is(.a-home,#_) .nm-you{width:16px;height:16px;border-radius:999px;background:#1f6feb;border:3px solid #fff;box-shadow:0 0 0 7px #1f6feb33,0 2px 6px #0004}
+:is(.a-home,#_) .nm-full{position:fixed;inset:0;z-index:60;background:#f3f1ea}
+:is(.a-home,#_) .nm-full .nm-box{position:absolute;inset:0}
+:is(.a-home,#_) .nm-bar{position:absolute;left:12px;right:12px;top:calc(12px + var(--sat,env(safe-area-inset-top,0px)));display:flex;gap:8px;z-index:3}
+:is(.a-home,#_) .nm-find{flex:1;position:relative;margin:0}
+:is(.a-home,#_) .nm-find .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#5c665e}
+:is(.a-home,#_) .nm-find input[type=search]{width:100%;height:50px;border-radius:999px!important;border:0!important;padding:0 16px 0 42px!important;font:500 16px/1 "DM Sans",system-ui,sans-serif;background:#fff;box-shadow:0 6px 18px #0003;color:#181c19}
+:is(.a-home,#_) .nm-list{height:50px;border-radius:999px;border:0;padding:0 18px;background:#1b4d3e;color:#fff;font:700 15px/1 "DM Sans",system-ui,sans-serif;box-shadow:0 6px 18px #0003}
+:is(.a-home,#_) .nm-found{position:absolute;left:12px;right:12px;top:calc(70px + var(--sat,env(safe-area-inset-top,0px)));z-index:3;list-style:none;margin:0;padding:4px 0;background:#fff;border-radius:18px;box-shadow:0 10px 30px #0003;max-height:50vh;overflow:auto}
+:is(.a-home,#_) .nm-found button{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;padding:11px 16px;min-height:0}
+:is(.a-home,#_) .nm-found b{font:600 15.5px/1.25 "DM Sans",system-ui,sans-serif;color:#181c19}.nm-found small{color:#5c665e;font-size:13px}
+:is(.a-home,#_) .nm-none{padding:12px 16px;color:#5c665e}
+:is(.a-home,#_) .nm-here{position:absolute;right:12px;bottom:calc(190px + env(safe-area-inset-bottom,0px));z-index:3;width:48px;height:48px;border-radius:999px;border:0;background:#fff;color:#1f6feb;display:grid;place-items:center;box-shadow:0 6px 18px #0003;padding:0}
+:is(.a-home,#_) .nm-card{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;background:#fff;border-radius:24px;padding:16px;box-shadow:0 10px 30px #0004;display:grid;gap:12px}
+:is(.a-home,#_) .nm-ct{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+:is(.a-home,#_) .nm-ct>span{display:grid;gap:3px}.nm-ct b{font:700 20px/1.2 Gabarito,system-ui,sans-serif;color:#181c19}.nm-ct small{color:#5c665e;font-size:14px}
+:is(.a-home,#_) .nm-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.nm-tags span{font:700 12px/1 "DM Sans",system-ui,sans-serif;border-radius:999px;padding:6px 10px;background:#eceae3;color:#5c665e}.nm-tags span.lv{background:#e2ede4;color:#2f6b4a}
+:is(.a-home,#_) .nm-x{width:36px;height:36px;border-radius:999px;border:0;background:#f1f0ea;display:grid;place-items:center;padding:0;flex:none;min-height:0}
+:is(.a-home,#_) .nm-do{display:flex;gap:10px}.nm-do .main{flex:1;min-height:50px}.nm-do .quiet{display:grid;place-items:center;padding:0 20px;min-height:50px;border:1px solid #e2e0d8;border-radius:999px;text-decoration:none;color:#181c19;font:600 15px/1 "DM Sans",system-ui,sans-serif;background:#fff}
+:is(.a-home,#_) .nm-sum{gap:3px}.nm-sum b{font:700 19px/1.2 Gabarito,system-ui,sans-serif;color:#181c19}.nm-sum small{color:#5c665e;font-size:14px}
+:is(.a-home,#_) .nm-note{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;background:#fff;border-radius:16px;padding:12px 16px;font:500 15px/1.4 "DM Sans",system-ui,sans-serif;color:#181c19;box-shadow:0 6px 18px #0002;max-width:80%;text-align:center;margin:0}
+:is(.a-home,#_) .nm-credit{position:absolute;right:8px;bottom:2px;z-index:2;font-size:10px;color:#555;margin:0;background:#fff9;padding:1px 4px;border-radius:4px}
+:is(.a-home,#_) .nm-full .maplibregl-canvas:focus{outline:none}
+
+:is(.a-home,#_) .hm-find{display:flex;gap:8px;align-items:stretch}
+:is(.a-home,#_) .hm-find .a-find{flex:1}
+:is(.a-home,#_) .hm-map{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--rule);background:#fff;color:var(--green);border-radius:999px;padding:0 16px;min-height:48px;font:700 15px/1 var(--sans)}
