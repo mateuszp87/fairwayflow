@@ -2,6 +2,7 @@
 // With `api` it is also joined to the course: waits, finish time, other groups, food and messages. `api` is the live server, or a pretend day.
 import { Shared } from './checkin.mjs';
 import { WatchLink } from './watch-link.mjs';
+import { watchScore } from './watch-score.mjs';
 import { html, useState, useEffect, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { LocHelp } from './loc.mjs';
@@ -263,7 +264,12 @@ export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: s
     }} command=${action => {
       if (action.roundId && action.roundId !== String(r?.id || `${map.id}-${me?.id || 'solo'}`)) return false;
       if (busy || (action.hole && action.hole !== watchHole)) return false;
-      if (action.type === 'score' && Number.isInteger(action.strokes) && action.strokes >= 1 && action.strokes <= 99 && Number.isInteger(action.putts) && action.putts >= 0 && action.putts <= Math.min(10, action.strokes)) { saveScore(watchHole, { ...(r?.scores?.[watchHole] || {}), strokes: [action.strokes, ...(r?.scores?.[watchHole]?.strokes?.slice(1) || [])], putts: action.putts }, false); const kept = memory ? null : R.openRound(); return memory || (kept?.course === map.id && kept.scores?.[watchHole]?.strokes?.[0] === action.strokes && kept.scores?.[watchHole]?.putts === action.putts); }
+      if (action.type === 'score' && playing && started && !over) {
+        const score = watchScore(action, r?.scores?.[watchHole], watchH.par); if (!score) return false;
+        saveScore(watchHole, score, false);
+        const kept = memory ? score : R.openRound()?.scores?.[watchHole];
+        return !!kept && ['strokes', 'putts', 'chips', 'fairway', 'green'].every(k => JSON.stringify(kept[k]) === JSON.stringify(score[k]));
+      }
       if (action.type === 'next' && playing && !over) { moveOn(after(cur)); return true; }
       if (action.type === 'shot') { if (hole !== watchHole || !live || dist(lastBall, live) < 8) return false; markBall(live); return true; }
       if (action.type === 'clubhouse') { setTab('course'); setSide(true); return true; }

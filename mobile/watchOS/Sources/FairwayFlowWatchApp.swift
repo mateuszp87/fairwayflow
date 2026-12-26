@@ -2,7 +2,7 @@ import SwiftUI
 import WatchConnectivity
 import WatchKit
 
-struct WatchScore: Decodable { var strokes: [Int?]; var putts: Int?; var own: Int? { strokes.first.flatMap { $0 } } }
+struct WatchScore: Decodable, Equatable { var strokes: [Int?]; var putts: Int?; var chips: Int?; var fairway: String?; var green: String?; var own: Int? { strokes.first.flatMap { $0 } } }
 struct WatchMessage: Decodable, Identifiable { var id: Int; var text: String }
 struct WatchWait: Decodable { var hole: Int; var wait: Int }
 struct RoundSnapshot: Decodable {
@@ -19,6 +19,7 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
     @Published var reachable = false
     @Published var busy = false
     @Published var notice = ""
+    @Published var celebration: WatchCelebration?
     private let session = WCSession.default
     override init() {
         super.init(); session.delegate = self; session.activate()
@@ -27,6 +28,13 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
         guard let data = value as? Data, let decoded = try? JSONDecoder().decode(RoundSnapshot.self, from: data) else { return }
         DispatchQueue.main.async {
             if let old = self.round, old.updatedAt > decoded.updatedAt { return }
+            if let old = self.round, old.roundId == decoded.roundId, old.hole == decoded.hole,
+               let n = decoded.scores[String(decoded.hole)]?.own, n < decoded.par,
+               old.scores[String(old.hole)]?.own != n {
+                let cheer = WatchCelebration(strokes: n, par: decoded.par, hole: decoded.hole)
+                self.celebration = cheer
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.celebration?.id == cheer.id { self.celebration = nil } }
+            }
             self.round = decoded
         }
     }
@@ -63,8 +71,6 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
 }
 struct WatchHome: View {
     @EnvironmentObject var model: WatchRound
-    @State private var strokes = 4
-    @State private var putts = 2
     @State private var next = false
     private let forest = Color(red: 0.106, green: 0.302, blue: 0.243)
     private func clock(_ value: Double?, _ tz: String?) -> String {
@@ -91,15 +97,7 @@ struct WatchHome: View {
                                 NavigationLink("Hole overview") { HoleOverview(points: r.path) }
                             }
                         }.tag(0)
-                        ScrollView {
-                            VStack(spacing: 8) {
-                                Text("Your score · Hole \(r.hole)").font(.headline)
-                                Stepper(value: $strokes, in: 1...99) { Text("\(strokes) strokes").font(.title3.bold()) }
-                                Stepper(value: $putts, in: 0...min(10, strokes)) { Text("\(putts) putts") }
-                                Button("Save score") { model.send("score", fields: ["strokes": strokes, "putts": putts]) }.tint(forest).disabled(putts > strokes || !model.reachable || model.busy)
-                                if let s = r.scores[String(r.hole)]?.own { Text("On iPhone: \(s)").font(.caption) }
-                            }
-                        }.onChange(of: strokes) { _, value in putts = min(putts, value) }.tag(1)
+                        WatchScoring(round: r, model: model).tag(1)
                         ScrollView {
                             VStack(spacing: 12) {
                                 Text("Expected finish").font(.caption)
@@ -112,17 +110,14 @@ struct WatchHome: View {
                         }.tag(2)
                         List {
                             Button("Mark shot · \(r.shots)") { model.send("shot") }.disabled(!model.reachable || model.busy)
-                            NavigationLink("Your card") { List(r.scores.keys.sorted { (Int($0) ?? 0) < (Int($1) ?? 0) }, id: \.self) { key in Text("Hole \(key): \(r.scores[key]?.own ?? 0)") } }
+                            NavigationLink("Your card") { List(r.scores.keys.sorted { (Int($0) ?? 0) < (Int($1) ?? 0) }, id: \.self) { key in VStack(alignment: .leading) { Text("Hole \(key): \(r.scores[key]?.own ?? 0)"); Text("\(r.scores[key]?.putts.map(String.init) ?? "—") putts · \(r.scores[key]?.chips.map(String.init) ?? "—") chips").font(.caption2); Text("Fairway \(r.scores[key]?.fairway ?? "—") · GIR \(r.scores[key]?.green == "hit" ? "Yes" : r.scores[key]?.green == nil ? "—" : "No")").font(.caption2) } } }
                             NavigationLink("Messages · \(r.messages.count)") { List { if r.messages.isEmpty { Text("No course messages.") }; ForEach(r.messages) { Text($0.text) } } }
                             Button("Open Clubhouse on iPhone") { model.send("clubhouse") }.disabled(!model.reachable || model.busy)
                             Button("Next hole") { next = true }.disabled(!model.reachable || model.busy)
                         }.tag(3)
                     }.tabViewStyle(.page)
                     .confirmationDialog("Move to the next tee?", isPresented: $next) { Button("Move to next hole") { model.send("next") }; Button("Cancel", role: .cancel) {} }
-                    .onAppear { scores(r) }
-                    .onChange(of: r.hole) { _, _ in scores(r) }
-                    .onChange(of: r.scores[String(r.hole)]?.own) { _, _ in scores(r) }
-                    .onChange(of: r.scores[String(r.hole)]?.putts) { _, _ in scores(r) }
+
                 }
             } else { welcome }
         }
@@ -136,12 +131,12 @@ struct WatchHome: View {
             }.padding(.horizontal, 4)
         }
         .onAppear { model.refresh() }
+        .overlay { if let cheer = model.celebration { WatchBirdie(cheer: cheer) { model.celebration = nil } } }
         .background(Color.black)
         .navigationTitle("Fairway Flow")
     }
     private var welcome: some View { VStack(spacing: 12) { Image(systemName: "flag.fill").foregroundStyle(forest); Text("Ready when you are.").font(.title3.bold()); Text("Start your round on iPhone.").font(.footnote).multilineTextAlignment(.center); Button("Reconnect") { model.refresh() } } }
     private func yard(_ name: String, _ value: Int?) -> some View { VStack { Text(name).font(.caption2).foregroundStyle(.secondary); Text(value.map(String.init) ?? "—").font(.title3.bold()) } }
-    private func scores(_ r: RoundSnapshot) { strokes = r.scores[String(r.hole)]?.own ?? r.par; putts = r.scores[String(r.hole)]?.putts ?? 2 }
 }
 
 struct HoleOverview: View {
@@ -159,5 +154,115 @@ struct HoleOverview: View {
             }.frame(height: 150)
             Text("Tee to green overview").font(.caption2).foregroundStyle(.secondary)
         }.navigationTitle("Your hole")
+    }
+}
+
+
+struct WatchScoring: View {
+    let round: RoundSnapshot
+    @ObservedObject var model: WatchRound
+    @State private var step = 0
+    @State private var strokes = 4
+    @State private var fairway: String?
+    @State private var green: String?
+    @State private var chips: Int?
+    @State private var putts: Int?
+    @State private var saved = false
+    @State private var pendingSave = false
+    private var steps: [String] { ["Score"] + (round.par > 3 ? ["Fairway"] : []) + ["Green", "Chips", "Putts", "Review"] }
+    private var page: String { steps[min(step, steps.count - 1)] }
+    private var valid: Bool { (chips ?? 0) + (putts ?? 0) <= strokes }
+    private var key: String { String(round.hole) }
+    private func advance() { withAnimation(.easeOut(duration: 0.18)) { step = min(step + 1, steps.count - 1) } }
+    private func load() {
+        let s = round.scores[key]; strokes = s?.own ?? round.par; fairway = s?.fairway; green = s?.green; chips = s?.chips; putts = s?.putts
+    }
+    private func save() {
+        var fields: [String: Any] = ["strokes": strokes]
+        var skipped: [String] = []
+        if let fairway, round.par > 3 { fields["fairway"] = fairway } else { skipped.append("fairway") }
+        if let green { fields["green"] = green } else { skipped.append("green") }
+        if let chips { fields["chips"] = chips } else { skipped.append("chips") }
+        if let putts { fields["putts"] = putts } else { skipped.append("putts") }
+        fields["skipped"] = skipped; pendingSave = true; model.send("score", fields: fields)
+    }
+    private func display(_ value: String?) -> String { value == "hit" ? "Hit" : value == "miss" ? "Missed" : value?.capitalized ?? "Skipped" }
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 8) {
+                    Color.clear.frame(height: 1).id("top")
+                    if saved {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        Text("Hole saved.").font(.headline)
+                        Text("On your iPhone.").font(.caption)
+                        Button("Edit this hole") { saved = false; step = 0 }
+                    } else {
+                        HStack { Button { step = max(0, step - 1) } label: { Image(systemName: "chevron.left") }.disabled(step == 0); Spacer(); Text("\(step + 1) of \(steps.count)").font(.caption2) }
+                        Text(page == "Green" ? "Green in regulation?" : page == "Fairway" ? "Fairway hit?" : page == "Score" ? "Your score" : page == "Review" ? "Review hole \(round.hole)" : page).font(.headline).multilineTextAlignment(.center)
+                        if page == "Score" {
+                            Stepper("\(strokes) strokes", value: $strokes, in: 1...99)
+                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]) { ForEach(max(1, round.par - 2)...max(1, round.par - 2) + 5, id: \.self) { n in Button(String(n)) { strokes = n; advance() }.frame(minHeight: 38) } }
+                            Button("Use \(strokes) strokes") { advance() }.tint(Color(red: 0.106, green: 0.302, blue: 0.243))
+                            Button("Save score only") { step = steps.count - 1 }.font(.caption2)
+                        } else if page == "Fairway" {
+                            Button("Hit fairway") { fairway = "hit"; advance() }
+                            HStack { Button("Left") { fairway = "left"; advance() }; Button("Right") { fairway = "right"; advance() } }
+                            Button("Short / other") { fairway = "short"; advance() }
+                            skip { fairway = nil }
+                        } else if page == "Green" {
+                            Text("On in \(round.par - 2) shots or fewer.").font(.caption2)
+                            Button("Yes, in regulation") { green = "hit"; advance() }
+                            Button("No, missed green") { green = "miss"; advance() }
+                            skip { green = nil }
+                        } else if page == "Chips" || page == "Putts" {
+                            let isChips = page == "Chips"
+                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) { ForEach(0...3, id: \.self) { n in Button("\(n) \(isChips ? "chips" : "putts")") { if isChips { chips = n } else { putts = n }; advance() }.disabled(n > strokes).frame(minHeight: 40) } }
+                            Stepper(value: Binding(get: { (isChips ? chips : putts) ?? 0 }, set: { if isChips { chips = $0 } else { putts = $0 } }), in: 0...min(10, strokes)) { Text("\((isChips ? chips : putts) ?? 0)") }
+                            Button("Use this count") { if isChips { chips = chips ?? 0 } else { putts = putts ?? 0 }; advance() }
+                            skip { if isChips { chips = nil } else { putts = nil } }
+                        } else {
+                            review("Score", String(strokes), 0)
+                            if round.par > 3 { review("Fairway", display(fairway), 1) }
+                            review("Green in reg", green == "hit" ? "Yes" : green == nil ? "Skipped" : "No", steps.firstIndex(of: "Green")!)
+                            review("Chips", chips.map(String.init) ?? "Skipped", steps.firstIndex(of: "Chips")!)
+                            review("Putts", putts.map(String.init) ?? "Skipped", steps.firstIndex(of: "Putts")!)
+                            if !valid { Text("Chips and putts exceed your score.").font(.caption2).foregroundStyle(.orange) }
+                            Button("Save hole") { save() }.tint(Color(red: 0.106, green: 0.302, blue: 0.243)).disabled(!valid || model.busy || !model.reachable)
+                        }
+                    }
+                }.id(page)
+            }
+            .onChange(of: step) { _, _ in proxy.scrollTo("top", anchor: .top) }
+        }
+        .onAppear { load() }
+        .onChange(of: round.hole) { _, _ in load(); step = 0; saved = false; pendingSave = false }
+        .onChange(of: round.scores[key]) { _, value in
+            if pendingSave && value?.own == strokes && value?.putts == putts && value?.chips == chips && value?.green == green && (round.par == 3 || value?.fairway == fairway) { saved = true }
+            pendingSave = false; load()
+        }
+    }
+    private func skip(_ action: @escaping () -> Void) -> some View { Button("Skip this detail") { action(); advance() }.font(.caption2) }
+    private func review(_ label: String, _ value: String, _ index: Int) -> some View { Button { step = index } label: { HStack { Text(label); Spacer(); Text(value).foregroundStyle(.secondary) } }.font(.caption) }
+}
+struct WatchCelebration { let id = UUID(); var strokes: Int; var par: Int; var hole: Int
+    var title: String { strokes == 1 ? "Hole in one!" : strokes <= par - 3 ? "Albatross!" : strokes == par - 2 ? "Eagle!" : "Birdie!" }
+}
+struct WatchBirdie: View {
+    var cheer: WatchCelebration
+    var close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(colors: [Color(red: 0.14, green: 0.325, blue: 0.263), Color(red: 0.09, green: 0.22, blue: 0.18)], startPoint: .top, endPoint: .bottom)
+            Image("CelebrationHill").resizable().scaledToFit().frame(maxHeight: 72).offset(y: appeared ? 0 : reduceMotion ? 0 : 40)
+            VStack(spacing: 9) {
+                Text(String(cheer.strokes)).font(.system(size: 58, weight: .bold, design: .rounded)).frame(width: 86, height: 86).overlay(Circle().stroke(Color(red: 0.94, green: 0.64, blue: 0.53), lineWidth: 4)).scaleEffect(appeared || reduceMotion ? 1 : 1.8)
+                Text(cheer.title).font(.title2.bold()).minimumScaleFactor(0.6)
+                Text("Hole \(cheer.hole) · saved").font(.caption2)
+            }.foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, 38)
+            VStack { HStack { Spacer(); Button(action: close) { Image(systemName: "xmark") }.buttonStyle(.plain).frame(width: 36, height: 36) }; Spacer() }
+        }.ignoresSafeArea().onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.7)) { appeared = true } }.accessibilityElement(children: .contain)
     }
 }

@@ -49,6 +49,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000001 /* FairwayFlowWatchApp.swift */,
+                F1000000000000000000000F /* Watch assets */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -376,13 +377,15 @@
 /* End XCSwiftPackageProductDependency section */
 
 /* Fairway Flow watchOS companion */
+F1000000000000000000000F = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "../../watchOS/Sources/Assets.xcassets"; sourceTree = "<group>"; };
+F10000000000000000000010 = {isa = PBXBuildFile; fileRef = F1000000000000000000000F; };
 F10000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../watchOS/Sources/FairwayFlowWatchApp.swift"; sourceTree = "<group>"; };
 F10000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FairwayFlowWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 F10000000000000000000003 = {isa = PBXBuildFile; fileRef = F10000000000000000000001; };
 F10000000000000000000004 = {isa = PBXBuildFile; fileRef = F10000000000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 F10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (F10000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
 F10000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-F10000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+F10000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (F10000000000000000000010, ); runOnlyForDeploymentPostprocessing = 0; };
 F10000000000000000000008 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (F10000000000000000000004, ); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0; };
 F10000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = F1000000000000000000000E; buildPhases = (F10000000000000000000005, F10000000000000000000006, F10000000000000000000007, ); buildRules = (); dependencies = (); name = FairwayFlowWatch; productName = FairwayFlowWatch; productReference = F10000000000000000000002; productType = "com.apple.product-type.application"; };
 F1000000000000000000000A = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = F10000000000000000000009; remoteInfo = FairwayFlowWatch; };
