@@ -59,3 +59,35 @@ test('every US course gets its turn: the queue is topped up from the full list, 
   kept.set('queue', {}); assert.equal((await feedQueue({ store, list, take: 5, now: 4 })).added, 0, 'one lap, then a 30-day rest');
   assert.ok((await feedQueue({ store, list, take: 5, now: 31 * 864e5 })).added > 0, 'then round again');
 });
+
+test('each tee keeps its nines, bogey rating and the card hole by hole', async () => {
+  const { teesFrom } = await import('../shared/ratings.mjs');
+  const holes = Array.from({ length: 18 }, (_, i) => ({ par: i % 3 ? 4 : 3, yardage: 300 + i, handicap: i + 1 }));
+  const t = teesFrom({ tees: { male: [{ tee_name: 'Blue', course_rating: 71.2, slope_rating: 126, bogey_rating: 96.1, total_yards: 6500, par_total: 70, number_of_holes: 18, front_course_rating: 35.4, front_slope_rating: 124, back_course_rating: 35.8, back_slope_rating: 128, holes }], female: [{ tee_name: 'Blue', course_rating: 77, slope_rating: 135, number_of_holes: 18, holes: holes.map((h, i) => ({ ...h, handicap: 18 - i })) }] } });
+  assert.equal(t.length, 1); assert.deepEqual(t[0].men, [71.2, 126]); assert.deepEqual(t[0].nines.men, [[35.4, 124], [35.8, 128]]); assert.equal(t[0].bogey.men, 96.1);
+  assert.equal(t[0].card.par.length, 18); assert.equal(t[0].card.yards[17], 317); assert.equal(t[0].card.hcp[0], 1); assert.equal(t[0].card.hcpWomen[0], 18, 'women get their own stroke index when it differs');
+  assert.equal(teesFrom({ tees: { male: [{ tee_name: 'Odd', course_rating: 70, slope_rating: 120, number_of_holes: 18, holes: holes.slice(0, 5) }] } })[0].card, undefined, 'a half-filled card is not kept');
+});
+
+test('a course gets the whole GolfCourseAPI card where its own is missing or guessed, and keeps what it has', async () => {
+  const { fillCourse } = await import('../shared/ratings.mjs');
+  const card = { par: Array.from({ length: 18 }, (_, i) => (i % 3 ? 4 : 3)), yards: Array.from({ length: 18 }, (_, i) => 300 + i), hcp: Array.from({ length: 18 }, (_, i) => i + 1) }, sumY = card.yards.reduce((a, b) => a + b, 0);
+  const rated = [{ name: 'Blue', yards: sumY, men: [71.2, 126], women: [77, 135], nines: { men: [[35.4, 124], [35.8, 128]] }, card }];
+  // No scorecard at all: tees, par and stroke index come from the API.
+  const bare = { holes: Array.from({ length: 18 }, () => ({ par: 4 })), tees: [] };
+  fillCourse(bare, rated);
+  assert.equal(bare.tees.length, 1); assert.deepEqual(bare.tees[0].yards, card.yards); assert.deepEqual(bare.tees[0].men, [71.2, 126]);
+  assert.equal(bare.holes[0].par, 3); assert.equal(bare.holes[4].hcp, 5); assert.equal(bare.cardFrom, 'GolfCourseAPI');
+  // A real card stays: its par and stroke index are not touched, guessed yards become real ones, nines are added.
+  const real = { card: { by: 'OpenGolfAPI' }, holes: Array.from({ length: 18 }, (_, i) => ({ par: 4, hcp: 18 - i })), tees: [{ name: 'Blue', yards: Array(18).fill(Math.round(sumY / 18)), about: true, men: [70, 120] }] };
+  fillCourse(real, rated);
+  assert.equal(real.holes[0].par, 4); assert.equal(real.holes[0].hcp, 18); assert.deepEqual(real.tees[0].men, [70, 120], 'its own rating stays');
+  assert.deepEqual(real.tees[0].yards, card.yards); assert.equal(real.tees[0].about, undefined); assert.deepEqual(real.tees[0].nines.men[1], [35.8, 128]); assert.deepEqual(real.tees[0].women, [77, 135]);
+});
+
+test('a nine uses that nine’s own rating and slope when the card has them', async () => {
+  const { differential } = await import('../shared/handicap.mjs');
+  const holes = Array.from({ length: 9 }, (_, i) => [i + 10, 4, 5, i + 1]); // back nine, a bogey on every hole
+  const half = differential({ rate: { cr: 72, slope: 130, par: 72 }, holes, size: 18 }, null), own = differential({ rate: { cr: 72, slope: 130, par: 72, nines: [[35, 120], [37.5, 140]] }, holes, size: 18 }, null);
+  assert.equal(half.d, Math.round((113 / 130) * (45 - 36) * 10) / 10); assert.equal(own.d, Math.round((113 / 140) * (45 - 37.5) * 10) / 10);
+});

@@ -38,7 +38,7 @@ export class Ratings extends DurableObject {
   store() { const db = this.ctx.storage; return { get: k => db.get(k), put: (k, v) => db.put(k, v) }; }
   cell(lat, lon) { return `g:${Math.floor(lat)},${Math.floor(lon)}`; }
   async keep(key, c) { if (c.lat == null) return; const k = this.cell(c.lat, c.lon), list = (await this.ctx.storage.get(k)) || []; if (!list.includes(key)) await this.ctx.storage.put(k, [...list, key]); }
-  async seed() { const v = `${popular.length}:${popular.map(c => c.want || 2).join('')}`; if ((await this.ctx.storage.get('seeded')) === v) return; const queue = (await this.ctx.storage.get('queue')) || {}; for (const c of popular) { const k = keyOf(c), was = queue[k] || {}; queue[k] = { ...c, ...was, want: Math.max(was.want || 0, c.want || 2) }; } await this.ctx.storage.put('queue', queue); await this.ctx.storage.put('seeded', v); } // reloads whenever the starter list changes
+  async seed() { const v = `v2:${popular.length}:${popular.map(c => c.want || 2).join('')}`; if ((await this.ctx.storage.get('seeded')) === v) return; const queue = (await this.ctx.storage.get('queue')) || {}; for (const c of popular) { const k = keyOf(c), was = queue[k] || {}; queue[k] = { ...c, ...was, want: Math.max(was.want || 0, c.want || 2) }; } await this.ctx.storage.put('queue', queue); await this.ctx.storage.put('seeded', v); } // reloads whenever the starter list changes
   // Every few minutes: a small batch, inside the plan's daily limit. Their free plan is 35 requests a day, Pro 10,000.
   // GCA_DAILY is ours for the day (UTC), GCA_RUN for one batch (under 50, Cloudflare's limit on calls out from one run).
   async run() {
@@ -61,7 +61,7 @@ export class Ratings extends DurableObject {
     let hit = await this.ctx.storage.get(`c:${id}`);
     if (!hit && Number.isFinite(lat) && Number.isFinite(lon) && name) { const w = words(name); for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) for (const k of (await this.ctx.storage.get(this.cell(lat + dy, lon + dx))) || []) { const c = await this.ctx.storage.get(`c:${k}`), cw = words(c?.name); if (c && w.filter(x => cw.includes(x)).length >= Math.min(2, w.length) && Math.hypot((c.lat - lat) * 111, (c.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) < 4) hit = c; } }
     const cache = { 'Cache-Control': 'private, max-age=86400' };
-    if (hit) return Response.json({ tees: hit.tees, at: hit.at, from: 'GolfCourseAPI' }, { headers: cache });
+    if (hit) return Response.json({ tees: hit.tees, at: hit.at, from: 'GolfCourseAPI', ...(hit.city ? { place: { address: hit.address, city: hit.city, state: hit.state } } : {}) }, { headers: cache });
     if (name && Number.isFinite(lat)) { const queue = (await this.ctx.storage.get('queue')) || {}, q = queue[id] || { id, name, region, state: stateOf(region), lat, lon, want: 0, at: Date.now() }; q.want = (q.want || 0) + 1; if (!q.retry || q.want % 10 === 0) delete q.retry; queue[id] = q; await this.ctx.storage.put('queue', queue); }
     return Response.json({ tees: [], queued: true }, { headers: { 'Cache-Control': 'private, max-age=3600' } });
   }
