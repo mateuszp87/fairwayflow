@@ -91,3 +91,10 @@ test('a nine uses that nine’s own rating and slope when the card has them', as
   const half = differential({ rate: { cr: 72, slope: 130, par: 72 }, holes, size: 18 }, null), own = differential({ rate: { cr: 72, slope: 130, par: 72, nines: [[35, 120], [37.5, 140]] }, holes, size: 18 }, null);
   assert.equal(half.d, Math.round((113 / 130) * (45 - 36) * 10) / 10); assert.equal(own.d, Math.round((113 / 140) * (45 - 37.5) * 10) / 10);
 });
+
+test('a run tells after every course, so one cut short keeps its count and its queue', async () => {
+  const kept = new Map([['queue', { a: { name: 'Pine Ridge Golf Club', state: 'OR', want: 2 }, b: { name: 'Nowhere Links', state: 'OR', want: 1 } }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
+  const steps = [], ask = async u => (u.includes('Nowhere') ? { courses: [] } : u.startsWith('/v1/search') ? { courses: [{ id: 'pr', club_name: 'Pine Ridge Golf Club', course_name: '', location: { state: 'OR' } }] } : { course: { club_name: 'Pine Ridge Golf Club', course_name: '', tees: { male: [{ tee_name: 'One', course_rating: 72, slope_rating: 128, total_yards: 6560 }] } } });
+  await nightly({ store, ask, budget: 30, now: 1000, step: async (used, last) => { steps.push([used, last?.[1]]); if (last?.[0] === 'a') assert.equal(kept.get('queue').a, undefined, 'queue saved before step'); } });
+  assert.deepEqual(steps, [[2, '1 rated tees'], [3, 'not found']]);
+});

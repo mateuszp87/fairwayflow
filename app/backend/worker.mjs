@@ -47,9 +47,9 @@ export class Ratings extends DurableObject {
     if (budget < 2) return { skipped: 'used up for today', spent };
     let fed = null; try { this.all ||= unpack(await (await this.env.ASSETS.fetch(new Request('https://assets.local/courses-us.json'))).json()); fed = await feedQueue({ store: this.store(), list: this.all, take: Math.floor(budget / 2) }); } catch (e) { console.log('course list', e.message); }
     const ask = async u => { const r = await fetch(`https://api.golfcourseapi.com${u}`, { headers: { Authorization: `Bearer ${key}` } }); if (!r.ok) { const e = new Error(`GolfCourseAPI ${r.status}`); e.status = r.status; e.after = (+r.headers.get('retry-after') || 0) * 1000; throw e; } return r.json(); };
-    const done = await nightly({ store: this.store(), ask, budget, wait: ms => new Promise(r => setTimeout(r, ms)), until: Date.now() + 240000 }); // pause on 429s, finish inside the 5 minutes await db.put(day, spent + done.used);
-    for (const [k, what] of done.done) if (/rated tees/.test(what)) await this.keep(k, await this.ctx.storage.get(`c:${k}`));
-    const rated = ((await db.get('rated')) || 0) + done.done.filter(([, w]) => /rated tees/.test(w)).length; await db.put('rated', rated);
+    let rated = (await db.get('rated')) || 0; // saved after every course: a run cut short keeps its count of requests and courses
+    const step = async (used, last) => { await db.put(day, spent + used); if (last && /rated tees/.test(last[1])) { await this.keep(last[0], await db.get(`c:${last[0]}`)); await db.put('rated', ++rated); } };
+    const done = await nightly({ store: this.store(), ask, budget, wait: ms => new Promise(r => setTimeout(r, ms)), until: Date.now() + 240000, step }); // pause on 429s, finish inside the 5 minutes await db.put(day, spent + done.used);
     console.log('ratings run', JSON.stringify({ used: done.used, paused: done.paused, fed, spent: spent + done.used, rated, done: done.done.slice(0, 5) })); return { ...done, spent: spent + done.used, rated };
   }
   // How far along: courses stored, how many were asked for today. No course data, only counts.
@@ -80,7 +80,7 @@ let secret; // kept while this copy of the worker is warm
 const room = (env, name) => env.ROOM.get(env.ROOM.idFromName(name)), problem = (status, error) => Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 export default {
   // Once a night: fetch the next courses' ratings.
-  async scheduled(event, env, ctx) { if (env.RATINGS) ctx.waitUntil(env.RATINGS.get(env.RATINGS.idFromName('ratings')).run()); },
+  async scheduled(event, env) { if (env.RATINGS) await env.RATINGS.get(env.RATINGS.idFromName('ratings')).run(); }, // awaited, not waitUntil: a cron run may take minutes, waitUntil only 30 s
   async fetch(req, env) {
     const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (GOLFER_PATHS.test(url.pathname)) { if (!env.GOLFERS) return problem(404, 'Not found.'); const headers = new Headers(req.headers); headers.set('x-ff-ip', req.headers.get('cf-connecting-ip') || 'x'); return env.GOLFERS.get(env.GOLFERS.idFromName('golfers')).fetch(new Request(url, { method: req.method, headers, body: ['GET', 'HEAD', 'DELETE'].includes(req.method) ? null : await req.text() })); }

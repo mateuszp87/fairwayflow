@@ -104,7 +104,8 @@ export function fillCourse(map, rated) {
 // store: get/put/list over keys; get: fetch-like for their API (already signed). Stops at their daily limit.
 // When the API says "too many at once" (429), and a wait is given, the run pauses as long as it asks (or 20 s) and carries on,
 // up to 4 times, and never past `until`. Without a wait it stops at the first 429, as before.
-export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(), wait = null, until = Infinity, clock = Date.now }) {
+// After every course the queue is saved and `step(used, [key, what])` is told, so a run that gets cut off loses nothing.
+export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(), wait = null, until = Infinity, clock = Date.now, step = null }) {
   const queue = (await store.get('queue')) || {}, done = []; let paused = 0;
   const ask = async u => { for (let n = 0; ; n++) { try { return await ask0(u); } catch (e) { const ms = Math.min(60000, e.after || 20000); if (e.status !== 429 || !wait || n >= 4 || clock() + ms > until) throw e; paused++; await wait(ms); } } };
   const order = Object.entries(queue).filter(([, q]) => !(q.retry > now)).sort((a, b) => (b[1].want || 0) - (a[1].want || 0) || (a[1].at || 0) - (b[1].at || 0));
@@ -113,11 +114,11 @@ export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(),
     if (used + 2 > budget || clock() > until) break;
     try {
       used++; const found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(q.query || q.name)}`)).courses, q);
-      if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, 'not found']); continue; }
+      if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, 'not found']); await store.put('queue', queue); await step?.(used, done.at(-1)); continue; }
       used++; const c = (await ask(`/v1/courses/${found.id}`)); const course = c.course || c, tees = teesFrom(course);
       const l = course.location || {}; await store.put(`c:${key}`, { v: 2, at: now, id: found.id, name: `${course.club_name} / ${course.course_name}`, lat: l.latitude ?? null, lon: l.longitude ?? null, address: l.address || null, city: l.city || null, state: l.state || null, card: course.scorecard_url || null, tees });
-      delete queue[key]; done.push([key, `${tees.length} rated tees`]);
-    } catch (e) { if (e.status === 429) break; queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); }
+      delete queue[key]; done.push([key, `${tees.length} rated tees`]); await store.put('queue', queue); await step?.(used, done.at(-1));
+    } catch (e) { if (e.status === 429) { await step?.(used, null); break; } queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); await store.put('queue', queue); await step?.(used, done.at(-1)); }
   }
   await store.put('queue', queue);
   return { used, done, paused };
