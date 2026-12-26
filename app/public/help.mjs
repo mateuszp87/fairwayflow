@@ -76,7 +76,7 @@ export function CreditsSheet({ onClose }) {
 
 // When a screen breaks, the golfer gets a calm way out instead of a blank page. Their round is in storage, so a reload brings it back.
 export function Safe({ children, name = 'app' }) {
-  const [err, reset] = useErrorBoundary(e => { console.error("SAFE", e?.stack); crash(e, name); }), [box, setBox] = useState(false);
+  const [err, reset] = useErrorBoundary(e => crash(e, name)), [box, setBox] = useState(false);
   if (!err) return children;
   return html`<div class="oops" role="alert"><div class="oops-in"><span class="oops-ic"><${Icon} name="flag"/></span><h2>Something went wrong on this screen</h2><p>Your round and scores are saved. Reloading usually fixes it.</p><button class="main" onClick=${() => location.reload()}>Reload</button><button class="quiet" onClick=${() => setBox(true)}>Tell us what happened</button><button class="plain" onClick=${reset}>Try without reloading</button><p class="oops-what">${String(err.message || err).slice(0, 140)}</p></div>${box && html`<${ReportSheet} error=${err} onClose=${() => setBox(false)}/>`}</div>`;
 }
