@@ -17,7 +17,8 @@ export const groupApi = {
   score: b => golfCall('POST', '/api/group/score', b),
   leave: b => golfCall('POST', '/api/group/leave', b),
 };
-export const joinLink = (course, code) => `${location.origin}/play?c=${encodeURIComponent(course)}&j=${code}`;
+// Inside the phone app the page lives at capacitor://localhost, so links always point at the website, which opens the app or the web version.
+export const joinLink = (course, code) => `${/^https?:$/.test(location.protocol) && !/^localhost$/.test(location.hostname) ? location.origin : /localhost/.test(location.hostname) && location.port ? location.origin : 'https://playfairwayflow.com'}/play?c=${encodeURIComponent(course)}&j=${code}`;
 const myHi = () => { const v = R.myIndex(R.pastRounds())?.value; return v === null || v === undefined || v === '' ? null : Number(v); };
 const nameNow = () => saved.get('ff-name') || '';
 
