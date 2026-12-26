@@ -516,3 +516,5 @@ tr.a-past{color:var(--soft)}
 /* Hole and group counts use the same dark label in every pace state. */
 .app .l-holes button,.app .l-holes button:is(:hover,:focus-visible,.on,.slow,.jam){color:var(--text-ink)}
 .app .l-holes button :is(b,em,small){color:var(--text-ink)}
+/* Materials for the watch rendering; app surfaces keep the shared golf palette. */
+:root{--watch-band:#a19d81;--watch-band-edge:#7b775f;--watch-metal:#7c7b70;--watch-rim:#b2b0a4;--watch-glass:#080d0a;--celebrate-top:#245343;--celebrate-base:#17392e;--celebrate-hill:#0f2a21;--celebrate-walkers:#7fa98c}

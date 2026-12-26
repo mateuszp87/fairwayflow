@@ -14,3 +14,25 @@ test('multiple watch listeners receive snapshots without mutating the phone payl
  const link = companionLink(), payload={hole:6}; let a=0,b=0;const stop=link.subscribe(()=>a++);link.subscribe(()=>b++);
  link.publish(payload);stop();link.publish(payload);assert.equal(a,1);assert.equal(b,2);assert.equal(payload.updatedAt,undefined);assert.ok(link.snapshot.updatedAt>0);
 });
+
+import { watchSteps, watchDraft, watchScore } from '../public/watch-score.mjs';
+test('a detailed watch score preserves other players and phone-only details', () => {
+ const before={strokes:[5,4,null,6],putts:3,chips:1,green:'short',fairway:'left',sand:1,pen:0,notes:'Bunker'};
+ const after=watchScore({strokes:4,putts:2,chips:0,green:'hit',fairway:'hit'},before,4);
+ assert.deepEqual(after,{...before,strokes:[4,4,null,6],putts:2,chips:0,green:'hit',fairway:'hit'});
+ assert.equal(before.strokes[0],5);assert.equal(watchDraft(after,4).putts,2);
+});
+test('skipping a watch detail clears it without converting unknown counts into zero', () => {
+ const score=watchScore({strokes:5,skipped:['putts','chips','green','fairway']},{strokes:[6],putts:3,chips:1,green:'hit',fairway:'hit'},4);
+ assert.equal(score.putts,null);assert.equal(score.chips,null);assert.equal(score.green,null);assert.equal(score.fairway,null);
+ assert.equal(watchDraft(null,4).putts,null);
+});
+test('par three scoring omits fairway and clears stale fairway data', () => {
+ assert.deepEqual(watchSteps(3),['strokes','green','chips','putts','review']);
+ assert.equal(watchScore({strokes:3,fairway:'hit',putts:2,chips:0},{},3).fairway,null);
+});
+test('invalid watch details cannot overwrite the phone score', () => {
+ for (const action of [{strokes:0},{strokes:4.5},{strokes:100},{strokes:4,putts:5},{strokes:4,putts:3,chips:2},{strokes:4,chips:-1},{strokes:4,green:'sure'},{strokes:4,skipped:['strokes']}]) assert.equal(watchScore(action),null,JSON.stringify(action));
+ assert.ok(watchScore({strokes:3,putts:1,chips:0,green:'hit',fairway:'hit'}));
+ assert.equal(watchScore({strokes:5},{putts:2,chips:1},4).putts,2);
+});
