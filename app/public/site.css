@@ -378,7 +378,7 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .site :is(.btn,.burger){border-radius:var(--radius-pill)}
 .site .btn{min-height:56px;font:700 17px/1.2 var(--head);padding:14px 24px;box-shadow:none}
 .site .btn:is(.ghost,.glass){font-family:var(--sans);font-weight:600}.site .btn.small{min-height:44px;font-size:15px;padding:10px 20px}
-.site .btn.ghost{background:var(--card);border-color:var(--rule)}
+.site .btn.ghost{background:var(--card);border-color:var(--rule);color:var(--text-ink)}
 .site .btn.ghost:hover{background:var(--forest-tint)}
 .site .head.solid{background:var(--card);border-bottom:1px solid var(--rule);box-shadow:none}
 .site .head :is(.top,.drop>button){min-height:44px;border-radius:var(--radius-pill)}
@@ -557,3 +557,9 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .lab .phoneside{position:sticky;top:var(--demo-phone-top,96px);align-self:start}
 @media(max-height:750px){.lab .both .phone{zoom:var(--demo-phone-scale,.6)}}
 @media(max-height:550px){.lab .both .phone{zoom:var(--demo-phone-scale,.4)}}
+
+/* Pair light call-to-action surfaces with explicit dark labels in every section. */
+.site.onphoto .head:not(.solid) .btn{color:var(--text-ink)}
+.site .crew .manage{--group-card-surface:var(--glass);--group-card-text:var(--card)}
+/* Header scroll states swap surface and text together, without a white-on-white fade. */
+.site .head .btn{transition:none}
