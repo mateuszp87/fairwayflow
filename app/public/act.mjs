@@ -14,7 +14,7 @@ const toPar = n => (n === 0 ? 'E' : n > 0 ? `+${n}` : `−${-n}`);
 const pct = v => (v && v[1] ? Math.round((v[0] / v[1]) * 100) : null);
 const TONES = ['c1', 'c2', 'c3', 'c4', 'c5'], toneOf = id => TONES[[...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
 const initials = name => String(name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-const Av = ({ who, size = 44 }) => html`<span class=${`av ${toneOf(who?.id)}`} style=${`width:${size}px;height:${size}px;font-size:${Math.round(size * 0.34)}px`} aria-hidden="true">${initials(who?.name)}</span>`;
+export const Av = ({ who, size = 44 }) => html`<span class=${`av ${toneOf(who?.id)}`} style=${`width:${size}px;height:${size}px;font-size:${Math.round(size * 0.34)}px`} aria-hidden="true">${initials(who?.name)}</span>`;
 const Dots = () => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>`;
 const an = n => (n === 11 || n === 18 || String(n).startsWith('8') ? 'an' : 'a');
 const kind = (s, p) => (s - p < 0 ? 'bi' : s - p === 0 ? '' : s - p === 1 ? 'bo' : 'db');

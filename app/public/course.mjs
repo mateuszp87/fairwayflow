@@ -80,7 +80,7 @@ function History({ map, past, full, memory, onClose, onHole }) {
 
 // Walk the holes, the scorecard and your history: three rows, and the pages they open. The course page and the Clubhouse share them.
 export function useCourse({ map, tee, r, grid, photo = true, setLook, setOpen, memory, redraw, fixed, like }) {
-  const [pick, set] = useState(tee.name), [at, setAt] = useState(1), [show, open] = useState(null), T = map.tees.find(x => x.name === pick) || tee, past = useMemo(() => (memory ? R.sampleRounds(map).slice(0, 4) : R.pastRounds().filter(x => x.course === map.id)), [map.id, r?.done]), full = past.filter(x => x.holes === map.holes.length), best = full.length ? Math.min(...full.map(x => x.strokes)) : null;
+  const [pick, set] = useState(tee.name), [at, setAt] = useState(1), [show, open] = useState(() => { const v = saved.get('ff-show'); if (v) saved.set('ff-show', null); return v === 'card' ? 'card' : null; }) /* Home's Scorecard button opens straight to the paper card */, T = map.tees.find(x => x.name === pick) || tee, past = useMemo(() => (memory ? R.sampleRounds(map).slice(0, 4) : R.pastRounds().filter(x => x.course === map.id)), [map.id, r?.done]), full = past.filter(x => x.holes === map.holes.length), best = full.length ? Math.min(...full.map(x => x.strokes)) : null;
   const choose = name => { set(name); if (!memory) saved.set('ff-tee', name); redraw?.(n => n + 1); }, close = () => open(null), walk = h => { setAt(h); open('walk'); }; useBack(!memory && !!show, close);
   const row = (k, pic, label, sub, off) => html`<li><button disabled=${off} onClick=${() => open(k)}><i><${Icon} name=${pic}/></i><span><b>${label}</b>${sub}</span>${off ? '' : html`<${Icon} name="chevron-right"/>`}</button></li>`;
   return { T, open, walk,
