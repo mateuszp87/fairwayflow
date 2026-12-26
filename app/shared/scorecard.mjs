@@ -3,7 +3,8 @@
 // name, so nothing is used on trust. A card has to fit the holes on the map: the same pars, and yards that rise and fall with the real holes.
 import { YARDS, lengthOf } from './osm.mjs';
 
-const API = 'https://api.opengolfapi.org/v1/courses', SMALL = new Set(['golf', 'course', 'club', 'country', 'the', 'and', 'at', 'of', 'links', 'cc', 'gc', 'resort', 'municipal']);
+// They moved to /api/v1 in 2026; the old /v1 address still answers but always with an empty list. Ask the new one, then the old.
+const API = 'https://api.opengolfapi.org/api/v1/courses', OLD = 'https://api.opengolfapi.org/v1/courses', SMALL = new Set(['golf', 'course', 'club', 'country', 'the', 'and', 'at', 'of', 'links', 'cc', 'gc', 'resort', 'municipal']);
 export const CARD_HOST = 'https://api.opengolfapi.org', CARD_BY = 'OpenGolfAPI';
 const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w && !SMALL.has(w));
 const middle = list => { const a = [...list].sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : NaN; };
@@ -64,18 +65,25 @@ export function withCard(map, card, from = {}) {
 // A card that names a different one of those than the map does is another course at the same club.
 const SIDE = /^(black|green|red|blue|yellow|white|gold|orange|silver|north|south|east|west|old|new|lakes?|hills?|links|dunes|ocean|valley|mountain|championship|executive|[1-9]|no[1-9])$/;
 export const otherCourse = (a, b) => { const tag = s => new Set(String(s || '').toLowerCase().replace(/no\.?\s*(\d)/g, 'no$1').replace(/#\s*(\d)/g, 'no$1').split(/[^a-z0-9]+/).filter(w => SIDE.test(w)).map(w => w.replace(/^no/, ''))), x = tag(a), y = tag(b); return x.size > 0 && y.size > 0 && ![...x].some(w => y.has(w)); };
+// Either shape of reply: a bare list or one inside holes/tees, with number or hole for the hole's number.
+const holesOf = j => j && { holes: (Array.isArray(j) ? j : j.holes || []).map(h => ({ ...h, number: h.number ?? h.hole, handicap_index: h.handicap_index ?? h.handicap })) };
+const teesOf = j => j && { tees: Array.isArray(j) ? j : j.tees || [] };
 export async function findCard(map, { get = fetch, say } = {}) {
   const o = map.origin; if (!o) return null; const lat = o.lat - (map.h / 2 - o.pad) / o.my, lon = o.lon + (map.w / 2 - o.pad) / o.mx, ask = async u => { const r = await get(u); if (!r.ok) throw new Error(`card ${r.status}`); return r.json(); };
-  const near = (await ask(`${API}/search?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius_mi=5&limit=50`)).courses || [], words = new Set(plain(map.name));
+  // The new list calls them course_name, lat and lng; the old one name, latitude and longitude.
+  const tidy = j => (j?.courses || []).map(c => ({ ...c, name: c.name ?? c.course_name, latitude: c.latitude ?? c.lat, longitude: c.longitude ?? c.lng }));
+  let base = API, near; try { near = tidy(await ask(`${API}/search?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius_mi=5&limit=50`)); } catch { near = []; }
+  if (!near.length) { base = OLD; near = tidy(await ask(`${OLD}/search?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius_mi=5&limit=50`)); }
+  const words = new Set(plain(map.name));
   const far = c => Math.hypot((c.latitude - lat) * 69, (c.longitude - lon) * 69 * Math.cos((lat * Math.PI) / 180)), like = c => { const w = plain(c.name); return w.filter(x => words.has(x)).length / Math.max(1, Math.min(w.length, words.size)); };
   // The list by place can miss one in a busy golf town, so ask by name too.
-  if (words.size && !near.some(c => like(c) > 0.6 && far(c) < 4)) for (const c of (await ask(`${API}/search?q=${encodeURIComponent([...words].join(' '))}&limit=50`).catch(() => ({}))).courses || []) if (far(c) < 8 && !near.some(x => x.id === c.id)) near.push(c);
+  if (words.size && !near.some(c => like(c) > 0.6 && far(c) < 4)) for (const c of tidy(await ask(`${base}/search?q=${encodeURIComponent([...words].join(' '))}&limit=50`).catch(() => ({})))) if (far(c) < 8 && !near.some(x => x.id === c.id)) near.push(c);
   const order = near.map(c => ({ c, score: like(c) * 3 - far(c) })).filter(x => x.score > -2.5).sort((a, b) => b.score - a.score).slice(0, 4); let best = null;
   for (const { c, score } of order) {
     if (otherCourse(map.name, c.name)) { say?.(c.name, 'a different course at the same club'); continue; }
-    const holes = await ask(`${API}/${c.id}/holes`).catch(() => null); if (!holes?.holes?.length) { say?.(c.name, 'no holes'); continue; }
+    const holes = holesOf(await ask(`${base}/${c.id}/holes`).catch(() => null)); if (!holes?.holes?.length) { say?.(c.name, 'no holes'); continue; }
     const bare = readCard(holes, null, map.holes.length); if (!bare) { say?.(c.name, 'holes do not line up'); continue; }
-    const tees = await ask(`${API}/${c.id}/tees`).catch(() => null), card = readCard(holes, tees, map.holes.length); let fit = fits(map, card, like(c) > 0.9); if (!fit && like(c) > 0.6) { const order = reorder(map, card); if (order) { card.order = order; fit = 1; } } say?.(c.name, fit ? `fits ${fit.toFixed(2)}` : 'does not fit');
+    const tees = teesOf(await ask(`${base}/${c.id}/tees`).catch(() => null)), card = readCard(holes, tees, map.holes.length); let fit = fits(map, card, like(c) > 0.9); if (!fit && like(c) > 0.6) { const order = reorder(map, card); if (order) { card.order = order; fit = 1; } } say?.(c.name, fit ? `fits ${fit.toFixed(2)}` : 'does not fit');
     if (fit && (!best || fit + score * 0.1 > best.rank)) best = { card, id: c.id, name: c.name, rank: fit + score * 0.1 }; if (fit > 1.2 && like(c) > 0.6) break;
   }
   return best;

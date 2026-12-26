@@ -75,5 +75,19 @@ export async function nightly({ store, ask, budget = 30, now = Date.now() }) {
   return { used, done };
 }
 
+// Every US course, a few at a time: tops the queue up from the full course list (the same list the app searches),
+// courses with holes already drawn first. A cursor walks the list once; courses already stored or queued are skipped.
+// After the whole list it starts again 30 days later, for courses not found the first time or rated since.
+const NOT_A_COURSE = /^#|\b(\d+(st|nd|rd|th)? tee|tee (red|white|blue|black|gold)|putting|practice|hole \d|mini(ature)? golf|disc golf|frisbee|footgolf|putt[- ]putt)\b|^driving range|driving range$|green$/i;
+export async function feedQueue({ store, list, take, now = Date.now() }) {
+  const queue = (await store.get('queue')) || {}, ready = Object.values(queue).filter(q => !(q.retry > now)).length; if (ready >= take) return { added: 0, at: (await store.get('cursor')) || 0 };
+  let at = (await store.get('cursor')) || 0, added = 0; const lap = (await store.get('lap')) || 0;
+  if (at >= list.length) { if (now - lap < 30 * 864e5) return { added: 0, at }; at = 0; }
+  const order = list.filter(c => c?.id && c.name && !NOT_A_COURSE.test(c.name)).sort((a, b) => (b.holes > 0) - (a.holes > 0) || String(a.id).localeCompare(String(b.id)));
+  while (added < take - ready && at < order.length) { const c = order[at++], k = keyOf(c); if (queue[k] || (await store.get(`c:${k}`))) continue; queue[k] = { id: c.id, name: c.name, region: c.region || '', state: stateOf(c.region), lat: c.lat, lon: c.lon, want: 0, at: now }; added++; }
+  if (at >= order.length) { at = list.length; await store.put('lap', now); }
+  await store.put('queue', queue); await store.put('cursor', at); return { added, at };
+}
+
 // The queue key for a course: its id in our app, or for the starter list a name and state.
 export const keyOf = c => (c.id ? String(c.id) : `${words(c.name).join('-')}@${c.state}`).slice(0, 80);

@@ -5,6 +5,8 @@
 //
 // store: get(key), put(key, value), del(key). One copy of this runs at a time (one Durable Object, or the one Node server).
 
+import { postOf, playedLike, toughness, weekOf, rude, cleanText } from '../shared/act.mjs';
+
 const enc = new TextEncoder(), b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 export const hash = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(String(s))));
@@ -49,8 +51,8 @@ export function cleanSummary(s = {}) {
 const nameOk = s => str(s, 40);
 const userOk = s => (/^[a-z0-9_.]{3,20}$/.test(String(s || '')) ? String(s) : '');
 
-export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove|invite|round)|friends\/invite\/clear)$/;
-export function createGolfers({ store, google = '', apple = '', dev = false, origins = ['capacitor://localhost', 'https://localhost'], keyFor = keyring(), now = () => Date.now() }) {
+export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove|invite|round)|friends\/invite\/clear|act\/(feed|post|live|nice|comment|uncomment|hide|report|block|unblock|watch|seen|week|news|join)|admin\/(reports|decide|news))$/;
+export function createGolfers({ store, google = '', apple = '', dev = false, adminCode = '', mail = null, origins = ['capacitor://localhost', 'https://localhost'], keyFor = keyring(), now = () => Date.now() }) {
   const aud = { google: String(google).split(',').map(s => s.trim()).filter(Boolean), apple: String(apple).split(',').map(s => s.trim()).filter(Boolean) };
   const tries = new Map(), stop = (status, error) => { const e = new Error(error); e.status = status; throw e; };
   const slow = (ip, max = 20) => { const t = tries.get(ip) || { n: 0, at: now() }; if (now() - t.at > 60e3) { t.n = 0; t.at = now(); } tries.set(ip, t); if (++t.n > max) stop(429, 'Too many tries. Wait a minute and try again.'); if (tries.size > 5000) tries.clear(); };
@@ -70,7 +72,7 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
     const h = await hash(t), s = await get(`s:${h}`); if (!s || s.until < now()) { if (s) await del(`s:${h}`); stop(401, 'Your sign-in ran out. Sign in again.'); }
     const u = await get(`u:${s.uid}`); if (!u) stop(401, 'Sign in first.'); return { u, h };
   }
-  const mine = u => ({ id: u.id, name: u.name, user: u.user, code: u.code, share: u.share, backedUp: u.backedUp || null });
+  const mine = u => ({ id: u.id, name: u.name, user: u.user, code: u.code, share: { live: true, ...u.share }, notify: { friends: true, ...u.notify }, blocked: (u.blocked || []).length, backedUp: u.backedUp || null });
   const face = u => ({ id: u.id, name: u.name || 'A golfer', user: u.user || '' });
   const seen = u => ({ ...face(u), hi: u.share?.hc ? u.summary?.hi ?? null : null, last: u.share?.rounds ? u.summary?.last || null : null, scores: u.share?.rounds ? u.summary?.scores || [] : [], rounds: u.share?.rounds ? u.summary?.rounds || 0 : null });
   const drop = (list, id) => (list || []).filter(x => x !== id);
@@ -78,12 +80,64 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
   async function remove(u) {
     for (const id of new Set([...(u.friends || []), ...(u.in || []), ...(u.out || [])])) await unlink(u, id);
     for (const s of u.sess || []) await del(`s:${s.h}`);
-    await del(`code:${u.code}`); await del(u.who); await del(`r:${u.id}`); await del(`u:${u.id}`);
+    await del(`code:${u.code}`); await del(u.who); await del(`r:${u.id}`); await del(`act:${u.id}`); await del(`u:${u.id}`);
   }
+
+
+  // ---------- Activity ----------
+  // Each golfer's rounds as friends see them, the round they are playing now, and what friends said about them, in act:<id>.
+  // Only friends see any of it, only while the golfer shares rounds, and never anyone either of them has blocked.
+  const POSTS = 40, LIVE_FOR = 2 * 3600e3, DAY_COMMENTS = 40, DAY_REPORTS = 20;
+  const actOf = async id => (await get(`act:${id}`)) || { posts: [], live: null };
+  async function repost(uid, rounds) {
+    const a = await actOf(uid), was = new Map(a.posts.map(x => [x.id, x])), recent = rounds.filter(r => r && r.when > now() - 120 * DAY).slice(0, POSTS), out = [];
+    for (const r of recent) { const p = postOf(r, rounds); if (!p) continue; const old = was.get(p.id); out.push({ ...p, nice: old?.nice || [], comments: old?.comments || [], hidden: !!old?.hidden }); }
+    a.posts = out.sort((x, y) => y.when - x.when).slice(0, POSTS); await put(`act:${uid}`, a);
+  }
+  const blockedPair = (a, b) => (a.blocked || []).includes(b.id) || (b.blocked || []).includes(a.id);
+  const shares = x => x.share?.rounds !== false;
+  // Who may see whose activity: yourself, and friends who share, minus blocks.
+  async function circle(u) { const list = [u]; for (const id of u.friends || []) { const f = await get(`u:${id}`); if (f && shares(f) && !blockedPair(u, f)) list.push(f); } return list; }
+  async function postFor(u, owner, id) {
+    const o = owner === u.id ? u : await get(`u:${owner}`); if (!o || (o.id !== u.id && (!u.friends.includes(o.id) || !shares(o) || blockedPair(u, o)))) stop(404, 'That round is not there any more.');
+    const a = await actOf(o.id), p = a.posts.find(x => x.id === id); if (!p || (p.hidden && o.id !== u.id)) stop(404, 'That round is not there any more.'); return { o, a, p };
+  }
+  const seenComments = (u, p, owner) => (p.comments || []).filter(c => !c.gone && (!c.held || c.by === u.id) && !(owner.blocked || []).includes(c.by) && !(u.blocked || []).includes(c.by));
+  const showPost = (u, owner, p, full = false) => { const cs = seenComments(u, p, owner); return { ...p, nice: undefined, comments: undefined, who: face(owner), mine: owner.id === u.id, niceCount: (p.nice || []).length, iNice: (p.nice || []).includes(u.id), niceBy: (p.nice || []).slice(-3), commentCount: cs.length, played: playedLike(p, p.hi), tough: toughness(p.rate || p.est), ...(full ? { comments: cs.map(c => ({ id: c.id, by: c.by, name: c.name, text: c.text, at: c.at, ...(c.held ? { held: true } : {}), mine: c.by === u.id })) } : {}) }; };
+  const liveView = (owner, l, u) => ({ who: face(owner), ...l, watch: undefined, watching: (l.watch || []).includes(u.id), quiet: Math.round((now() - l.at) / 60e3) });
+  const daily = (u, k, max, msg) => { const today = Math.floor(now() / DAY); u[k] = u[k]?.day === today ? u[k] : { day: today, n: 0 }; if (++u[k].n > max) stop(429, msg); };
+  async function note(id, n) { const t = await get(`u:${id}`); if (!t) return; if (n.kind === 'finished' && t.notify?.friends === false) return; t.notes = [{ id: rand(6), at: now(), ...n }, ...(t.notes || [])].slice(0, 40); await put(`u:${id}`, t); }
+  // Our own posts: challenges, what is new in the app, tips. Two to start with, until we write more on the review page.
+  const NEWS = [
+    { id: 'last-nine-2026', kind: 'challenge', title: 'Last nine of the year', body: 'Play 9 holes before New Year\'s Day. Finish and it goes on your profile.', holes: 9, from: Date.UTC(2026, 11, 20), ends: Date.UTC(2027, 0, 2, 8), photo: 'photos/real/golden.webp', at: Date.UTC(2026, 11, 20) },
+    { id: 'dark-mode', kind: 'feature', title: 'Dark mode is here', body: 'Pick Light, Dark or Match phone in Settings, under Look.', at: Date.UTC(2026, 11, 24, 18) },
+    { id: 'course-map', kind: 'feature', title: 'Every course in the US, on one map', body: 'Tap Map on the home screen to find a round anywhere.', at: Date.UTC(2026, 11, 23, 18) },
+  ];
+  const newsList = async () => (await get('news')) || NEWS;
+  const adminOk = (req, ip) => { slow(ip, 10); const c = req.headers.get('x-admin-code') || ''; if (!adminCode || adminCode.length < 12 || c !== adminCode) stop(401, 'Wrong review code.'); };
 
   // ---------- Requests ----------
   async function route(req, ip) {
     const p = new URL(req.url).pathname, m = req.method, text = m === 'GET' || m === 'DELETE' ? '' : await req.text(), raw = text ? (() => { try { return JSON.parse(text); } catch { return stop(400, 'That was not readable.'); } })() : {}, body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    // ---------- The review page: reports and our own posts. Needs the ADMIN_CODE secret, not a golfer's sign-in. ----------
+    if (p.startsWith('/api/admin/')) {
+      adminOk(req, ip); const reports = (await get('reports')) || [];
+      if (p === '/api/admin/reports' && m === 'GET') return { reports: reports.slice(0, 200) };
+      if (p === '/api/admin/decide' && m === 'POST') {
+        const r = reports.find(x => x.id === String(body.id || '')); if (!r) stop(404, 'That report is gone.'); r.open = false; r.done = body.remove ? 'removed' : 'kept'; r.doneAt = now();
+        const a = await actOf(r.owner), post = a.posts.find(x => x.id === r.post), c = post?.comments?.find(x => x.id === r.cid);
+        if (c) { if (body.remove) { c.gone = true; c.text = ''; } else { c.held = false; c.cleared = true; } await put(`act:${r.owner}`, a); }
+        for (const x of reports) if (x.open && x.owner === r.owner && x.post === r.post && x.cid === r.cid) { x.open = false; x.done = r.done; x.doneAt = now(); }
+        await put('reports', reports); return { ok: true };
+      }
+      if (p === '/api/admin/news') {
+        let list = await newsList();
+        if (m === 'GET') return { news: list };
+        if (m === 'POST') { const n = body.item || {}, kind = ['challenge', 'feature', 'tip', 'course'].includes(n.kind) ? n.kind : 'feature', item = { id: String(n.id || rand(5)).replace(/[^\w-]/g, '').slice(0, 40) || rand(5), kind, title: cleanText(n.title, 80), body: cleanText(n.body, 300), at: now(), ...(kind === 'challenge' ? { holes: num(n.holes, 9, 72) || 9, from: num(n.from, 0, 9e15) || now(), ends: num(n.ends, 0, 9e15) || now() + 7 * DAY } : {}) }; if (!item.title) stop(400, 'Give it a title.'); list = [item, ...list.filter(x => x.id !== item.id)].slice(0, 60); await put('news', list); return { news: list }; }
+        if (m === 'DELETE') { list = list.filter(x => x.id !== new URL(req.url).searchParams.get('id')); await put('news', list); return { news: list }; }
+      }
+      stop(404, 'Not found.');
+    }
     if (p === '/api/auth/config' && m === 'GET') return { google: aud.google[0] || null, apple: aud.apple[0] || null, dev: !!dev };
     if (p === '/api/auth/google' || p === '/api/auth/apple') {
       if (m !== 'POST') stop(405, 'Not allowed.'); slow(ip); const provider = p.slice(10); if (!aud[provider].length) stop(404, 'That sign-in is not set up.');
@@ -97,7 +151,7 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
     if (p === '/api/me') {
       if (m === 'GET') return mine(u);
       if (m === 'DELETE') { await remove(u); return { ok: true, deleted: true }; }
-      if (m === 'PUT') { if ('name' in body) u.name = nameOk(body.name); if ('user' in body) u.user = userOk(body.user); if (body.share) u.share = { hc: body.share.hc !== false, rounds: body.share.rounds !== false }; await save(); return mine(u); }
+      if (m === 'PUT') { if ('name' in body) u.name = nameOk(body.name); if ('user' in body) u.user = userOk(body.user); if (body.share) u.share = { hc: body.share.hc !== false, rounds: body.share.rounds !== false, live: body.share.live !== false }; if (body.notify) u.notify = { friends: body.notify.friends !== false }; await save(); return mine(u); }
     }
     if (p === '/api/me/code' && m === 'POST') { await del(`code:${u.code}`); u.code = await freshCode(u.id); await save(); return mine(u); }
     if (p === '/api/me/rounds') {
@@ -105,7 +159,7 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
       if (m === 'PUT') {
         const rounds = Array.isArray(body.rounds) ? body.rounds.filter(r => r && typeof r === 'object' && typeof r.id === 'string' && r.id.length <= 80).slice(0, 2000) : stop(400, 'Which rounds?');
         if (JSON.stringify(rounds).length > 1_200_000) stop(413, 'That is too much at once.');
-        await put(`r:${u.id}`, { rounds, at: now() }); u.summary = cleanSummary(body.summary); u.backedUp = now(); if (Array.isArray(body.took) && u.inbox?.length) u.inbox = u.inbox.filter(x => !body.took.includes(x.round.id)); await save(); return { ok: true, backedUp: u.backedUp, count: rounds.length };
+        await put(`r:${u.id}`, { rounds, at: now() }); await repost(u.id, rounds); u.summary = cleanSummary(body.summary); u.backedUp = now(); if (Array.isArray(body.took) && u.inbox?.length) u.inbox = u.inbox.filter(x => !body.took.includes(x.round.id)); await save(); return { ok: true, backedUp: u.backedUp, count: rounds.length };
       }
     }
     if (p === '/api/friends' && m === 'GET') {
@@ -147,6 +201,75 @@ export function createGolfers({ store, google = '', apple = '', dev = false, ori
       return { ok: true };
     }
     if (p === '/api/friends/remove' && m === 'POST') { await unlink(u, String(body.id || '')); await save(); return { ok: true }; }
+    // ---------- Activity ----------
+    const q = new URL(req.url).searchParams;
+    if (p === '/api/act/feed' && m === 'GET') {
+      const before = num(+q.get('before'), 1, 9e15) || Infinity, people = await circle(u), posts = [], playing = [];
+      for (const o of people) { const a = await actOf(o.id); for (const x of a.posts) if (!x.hidden && x.when < before) posts.push(showPost(u, o, x)); const l = a.live; if (l && o.id !== u.id && o.share?.live !== false && !l.done && !l.left && now() - l.at < LIVE_FOR) playing.push(liveView(o, l, u)); }
+      posts.sort((x, y) => y.when - x.when); const page = posts.slice(0, 15);
+      const invites = (u.invites || []).filter(x => x.until > now() && u.friends.includes(x.from.id)), notes = (u.notes || []).filter(n => !n.seen);
+      return { posts: page, more: posts.length > page.length ? page.at(-1).when : null, playing: playing.sort((x, y) => y.at - x.at), friends: (u.friends || []).length, asks: (u.in || []).length, invites: invites.length, notes };
+    }
+    if (p === '/api/act/post' && m === 'GET') { const { o, p: x } = await postFor(u, String(q.get('owner') || ''), String(q.get('id') || '')); return { post: showPost(u, o, x, true) }; }
+    if (p === '/api/act/live') {
+      const a = await actOf(u.id);
+      if (m === 'GET') { const o = await get(`u:${String(q.get('owner') || '')}`); if (!o || !u.friends.includes(o.id) || !shares(o) || o.share?.live === false || blockedPair(u, o)) stop(404, 'That round is not there any more.'); const l = (await actOf(o.id)).live; if (!l || now() - l.at > LIVE_FOR) stop(404, 'That round is over.'); return { live: liveView(o, l, u) }; }
+      if (m === 'PUT') {
+        const v = body.live; if (v === null) { a.live = null; await put(`act:${u.id}`, a); return { ok: true }; }
+        if (!v || typeof v !== 'object' || typeof v.id !== 'string') stop(400, 'Which round?');
+        const line = (Array.isArray(v.line) ? v.line : []).slice(0, 18).map(x => [num(x?.[0], 1, 18), num(x?.[1], 3, 6), num(x?.[2], 1, 15)]).filter(x => x[0] && x[1] && x[2]);
+        const same = a.live?.id === v.id.slice(0, 80), l = { id: v.id.slice(0, 80), course: str(String(v.course ?? ''), 40), name: str(v.name, 80) || 'A golf course', tee: str(v.tee, 30), size: num(v.size, 9, 18) || 18, plan: num(v.plan, 1, 18) || 18, began: num(v.began, 0, 9e15) || now(), line, hole: num(v.hole, 1, 18), strokes: line.reduce((n, x) => n + x[2], 0), par: line.reduce((n, x) => n + x[1], 0), finish: num(v.finish, 0, 9e15), pace: num(v.pace, -120, 240), done: !!v.done, left: !!v.left, at: now(), watch: same ? a.live.watch || [] : [], cheers: same ? a.live.cheers || [] : [] };
+        if (l.done && !(same && a.live.done)) for (const id of l.watch) await note(id, { kind: 'finished', from: face(u), text: `${l.strokes} at ${l.name}`, post: l.id });
+        a.live = l; await put(`act:${u.id}`, a); return { ok: true };
+      }
+    }
+    if (p === '/api/act/watch' && m === 'POST') {
+      const o = await get(`u:${String(body.owner || '')}`); if (!o || !u.friends.includes(o.id) || blockedPair(u, o)) stop(404, 'That round is not there any more.'); const a = await actOf(o.id); if (!a.live) stop(404, 'That round is over.');
+      if (body.cheer) { if (!(a.live.cheers || []).some(c => c.by === u.id && c.hole === (num(body.hole, 0, 18) || 0))) a.live.cheers = [...(a.live.cheers || []), { by: u.id, name: u.name || 'A friend', hole: num(body.hole, 0, 18) || 0, at: now() }].slice(-60); }
+      else a.live.watch = body.on ? [...new Set([...(a.live.watch || []), u.id])] : (a.live.watch || []).filter(x => x !== u.id);
+      await put(`act:${o.id}`, a); return { watching: a.live.watch.includes(u.id) };
+    }
+    if (p === '/api/act/nice' && m === 'POST') { const { o, a, p: x } = await postFor(u, String(body.owner || ''), String(body.id || '')); x.nice = (x.nice || []).includes(u.id) ? x.nice.filter(i => i !== u.id) : [...(x.nice || []), u.id].slice(-500); await put(`act:${o.id}`, a); return { niceCount: x.nice.length, iNice: x.nice.includes(u.id) }; }
+    if (p === '/api/act/comment' && m === 'POST') {
+      const text = cleanText(body.text, 280); if (!text) stop(400, 'Write something first.'); daily(u, 'saidToday', DAY_COMMENTS, 'That is a lot of comments for one day. Try again tomorrow.'); await save();
+      const { o, a, p: x } = await postFor(u, String(body.owner || ''), String(body.id || '')), c = { id: rand(6), by: u.id, name: u.name || 'A friend', text, at: now(), ...(rude(text) ? { held: true, filter: true } : {}) };
+      x.comments = [...(x.comments || []), c].slice(-200); await put(`act:${o.id}`, a);
+      if (c.held) { const reports = (await get('reports')) || []; reports.unshift({ id: rand(6), at: now(), by: { id: 'filter', name: 'Word filter' }, owner: o.id, post: x.id, cid: c.id, text, writer: face(u), why: 'Word filter', open: true }); await put('reports', reports.slice(0, 1000)); }
+      if (o.id !== u.id && !c.held) await note(o.id, { kind: 'comment', from: face(u), text: text.slice(0, 80), post: x.id });
+      return { comment: { ...c, mine: true, filter: undefined } };
+    }
+    if (p === '/api/act/uncomment' && m === 'POST') { const { o, a, p: x } = await postFor(u, String(body.owner || ''), String(body.id || '')), c = (x.comments || []).find(y => y.id === String(body.cid || '')); if (!c || (c.by !== u.id && o.id !== u.id)) stop(404, 'That comment is gone.'); c.gone = true; c.text = ''; await put(`act:${o.id}`, a); return { ok: true }; }
+    if (p === '/api/act/hide' && m === 'POST') { const a = await actOf(u.id), x = a.posts.find(y => y.id === String(body.id || '')); if (!x) stop(404, 'That round is not there.'); x.hidden = body.hidden !== false; await put(`act:${u.id}`, a); return { hidden: x.hidden }; }
+    if (p === '/api/act/report' && m === 'POST') {
+      daily(u, 'reportsToday', DAY_REPORTS, 'Thanks. We have plenty from you today and will look at them.'); await save();
+      const { o, a, p: x } = await postFor(u, String(body.owner || ''), String(body.id || '')), cid = body.cid ? String(body.cid) : null, c = cid ? (x.comments || []).find(y => y.id === cid && !y.gone) : null; if (cid && !c) stop(404, 'That comment is gone.');
+      const why = cleanText(body.why, 120) || 'Not given', writer = c ? face((await get(`u:${c.by}`)) || { id: c.by, name: c.name }) : face(o), r = { id: rand(6), at: now(), by: face(u), owner: o.id, post: x.id, cid, text: c ? c.text : `${x.name}: ${x.strokes} (${o.name || 'golfer'})`, writer, why, open: true };
+      if (c) { c.held = true; await put(`act:${o.id}`, a); } // hidden from everyone but its writer until we have looked
+      const reports = (await get('reports')) || []; reports.unshift(r); await put('reports', reports.slice(0, 1000));
+      try { await mail?.({ kind: 'report', name: u.name || 'A golfer', note: `${c ? 'Comment' : 'Round'} by ${writer.name}: "${r.text}"\nReason: ${why}\nReview it on the review page: /review.html`, at: new Date(now()).toISOString() }); } catch { /* the review page still has it */ }
+      return { ok: true };
+    }
+    if (p === '/api/act/block' && m === 'POST') { const id = String(body.id || ''); if (!id || id === u.id) stop(400, 'Who?'); await unlink(u, id); u.blocked = [...new Set([...(u.blocked || []), id])].slice(-500); await save(); return { ok: true }; }
+    if (p === '/api/act/unblock' && m === 'POST') { u.blocked = (u.blocked || []).filter(x => x !== String(body.id || '')); await save(); return { ok: true }; }
+    if (p === '/api/act/seen' && m === 'POST') { u.notes = (u.notes || []).map(n => ({ ...n, seen: true })); await save(); return { ok: true }; }
+    if (p === '/api/act/week' && m === 'GET') {
+      const tz = num(+q.get('tz'), -900, 900) ?? 0, w = weekOf(now(), tz), people = await circle(u), rows = [];
+      for (const o of people) { const a = await actOf(o.id), mineWeek = a.posts.filter(x => !x.hidden && x.when >= w.start && x.when < w.end); if (!mineWeek.length) continue;
+        const scored = mineWeek.map(x => ({ x, pl: playedLike(x, x.hi) })).filter(y => y.pl).sort((y, z) => y.pl.value - z.pl.value), best = scored[0];
+        rows.push({ who: face(o), me: o.id === u.id, rounds: mineWeek.length, holes: mineWeek.reduce((n, x) => n + x.holes, 0), birdies: mineWeek.reduce((n, x) => n + (x.spread?.birdie || 0), 0), best: best ? { id: best.x.id, strokes: best.x.strokes, holes: best.x.holes, name: best.x.name, played: best.pl, tough: toughness(best.x.rate || best.x.est) } : null, hi: o.share?.hc !== false ? o.summary?.hi ?? null : null }); }
+      rows.sort((x, y) => (x.best ? x.best.played.value : 999) - (y.best ? y.best.played.value : 999));
+      const others = rows.filter(r => r.best), improved = others.filter(r => Number.isFinite(r.hi)).map(r => ({ r, by: Math.round(72 + r.hi - r.best.played.value) })).filter(x => x.by > 0).sort((x, y) => y.by - x.by)[0];
+      const most = k => [...rows].sort((x, y) => y[k] - x[k])[0], me = rows.find(r => r.me), my = (await actOf(u.id)).posts.filter(x => !x.hidden && x.when >= w.start && x.when < w.end), full = my.filter(x => x.holes === 18);
+      return { from: w.start, to: w.end, board: rows, friends: (u.friends || []).length,
+        you: { rounds: my.length, holes: my.reduce((n, x) => n + x.holes, 0), best: full.length ? Math.min(...full.map(x => x.strokes)) : null, average: full.length ? Math.round(full.reduce((n, x) => n + x.strokes, 0) / full.length) : null, birdies: my.reduce((n, x) => n + (x.spread?.birdie || 0), 0) },
+        awards: [improved && { kind: 'improved', who: improved.r.who, by: improved.by }, most('holes')?.holes && rows.length > 1 && { kind: 'holes', who: most('holes').who, n: most('holes').holes }, most('birdies')?.birdies && rows.length > 1 && { kind: 'birdies', who: most('birdies').who, n: most('birdies').birdies }].filter(Boolean), mine: !!me };
+    }
+    if (p === '/api/act/news' && m === 'GET') {
+      const list = await newsList(), out = [];
+      for (const n of list) { if (n.kind !== 'challenge') { out.push(n); continue; } const c = (await get(`chal:${n.id}`)) || { in: {} }, joined = !!c.in[u.id], since = Math.max(n.from || 0, c.in[u.id] || 0), a = joined ? await actOf(u.id) : null, holes = a ? a.posts.filter(x => x.when >= since && x.when < n.ends).reduce((k, x) => k + x.holes, 0) : 0, friendsIn = (u.friends || []).filter(id => c.in[id]); out.push({ ...n, joined, done: Math.min(holes, n.holes), friendsIn: friendsIn.length, open: now() < n.ends }); }
+      return { news: out.sort((x, y) => y.at - x.at) };
+    }
+    if (p === '/api/act/join' && m === 'POST') { const n = (await newsList()).find(x => x.id === String(body.id || '') && x.kind === 'challenge'); if (!n || now() > n.ends) stop(404, 'That challenge is over.'); const c = (await get(`chal:${n.id}`)) || { in: {} }; if (body.out) delete c.in[u.id]; else c.in[u.id] ||= now(); await put(`chal:${n.id}`, c); return { joined: !!c.in[u.id] }; }
     stop(404, 'Not found.');
   }
 

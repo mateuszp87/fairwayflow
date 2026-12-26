@@ -14,7 +14,7 @@ for (const d of ['small/']) for (const f of fs.readdirSync(new URL(`photos/${d}`
 fs.mkdirSync(new URL('photos/real/', to), { recursive: true }); fs.cpSync(new URL('photos/real/tee-small.webp', from), new URL('photos/real/tee-small.webp', to));
 fs.writeFileSync(new URL('app.css', to), fs.readFileSync(new URL('app.css', from), 'utf8').replaceAll('url(/fonts/', 'url(fonts/'));
 fs.cpSync(new URL('photos/real/golden.webp', from), new URL('photos/real/golden.webp', to));
-fs.cpSync(new URL('book.css', from), new URL('book.css', to));
+fs.writeFileSync(new URL('book.css', to), fs.readFileSync(new URL('book.css', from), 'utf8').replaceAll('url(/fonts/', 'url(fonts/'));
 const page = fs.readFileSync(new URL('play.html', from), 'utf8')
   .replace('<link rel="manifest" href="/manifest.webmanifest">\n', '').replaceAll('href="/', 'href="')
   .replace('<script type="module" src="/play-main.mjs"></script>', '<script src="app.js"></script>');

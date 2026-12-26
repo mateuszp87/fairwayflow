@@ -1,5 +1,6 @@
 // A golfer's own round: scores, clubs, distances and history. It all stays on the phone and works without signal.
 import * as H from '../shared/handicap.mjs';
+import { estRate, netScore } from '../shared/act.mjs';
 import { useState, useRef, useEffect } from './vendor/preact.js';
 import { saved } from './ui.mjs';
 import { beside, locate } from '../shared/walk.mjs';
@@ -183,7 +184,16 @@ export function season(list) {
   return { average: full.length ? Math.round(full.reduce((n, r) => n + r.strokes, 0) / full.length) : null, best: full.length ? Math.min(...full.map(r => r.strokes)) : null, putts: putt.length ? Math.round((putt.reduce((n, r) => n + r.putts, 0) / putt.reduce((n, r) => n + r.puttHoles, 0)) * 18) : null, fairways: rate('fairways'), greens: rate('greens'), miss: worst(ways, 'greens') || worst(off, 'fairways') };
 }
 // A round as it is kept in Rounds: the totals and every hole, without the shots.
-export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, ...(v.group?.length > 1 ? { group: v.group } : {}), ...(v.by ? { by: v.by } : {}), course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, size: map.holes.length, rate: rateFor(map, v.tee), line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0, map.holes[h - 1]?.hcp || 0]), took: seqOf(v).map((h, i, a) => { const s = v.marks?.[h], e = v.marks?.[a[i + 1]] || (i === a.length - 1 ? v.done : null); return s && e && e > s ? Math.round((e - s) / 60000) : null; }) }; };
+export const entry = (map, v) => { const t = totals(map, v); return { id: v.id, ...(v.group?.length > 1 ? { group: v.group } : {}), ...(v.by ? { by: v.by } : {}), course: v.course, name: v.name, region: v.region, when: v.done, strokes: t.strokes, par: t.par, minutes: v.began ? Math.round((v.done - v.began) / 60000) : null, ...stats(map, v), holes: t.holes, gap: v.type === 'practice' ? null : gap(map, v), type: v.type || 'casual', tee: v.tee, ride: v.ride || null, size: map.holes.length, rate: rateFor(map, v.tee), ...(() => { const n = netFor(map, v); return n ? { hi: n.hi, net: n.net, ...(n.est ? { est: n.rate } : {}) } : {}; })(), line: seqOf(v).map(h => [h, parOf(map, h), v.scores[h]?.strokes?.[0] || 0, map.holes[h - 1]?.hcp || 0]), took: seqOf(v).map((h, i, a) => { const s = v.marks?.[h], e = v.marks?.[a[i + 1]] || (i === a.length - 1 ? v.done : null); return s && e && e > s ? Math.round((e - s) / 60000) : null; }) }; };
+// Gross and net for a finished round (or nine). Net needs a handicap from before this round; if the tees have no rating,
+// one is worked out from their yards and the net is marked as estimated. The handicap itself never uses an estimate.
+export function netFor(map, v) {
+  const t = totals(map, v), size = seqOf(v).length; if (!t.holes || t.holes !== size || (size !== 18 && size !== 9)) return null;
+  const was = myIndex(pastRounds().filter(r => r.id !== v.id))?.value, hi = was === null || was === undefined || was === '' ? null : hcpNum(was); if (hi === null) return { gross: t.strokes, net: null, hi: null };
+  const real = rateFor(map, v.tee), est = real ? null : estFor(map, v.tee), n = netScore({ strokes: t.strokes, holes: size, hi, rate: real || est });
+  return { gross: t.strokes, net: n ? n.net : null, hi, est: !!n?.est, rate: real || est };
+}
+const estFor = (map, tee) => { const t = map.tees?.find(x => x.name === tee), n = map.holes.length, yards = t?.yards ? t.yards.slice(0, n).reduce((a, b) => a + (b || 0), 0) : null; return estRate(yards, map.holes.reduce((k, h) => k + h.par, 0), n === 9 ? 9 : 18, saved.get('ff-rate') === 'women'); };
 // The rating and slope of the tees, kept with the round so the handicap can be worked out again later without the map.
 const rateFor = (map, tee) => { const r = rateOf(map.tees.find(t => t.name === tee)); return r ? { cr: r[0], slope: r[1], par: map.holes.reduce((n, h) => n + h.par, 0) } : null; };
 // The whole group at the end: everyone on this phone and everyone who shared a card from theirs. Net uses each golfer's
@@ -231,12 +241,12 @@ export function roundLine(x, { memory = false } = {}) {
 
 // A picture of the finished card to share or keep.
 export async function cardPicture(map, r, minutesText, { from = null, line = '' } = {}) {
-  await Promise.all([document.fonts?.load('800 200px "Gabarito"'), document.fonts?.load('600 40px "DM Sans"'), document.fonts?.load('500 40px "DM Sans"'), document.fonts?.ready]).catch(() => {});
+  await Promise.all([document.fonts?.load('800 200px "Inter"'), document.fonts?.load('600 40px "Inter"'), document.fonts?.load('500 40px "Inter"'), document.fonts?.ready]).catch(() => {});
   try { return await drawCard(map, r, minutesText, from, line); } catch { return drawCard(map, r, minutesText, null, line); } /* a map that can't be copied falls back to the drawn course */
 }
 // 1080 x 1350, the recap card as a picture: the course behind the score, the round as a scorecard, four numbers, the name.
 function drawCard(map, r, minutesText, from, line) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), num = '"Gabarito",system-ui,sans-serif', body = '"DM Sans",system-ui,sans-serif';
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = totals(map, r), s = stats(map, r), num = '"Inter",system-ui,sans-serif', body = '"Inter",system-ui,sans-serif';
   const ink = '#181c19', soft = '#5c665e', rule = '#e2e0d8', red = '#b0442f', box = '#7d8a81', P = { x: 40, y: 40, w: 1000, h: 640 }, L = 90, R2 = 990;
   x.fillStyle = '#f6f5f0'; x.fillRect(0, 0, W, H);
   // the picture: whatever is behind the score on screen (photo or course map), else the course drawn in lines
