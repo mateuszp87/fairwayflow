@@ -230,6 +230,7 @@ export function roundLine(x, { memory = false } = {}) {
   if (!x?.holes || !x.strokes) return '';
   const here = shortName(x.name), all = memory ? [] : pastRounds().filter(o => o.id !== x.id && o.holes === x.holes && (!x.when || o.when < x.when)), same = all.filter(o => o.course === x.course).sort((a, b) => b.when - a.when);
   const shots = n => `${n} shot${n === 1 ? '' : 's'}`, avg = all.length >= 3 ? all.reduce((t, o) => t + o.strokes, 0) / all.length : null, vsAvg = avg === null ? 0 : Math.round(avg - x.strokes);
+  if (!same.length && !memory && pastRounds().some(o => o.id !== x.id && (o.course === x.course || shortName(o.name) === here) && (!x.when || o.when < x.when))) return ''; // been here before, just not over this many holes
   if (!same.length) return vsAvg >= 1 ? `Your first round at ${here}, and ${shots(vsAvg)} better than your average.` : `Your first round at ${here}.`;
   const best = Math.min(...same.map(o => o.strokes)), last = same[0].strokes;
   if (x.strokes < best) return `Your best round at ${here}, by ${shots(best - x.strokes)}.`;

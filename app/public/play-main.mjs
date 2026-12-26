@@ -14,8 +14,8 @@ import { GolfMap } from './map.mjs';
 import { groundOf } from '../shared/ground.mjs';
 import { Logo, Loading } from './walkers.mjs';
 import * as R from './round.mjs';
-import { Invites, useAccount } from './friends.mjs';
-import { Activity, useWaiting } from './act.mjs';
+import { Invites, useAccount, actApi } from './friends.mjs';
+import { Activity, useWaiting, Av } from './act.mjs';
 import { Safe, watch, flushReports } from './help.mjs';
 import { Ready } from './checkin.mjs';
 import { Welcome } from './welcome.mjs';
@@ -92,13 +92,35 @@ function Above({ c }) {
   return html`<div class="hm-photo" aria-hidden="true">${tiles}</div>`;
 }
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
-// The golfer's own numbers, from rounds on this phone. Nothing shows until there is a round.
-function Numbers({ onYou }) {
-  const list = R.pastRounds().filter(r => r.type !== 'practice'); if (!list.length) return null;
-  const idx = R.myIndex(list), last = [...list].sort((a, b) => b.when - a.when)[0], year = new Date().getFullYear(), thisYear = list.filter(r => new Date(r.when).getFullYear() === year).length;
-  const fw = list.reduce((n, r) => (r.fairways ? [n[0] + r.fairways[0], n[1] + r.fairways[1]] : n), [0, 0]), gr = list.reduce((n, r) => (r.greens ? [n[0] + r.greens[0], n[1] + r.greens[1]] : n), [0, 0]);
-  const tiles = [['sage', idx?.value ?? '–', 'Handicap'], ['sky', last.strokes || '–', 'Last round'], ['sand', thisYear, `Rounds in ${year}`], fw[1] ? ['clay', `${Math.round((100 * fw[0]) / fw[1])}%`, 'Fairways'] : gr[1] ? ['clay', `${Math.round((100 * gr[0]) / gr[1])}%`, 'Greens'] : ['clay', list.length, 'Rounds kept']];
-  return html`<section class="hm-golf"><div class="hm-head"><h2>Your golf</h2><button class="hm-link" onClick=${onYou}>All stats</button></div><div class="hm-tiles">${tiles.map(([tone, v, k]) => html`<button key=${k} class=${`hm-tile ${tone}`} onClick=${onYou}><b>${v}</b><small>${k}</small></button>`)}</div></section>`;
+// The golfer, first thing on Home: handicap and which way it went, the last round, and three numbers. Before any round, one line on what shows here.
+function YouCard({ onYou }) {
+  const list = R.pastRounds().filter(r => r.type !== 'practice');
+  if (!list.length) return html`<button class="hm-you hm-you0" onClick=${onYou}><span class="hm-yi"><${Icon} name="flag"/></span><span><b>Your golf shows up here</b><small>Handicap, best score and trend, after your first round.</small></span><${Icon} name="chevron-right"/></button>`;
+  const idx = R.myIndex(list), was = idx && !idx.own ? R.index(list.slice().sort((a, b) => b.when - a.when).slice(1)) : null, last = [...list].sort((a, b) => b.when - a.when)[0], year = new Date().getFullYear(), thisYear = list.filter(r => new Date(r.when).getFullYear() === year).length;
+  const move = was && idx ? Math.round((Number(idx.value) - Number(was.value)) * 10) / 10 : 0, full = list.filter(r => r.holes >= 18 && r.strokes), best = full.length ? Math.min(...full.map(r => r.strokes)) : null;
+  const fw = list.reduce((n, r) => (r.fairways ? [n[0] + r.fairways[0], n[1] + r.fairways[1]] : n), [0, 0]), days = Math.round((Date.now() - last.when) / 864e5), when = days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+  const short = n => String(n || '').replace(/\s+(golf (club|course|links|resort)|country club|golf & country club)$/i, '');
+  return html`<button class="hm-you" onClick=${onYou}>
+    <span class="hm-yh"><small>Handicap</small>${idx ? html`<b>${idx.value}</b>` : html`<b class="none">Not yet</b>`}${move ? html`<em class=${move < 0 ? 'dn' : 'up'}>${move < 0 ? `Down ${-move}` : `Up ${move}`} since last round</em>` : idx ? html`<em>${idx.own ? 'Your own number' : `From ${idx.from} rounds`}</em>` : html`<em>Needs 3 rounds on rated tees</em>`}</span>
+    <span class="hm-yl"><small>Last round</small><b>${last.strokes || '–'}<i>${last.holes < 18 ? ` (${last.holes})` : ''}</i></b><em>${short(last.name)}, ${when}</em></span>
+    <span class="hm-ys"><span><b>${best ?? '–'}</b><small>Best</small></span><span><b>${thisYear}</b><small>Rounds in ${year}</small></span><span><b>${fw[1] ? `${Math.round((100 * fw[0]) / fw[1])}%` : '–'}</b><small>Fairways</small></span></span>
+  </button>`;
+}
+// Friends on Home: who is out now, then the last two rounds. Signed out, one line on what friends add.
+function FriendsStrip({ me, onAll, onYou }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { if (!me) return; let on = true; actApi.feed().then(x => on && setD(x)).catch(() => {}); return () => { on = false; }; }, [me?.id]);
+  const toPar = n => (n === 0 ? 'E' : n > 0 ? `+${n}` : `−${-n}`), first = w => w.name.split(' ')[0], short = n => String(n || '').replace(/\s+(golf (club|course|links|resort)|country club|golf & country club)$/i, '');
+  const dayOf = ms => { const t = Math.floor((Date.now() - ms) / 864e5); return t < 1 ? 'Today' : t === 1 ? 'Yesterday' : new Date(ms).toLocaleDateString('en-US', { weekday: t < 6 ? 'long' : undefined, month: 'short', day: 'numeric' }); };
+  if (!me) return html`<button class="hm-fr0" onClick=${onYou}><span class="hm-yi"><${Icon} name="users"/></span><span><b>Golf with friends</b><small>Sign in to see their rounds here and keep one card for the group.</small></span><${Icon} name="chevron-right"/></button>`;
+  if (!d) return null;
+  const rows = [...d.playing.map(l => ({ k: 'l' + l.who.id, who: l.who, live: true, text: html`<b>${first(l.who)}</b> is out now${l.hole ? `, hole ${l.hole}` : ''}`, sub: `${toPar(l.strokes - l.par)} thru ${l.line.length}` })), ...d.posts.filter(p => !p.mine).map(p => ({ k: p.who.id + p.id, who: p.who, text: html`<b>${first(p.who)}</b> shot ${p.strokes} at ${short(p.name)}`, sub: `${dayOf(p.when)}${typeof p.net === 'number' ? `, net ${Math.round(p.net)}` : ''}` }))].slice(0, 2);
+  if (!rows.length) return html`<button class="hm-fr0" onClick=${onAll}><span class="hm-yi"><${Icon} name="users"/></span><span><b>No friend rounds yet</b><small>Add friends and their rounds show here.</small></span><${Icon} name="chevron-right"/></button>`;
+  return html`<section class="hm-fr"><div class="hm-head"><h2>Friends</h2><button class="hm-link" onClick=${onAll}>See all</button></div><ul>${rows.map(r => html`<li key=${r.k}><button onClick=${onAll}><${Av} who=${r.who} size=${40}/><span><span class="hm-frt">${r.text}</span><small>${r.live && html`<i class="hm-live"></i>`}${r.sub}</small></span><${Icon} name="chevron-right"/></button></li>`)}</ul></section>`;
+}
+// A few courses close by, side by side. The map has the rest.
+function NearRow({ list, far, miles, open, busy, onMap, title, all }) {
+  return html`<section class="hm-near"><div class="hm-head"><h2>${title}</h2>${all && html`<button class="hm-link" onClick=${onMap}>${all}</button>`}</div><div class="hm-row">${list.map(c => html`<button key=${c.id} class="hm-nc" disabled=${!!busy} onClick=${() => open(c)}><${Above} c=${c}/><span class="hm-ncin"><b>${c.name}</b><small>${busy === c.id ? 'Opening…' : far(c) !== undefined ? miles(far(c)) : c.region}</small></span></button>`)}${onMap && html`<button class="hm-nc hm-ncmap" onClick=${onMap}><span class="hm-ncm"><${Icon} name="map"/></span><span class="hm-ncin"><b>Every course</b><small>On the map</small></span></button>`}</div></section>`;
 }
 function Home({ open, busy, error, ask = '', onYou }) {
   const [wide, setWide] = useState(wideNow); useEffect(() => { const q = matchMedia('(min-width:900px)'), f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
@@ -120,7 +142,7 @@ function Home({ open, busy, error, ask = '', onYou }) {
   const mine = recent[0] || null, top = mine || around?.[0] || null, plays = top ? R.pastRounds().filter(r => r.course === top.id && r.type !== 'practice') : [], best = plays.filter(r => r.holes >= 18 && r.strokes).reduce((b, r) => Math.min(b, r.strokes), Infinity);
   const about = top && [plays.length ? `Played ${plays.length === 1 ? 'once' : `${plays.length} times`}${Number.isFinite(best) ? `, best ${best}` : ''}` : far(top) !== undefined ? miles(far(top)) : '', top.holes ? `${top.holes} holes, par ${top.par}` : top.region].filter(Boolean).join('. ');
   const name = (saved.get('ff-name') || '').split(' ')[0], set = here && sunset(here.lat, here.lon), weatherLine = [sky && `${sky.words ? `${sky.words}, ` : ''}${sky.f}°`, sky && sky.mph > 0 && `wind ${sky.mph} mph`, set && set > new Date() && `sunset ${clock(set)}`].filter(Boolean).join(', ');
-  const others = around?.filter(c => c.id !== top?.id && !recent.some(x => x.id === c.id || x.name === c.name)).slice(0, 4) || [];
+  const others = around?.filter(c => c.id !== top?.id && !recent.some(x => x.id === c.id || x.name === c.name)).slice(0, 3) || [];
   return html`<main class="a-home hm">${wide && html`<${Page}/>`}<div class="h-in">
     <header class="hm-top"><${Logo} w=${96} name/><span class="hm-tr"><button class="hm-bell" onClick=${() => setAct(true)} aria-label=${waiting ? 'Activity, something new' : 'Activity'}><${Icon} name="bell"/>${waiting > 0 && html`<i></i>`}</button><button class="hm-me" onClick=${onYou} aria-label="You">${(name || account.me?.name || '').trim() ? (name || account.me.name).trim()[0].toUpperCase() : html`<${Icon} name="user"/>`}</button></span></header>
     ${weatherLine && html`<p class="hm-sky"><${Icon} name="sun"/>${weatherLine}</p>`}
@@ -130,12 +152,14 @@ function Home({ open, busy, error, ask = '', onYou }) {
     ${found && !looking && html`<section><h2>${found.length ? (text ? 'Courses' : 'Near you') : 'No course by that name'}</h2>${found.length ? html`<ul class="a-courses">${found.map(item)}</ul>` : html`<p class="why">Try the town, or fewer words.</p>`}</section>`}
     ${!found && round && !round.done && (n => html`<section class="hm-resume"><p><b>You have a round going</b><small>${round.name}, ${n ? `${n} hole${n === 1 ? '' : 's'} scored` : `on hole ${round.hole}`}</small></p><button class="main" onClick=${() => open({ id: round.course, name: round.name })}>Continue round</button><div class="two">${n > 0 && html`<button class="quiet" onClick=${() => endRound('finish')}>Finish it here</button>`}<button class="quiet bad" onClick=${() => setGone(true)}>Delete round</button></div></section>`)(Object.values(round.scores || {}).filter(x => x?.strokes?.[0]).length)}
     ${gone && html`<${Sheet} title="Delete this round?" onClose=${() => setGone(false)}><p>The scores and shots from ${round?.name} are removed from this phone. This can’t be undone.</p><button class="main a-big bad" onClick=${() => { endRound('delete'); setGone(false); }}>Delete round</button><button class="quiet a-big" onClick=${() => setGone(false)}>Keep it</button></${Sheet}>`}
+    ${!found && R.pastRounds().length > 0 && html`<${YouCard} onYou=${onYou}/>`}
     ${!found && top && html`<section class="hm-course"><${Above} c=${top}/><span class="hm-tag">${mine ? 'Your course' : 'Closest to you'}</span><div class="hm-cin"><h2>${top.name}</h2>${about && html`<p>${about}</p>`}<div class="hm-do"><button class="main" disabled=${!!busy} onClick=${() => open(top)}>${busy === top.id ? 'Opening…' : 'Play here'}</button>${mine && html`<button class="quiet" disabled=${!!busy} onClick=${() => { saved.set('ff-show', 'card'); open(top, 'course'); }}>Scorecard</button>`}</div></div></section>`}
     ${!found && !allowed && html`<section class="h-loc"><${Icon} name="map-pin"/><div><b>See courses near you</b><p>Find courses close by and get your yardages on the course. Only used while the app is open or during a round.</p><div class="h-loc-do"><button class="main" onClick=${() => near()}>Use my location</button><button class="word" onClick=${() => { saved.set('ff-location', 'later'); setAllowed('later'); }}>Not now</button></div></div></section>`}
-    ${!found && others.length > 0 && html`<section class="hm-near"><div class="hm-head"><h2>Near you</h2><button class="hm-link" onClick=${() => setBig(true)}>See on map</button></div><ul class="a-courses">${others.map(item)}</ul></section>`}
+    ${!found && others.length > 0 && html`<${NearRow} title="Near you" all="See on map" list=${others} far=${far} miles=${miles} open=${open} busy=${busy} onMap=${() => setBig(true)}/>`}
     ${!found && allowed && allowed !== 'on' && html`<button class="quiet near" onClick=${() => near()}><${Icon} name="locate-fixed"/>Courses near me</button>`}
-    ${!found && recent.length > 1 && html`<section><h2>Your courses</h2><ul class="a-courses">${recent.slice(1).map(item)}</ul></section>`}
-    ${!found && html`<${Numbers} onYou=${onYou}/>`}
+    ${!found && !R.pastRounds().length && html`<${YouCard} onYou=${onYou}/>`}
+    ${!found && html`<${FriendsStrip} me=${account.me} onAll=${() => setAct(true)} onYou=${onYou}/>`}
+    ${!found && recent.length > 1 && html`<${NearRow} title="Your courses" list=${recent.slice(1, 6)} far=${far} miles=${miles} open=${open} busy=${busy}/>`}
     <p class="foot">Free, no account needed. Your scores stay on this phone${server === null ? '' : ' unless you sign in to back them up'}. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div>
     ${big && html`<${AllCourses} at=${here} busy=${busy} onClose=${() => setBig(false)} onOpen=${c => open(c)}/>`}</main>${act && html`<${Activity} onClose=${() => setAct(false)}/>`}`;
 }
