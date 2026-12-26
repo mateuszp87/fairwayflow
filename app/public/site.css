@@ -559,7 +559,7 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 @media(max-height:550px){.lab .both .phone{zoom:var(--demo-phone-scale,.4)}}
 
 /* Pair light call-to-action surfaces with explicit dark labels in every section. */
-.site.onphoto .head:not(.solid) .btn{color:var(--text-ink)}
+@media(min-width:1021px){.site.onphoto .head:not(.solid) .btn{color:var(--text-ink)}}
 .site .crew .manage{--group-card-surface:var(--glass);--group-card-text:var(--card)}
 /* Header scroll states swap surface and text together, without a white-on-white fade. */
 .site .head .btn{transition:none}
