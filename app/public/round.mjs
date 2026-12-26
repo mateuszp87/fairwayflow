@@ -195,7 +195,7 @@ export function netFor(map, v) {
 }
 const estFor = (map, tee) => { const t = map.tees?.find(x => x.name === tee), n = map.holes.length, yards = t?.yards ? t.yards.slice(0, n).reduce((a, b) => a + (b || 0), 0) : null; return estRate(yards, map.holes.reduce((k, h) => k + h.par, 0), n === 9 ? 9 : 18, saved.get('ff-rate') === 'women'); };
 // The rating and slope of the tees, kept with the round so the handicap can be worked out again later without the map.
-const rateFor = (map, tee) => { const r = rateOf(map.tees.find(t => t.name === tee)); return r ? { cr: r[0], slope: r[1], par: map.holes.reduce((n, h) => n + h.par, 0) } : null; };
+const rateFor = (map, tee) => { const t = map.tees.find(x => x.name === tee), r = rateOf(t); if (!r) return null; const nn = t.nines?.[r === t.women ? 'women' : 'men']; return { cr: r[0], slope: r[1], par: map.holes.reduce((n, h) => n + h.par, 0), ...(map.holes.length === 18 && nn?.[0] && nn?.[1] ? { nines: nn } : {}) }; };
 // The whole group at the end: everyone on this phone and everyone who shared a card from theirs. Net uses each golfer's
 // own Fairway Flow handicap, turned into strokes for these tees the same way the games do.
 export function groupOf(map, r, cards = []) {

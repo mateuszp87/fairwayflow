@@ -1,7 +1,7 @@
 // The golfer app from the first screen: pick any course, carry on with a round, or look back at old ones.
 import './theme.mjs'; // light or dark, before anything draws
 import { html, render, useState, useEffect, useRef } from './vendor/preact.js';
-import { fillTees } from '../shared/ratings.mjs';
+import { fillCourse } from '../shared/ratings.mjs';
 import { httpApi, duration, saved, Sheet } from './ui.mjs';
 import { Golfer, Icon, TABS } from './golfer.mjs';
 import { You } from './you.mjs';
@@ -41,10 +41,11 @@ async function getCourse(c) {
 // Ratings for tees the card has none for, from our server (which keeps GolfCourseAPI's privately). Kept on the phone a month.
 // Never holds up the course for more than a moment, and a course the server doesn't know yet joins its nightly list.
 const rated = async m => {
-  if (server === null || !m?.tees?.some(t => !t.men && !t.women) || !/^[\w-]{1,40}$/.test(String(m.id))) return m;
-  const k = `ff-gca-${m.id}`, kept = R.read(k, null); let tees = kept && Date.now() - kept.at < 30 * 864e5 ? kept.tees : null;
-  if (!tees) try { const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), o = m.origin || {}, r = await fetch(`${server}/api/ratings?${new URLSearchParams({ c: m.id, name: m.name || '', region: m.region || '', lat: o.lat ?? '', lon: o.lon ?? '' })}`, { signal: ctl.signal }); clearTimeout(stop); const j = r.ok ? await r.json() : null; tees = j?.tees || []; if (j && !j.queued) R.write(k, { at: Date.now(), tees }); } catch { tees = []; }
-  fillTees(m.tees, tees); return m;
+  const want = !m?.tees?.length || m.tees.some(t => !t.men || !t.women || t.about || !t.nines) || m.holes?.every(h => !h.hcp);
+  if (server === null || !m?.holes?.length || !want || !/^[\w-]{1,40}$/.test(String(m.id))) return m;
+  const k = `ff-gca2-${m.id}`, kept = R.read(k, null); let tees = kept && Date.now() - kept.at < 30 * 864e5 ? kept.tees : null, place = kept?.place || null;
+  if (!tees) try { const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), o = m.origin || {}, r = await fetch(`${server}/api/ratings?${new URLSearchParams({ c: m.id, name: m.name || '', region: m.region || '', lat: o.lat ?? '', lon: o.lon ?? '' })}`, { signal: ctl.signal }); clearTimeout(stop); const j = r.ok ? await r.json() : null; tees = j?.tees || []; place = j?.place || null; if (j && !j.queued) R.write(k, { at: Date.now(), tees, place }); } catch { tees = []; }
+  fillCourse(m, tees); if (!m.region && place?.city) m.region = [place.city, place.state].filter(Boolean).join(', '); return m;
 };
 const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return R.withRates(map); };
 async function dress(map, tell) {

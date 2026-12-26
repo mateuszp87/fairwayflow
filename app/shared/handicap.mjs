@@ -40,7 +40,9 @@ export function differential(r, hi) {
   // Nine holes: the front or the back, played in full.
   const nine = size === 9 ? (played.length >= 9 ? played.slice(0, 9) : null) : [[1, 9], [10, 18]].map(([a, b]) => played.filter(h => h[0] >= a && h[0] <= b)).find(l => l.length === 9) || null;
   if (!nine) return null;
-  const ch9 = hi === null ? 0 : courseHandicap(hi, full, 9), d9 = (113 / rate.slope) * (adjusted(nine, ch9, 9) - cr18 / 2);
+  // The nine's own rating and slope when the card has them (front or back); otherwise half the 18.
+  const n9 = size === 18 && rate.nines ? rate.nines[nine[0][0] <= 9 ? 0 : 1] : null, cr9 = n9?.[0] > 0 ? n9[0] : cr18 / 2, sl9 = n9?.[1] > 0 ? n9[1] : rate.slope;
+  const ch9 = hi === null ? 0 : courseHandicap(hi, full, 9), d9 = (113 / sl9) * (adjusted(nine, ch9, 9) - cr9);
   return hi === null ? { d: one(d9), kind: 'half', holes: 9 } : { d: one(d9 + expected9(hi)), kind: '9', holes: 9, nine: one(d9) };
 }
 // On a nine, stroke indexes 1 to 18 become 1 to 9 by order of difficulty.
