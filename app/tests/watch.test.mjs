@@ -36,3 +36,18 @@ test('invalid watch details cannot overwrite the phone score', () => {
  assert.ok(watchScore({strokes:3,putts:1,chips:0,green:'hit',fairway:'hit'}));
  assert.equal(watchScore({strokes:5},{putts:2,chips:1},4).putts,2);
 });
+
+import { mountWatchVideo } from '../public/watch-video.mjs';
+function videoHarness(reduce = false) {
+ class Video extends EventTarget { paused=true; plays=0; play(){this.paused=false;this.plays++;this.dispatchEvent(new Event('play'));return Promise.resolve();} pause(){this.paused=true;this.dispatchEvent(new Event('pause'));} }
+ const video=new Video(),media=Object.assign(new EventTarget(),{matches:reduce}),page=Object.assign(new EventTarget(),{hidden:false});let visible;
+ class Observer {constructor(f){visible=on=>f([{isIntersecting:on}]);}observe(){}disconnect(){visible=()=>{};} }
+ const stop=mountWatchVideo(video,{media,page,Observer});return{video,media,page,stop,visible:on=>visible(on)};
+}
+test('watch hero is muted, loops and pauses offscreen without losing manual pause intent',()=>{
+ const h=videoHarness();assert.ok(h.video.muted&&h.video.defaultMuted&&h.video.loop);h.visible(true);assert.equal(h.video.paused,false);h.visible(false);assert.equal(h.video.paused,true);h.visible(true);assert.equal(h.video.paused,false);
+ h.video.pause();h.visible(false);h.visible(true);assert.equal(h.video.paused,true);h.video.play();h.visible(false);h.visible(true);assert.equal(h.video.paused,false);h.stop();
+});
+test('watch hero respects reduced motion and stops when the tab is hidden',()=>{
+ const h=videoHarness(true);h.visible(true);assert.equal(h.video.plays,0);assert.equal(h.video.autoplay,false);h.media.matches=false;h.media.dispatchEvent(new Event('change'));assert.equal(h.video.paused,false);h.page.hidden=true;h.page.dispatchEvent(new Event('visibilitychange'));assert.equal(h.video.paused,true);h.page.hidden=false;h.page.dispatchEvent(new Event('visibilitychange'));assert.equal(h.video.paused,false);h.stop();const calls=h.video.plays;h.page.dispatchEvent(new Event('visibilitychange'));assert.equal(h.video.plays,calls);
+});
