@@ -45,7 +45,7 @@ export function useGroup({ map, r, say }) {
     };
     tick(); return () => { on = false; clearTimeout(timer); };
   }, [grp?.id, mine]);
-  const cards = view ? view.members.map(x => ({ name: x.m === grp.m ? nameNow() || 'You' : x.name, scores: view.cards?.[x.m] || {}, hi: x.hi, tee: x.tee, strokes: strokesOn(map, x.tee, x.hi, r.plan || 18), mine: x.m === grp.m })) : null;
+  const cards = view && grp ? view.members.map(x => ({ name: x.m === grp.m ? nameNow() || 'You' : x.name, scores: view.cards?.[x.m] || {}, hi: x.hi, tee: x.tee, strokes: strokesOn(map, x.tee, x.hi, r.plan || 18), mine: x.m === grp.m })) : null;
   return { grp, view, cards };
 }
 
