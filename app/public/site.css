@@ -378,7 +378,7 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .site :is(.btn,.burger){border-radius:var(--radius-pill)}
 .site .btn{min-height:56px;font:700 17px/1.2 var(--head);padding:14px 24px;box-shadow:none}
 .site .btn:is(.ghost,.glass){font-family:var(--sans);font-weight:600}.site .btn.small{min-height:44px;font-size:15px;padding:10px 20px}
-.site .btn.ghost{background:var(--card);border-color:var(--rule)}
+.site .btn.ghost{background:var(--card);border-color:var(--rule);color:var(--text-ink)}
 .site .btn.ghost:hover{background:var(--forest-tint)}
 .site .head.solid{background:var(--card);border-bottom:1px solid var(--rule);box-shadow:none}
 .site .head :is(.top,.drop>button){min-height:44px;border-radius:var(--radius-pill)}
@@ -551,3 +551,20 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 /* Named steps make the guided actions discoverable on both perspectives. */
 .walk-dots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.walk-dots button{width:auto;height:auto;min-height:44px;border-radius:12px;text-align:left;padding:9px 11px;font-size:12px;line-height:1.35}.walk-stage{background:radial-gradient(ellipse at center,var(--forest-tint),var(--ground))}.walk-phone{left:50%}.walk-ring{box-shadow:0 0 0 5px var(--forest-tint);border-width:3px}.walk-note{box-shadow:none}.walk-course .grp{max-height:100%;overflow:auto}
 .help-intro h1.t1{margin:0 0 14px;font:700 clamp(34px,3.2vw,46px)/1.05 var(--head);letter-spacing:-.02em}.help-intro p{margin:0;color:var(--soft);font-size:17px;line-height:1.5}@media(min-width:1161px){.help-intro{position:sticky;top:110px;align-self:start}}
+/* Scale the complete demo device, including its navigation and frame, to the viewport. */
+.lab .both .phone{width:392px;height:824px;zoom:var(--demo-phone-scale,.8);max-width:none;position:relative;top:0;flex:none}
+.lab .both .phone .golfer{zoom:.94}
+.lab .phoneside{position:sticky;top:var(--demo-phone-top,96px);align-self:start}
+@media(max-height:750px){.lab .both .phone{zoom:var(--demo-phone-scale,.6)}}
+@media(max-height:550px){.lab .both .phone{zoom:var(--demo-phone-scale,.4)}}
+
+/* Pair light call-to-action surfaces with explicit dark labels in every section. */
+@media(min-width:1021px){.site.onphoto .head:not(.solid) .btn{color:var(--text-ink)}}
+.site .crew .manage{--group-card-surface:var(--glass);--group-card-text:var(--card)}
+/* Header scroll states swap surface and text together, without a white-on-white fade. */
+.site .head .btn{transition:none}
+
+/* The course demo strip keeps a single dark surface, including delayed holes. */
+.site .crew .app .l-holes,.site .crew .app .l-holes button,.site .crew .app .l-holes button:is(.slow,.jam,.on,:hover,:focus-visible){background:var(--glass);color:var(--card);border-color:var(--glass-line)}
+.site .crew .app .l-holes button :is(b,em,small){color:var(--card)}
+.site .crew .app .l-holes .on{box-shadow:inset 0 3px 0 var(--leaf)}
