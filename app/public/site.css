@@ -563,3 +563,8 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .site .crew .manage{--group-card-surface:var(--glass);--group-card-text:var(--card)}
 /* Header scroll states swap surface and text together, without a white-on-white fade. */
 .site .head .btn{transition:none}
+
+/* The course demo strip keeps a single dark surface, including delayed holes. */
+.site .crew .app .l-holes,.site .crew .app .l-holes button,.site .crew .app .l-holes button:is(.slow,.jam,.on,:hover,:focus-visible){background:var(--glass);color:var(--card);border-color:var(--glass-line)}
+.site .crew .app .l-holes button :is(b,em,small){color:var(--card)}
+.site .crew .app .l-holes .on{box-shadow:inset 0 3px 0 var(--leaf)}
