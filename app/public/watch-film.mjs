@@ -1,24 +1,27 @@
-// Recording stage: the same Watch component and scoring flow, with labelled simulated positions.
+// The film uses the actual Golfer and Watch components, joined to one local round.
 import { html, render, useState, useEffect, useRef } from './vendor/preact.js';
 import { Watch } from './watch-ui.mjs';
+import { Golfer } from './golfer.mjs';
+import { Day } from './day.mjs';
 import { companionLink } from './watch-link.mjs';
-import { watchScore } from './watch-score.mjs';
+import { beside } from '../shared/walk.mjs';
+import { lengthOf } from './map.mjs';
 const scenes = {
-  tee: ['01', 'Start on your phone.', 'Your watch follows the round.', 'At the tee', 358, 332, 368, 334, 0],
-  fairway: ['02', 'A glance. Your next shot.', 'Front, pin and back. Right where you need them.', 'In the fairway', 146, 120, 156, 142, 1],
-  green: ['03', 'Stay in the round.', 'Check your pace without reaching for your phone.', 'On the green', 12, 0, 22, null, 2],
-  scoring: ['04', 'One tap at a time.', 'Score. Fairway. Green. Chips. Putts. Then review.', 'Finishing hole 6', 12, 0, 22, null, 2],
-  birdie: ['05', 'A birdie worth a moment.', 'Your score and hole details stay with the phone round.', 'Hole complete', 12, 0, 22, null, 2],
+ tee: ['At the tee.', 'The same hole. The same yardages.', 0],
+ fairway: ['Walk up. Glance down.', 'Both screens follow your position.', 0.58],
+ green: ['Your next shot, together.', 'Check the pin, your pace and the holes ahead.', 0.88],
+ scoring: ['Finish the hole.', 'Score, fairway, green, chips and putts.', 0.88],
+ birdie: ['A birdie worth a moment.', 'Save on your watch. See it on your phone.', 0.88],
 };
 function Film({map}) {
-  const [scene,setScene] = useState('tee'), link = useRef(companionLink()), scores = useRef({});
-  const row = scenes[scene], H = map.holes[5];
-  const make = name => { const a=scenes[name];return {roundId:'film-round',course:'Sample course',hole:6,par:4,active:true,finished:false,units:'yards',source:'Phone location',front:a[5],middle:a[4],back:a[6],playsLike:a[7],wind:a[7]!==null?'7 mph SW':null,waiting:0,finishLow:1781376600000,finishHigh:1781377200000,tz:'America/Los_Angeles',behind:0,elapsed:scene==='tee'?74:83,shots:a[8],scores:scores.current,messages:[],upcoming:[{hole:7,wait:0},{hole:8,wait:2}],path:H.path}; };
-  useEffect(()=>{const l=link.current;const off=l.listen(action=>{if(action.type==='score'){const score=watchScore(action,scores.current[6],4);if(!score)return false;scores.current={...scores.current,6:score};l.publish({...l.snapshot,scores:scores.current});return true;}return false;});return off;},[]);
-  useEffect(()=>{link.current.publish(make(scene));},[scene]);
-  useEffect(()=>{const change=e=>{if(scenes[e.detail])setScene(e.detail);};addEventListener('ff-watch-film',change);return()=>removeEventListener('ff-watch-film',change);},[]);
-  const path=H.path,xx=path.map(p=>p[0]),yy=path.map(p=>p[1]),minX=Math.min(...xx),minY=Math.min(...yy),k=Math.min(200/(Math.max(...xx)-minX||1),230/(Math.max(...yy)-minY||1)),p=path.map(q=>[40+(q[0]-minX)*k,35+(q[1]-minY)*k]);
-  const points=[p[0],p[Math.floor(p.length/2)],p.at(-1)],active=scene==='tee'?0:scene==='fairway'?1:2;
-  return html`<main class="w-film"><div class="w-film-copy"><img class="w-film-logo" src=${new URL('logo.png',import.meta.url).href} alt="Fairway Flow"/><span class="w-film-eyebrow">A hole with Fairway Flow · Apple Watch</span><h1 key=${scene}>${row[1]}</h1><p class="w-film-description" key=${scene+'desc'}>${row[2]}</p><div class="w-film-course"><svg viewBox="0 0 290 300" aria-label="Simulated hole progress"><polyline points=${p.map(q=>q.join(',')).join(' ')} fill="none" stroke="var(--forest-tint)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><polyline points=${p.map(q=>q.join(',')).join(' ')} fill="none" stroke="var(--leaf)" stroke-width="2" stroke-dasharray="4 6"/>${points.map((q,i)=>html`<circle cx=${q[0]} cy=${q[1]} r=${i===active?9:5} fill=${i===active?'var(--forest)':'var(--leaf)'} stroke="var(--paper)" stroke-width="3"/>`)}<text x=${points[0][0]+16} y=${points[0][1]+4}>Tee</text><text x=${points.at(-1)[0]+16} y=${points.at(-1)[1]+4}>Green</text></svg><div><span class="status-chip">Hole 6 · Par 4</span><b>${row[3]}</b><span>${row[0]} / 05</span><div class="w-film-progress">${Object.keys(scenes).map(key=>html`<i class=${key===scene?'on':''}/>` )}</div></div></div><p class="w-film-label">Design demonstration · simulated data · time compressed</p></div><div class="w-film-hardware"><${Watch} link=${link.current} started size="regular" film/></div></main>`;
+ const [scene,setScene]=useState('tee'),[version,setVersion]=useState(0),day=useRef(),link=useRef(),position=useRef(),api=useRef();
+ const reset=()=>{day.current?.stop();day.current=new Day(map,{seed:23,place:4,speed:0,run:false});day.current.toTee([6]);day.current.self(true);position.current=map.holes[5].path[0];link.current=companionLink();api.current={...day.current.api('golfer'),where:()=>({hole:6,at:position.current})};};
+ if(!day.current)reset();
+ useEffect(()=>{let raf;const change=e=>{
+   const name=e.detail;if(name==='reset'){cancelAnimationFrame(raf);reset();setScene('tee');setVersion(n=>n+1);return;}
+   if(!scenes[name])return;setScene(name);const from=position.current,to=beside(map.holes[5].path,lengthOf(map.holes[5].path)*scenes[name][2]),begin=performance.now();cancelAnimationFrame(raf);
+   const move=t=>{const x=Math.min(1,(t-begin)/1100),k=x*x*(3-2*x);position.current=from.map((v,i)=>v+(to[i]-v)*k);if(x<1)raf=requestAnimationFrame(move);};raf=requestAnimationFrame(move);
+ };addEventListener('ff-watch-film',change);return()=>{cancelAnimationFrame(raf);removeEventListener('ff-watch-film',change);day.current?.stop();};},[map]);
+ return html`<main class="w-film w-film-paired"><header class="w-film-head"><img src=${new URL('logo.png',import.meta.url).href} alt="Fairway Flow"/><div><span>Fairway Flow · iPhone + Apple Watch</span><b>One round. Two screens.</b></div><span class="w-film-sync"><i/>One connected round</span></header><div class="w-film-devices" key=${version}><div class="w-film-phone"><p class="w-device-label">On your iPhone</p><div class="phone w-phone"><div class="app"><${Golfer} api=${api.current} map=${map} dayKey="DEMO" memory quiet canLocate=${false} scoreModal=${false} companion=${link.current}/></div></div></div><div class="w-film-watch"><div class="w-film-scene" key=${scene}><h1>${scenes[scene][0]}</h1><p>${scenes[scene][1]}</p></div><div class="w-film-hardware"><${Watch} map=${map} link=${link.current} started size="regular" film/></div><p class="w-film-device-label">On your Apple Watch</p></div></div><p class="w-film-footer">Simulated round · time compressed · both displays use the same phone round</p></main>`;
 }
-export function startWatchFilm(root,map) { document.body.replaceChildren(root); document.body.dataset.watchFilm='';render(html`<${Film} map=${map}/>`,root); }
+export function startWatchFilm(root,map){document.body.replaceChildren(root);document.body.dataset.watchFilm='';render(html`<${Film} map=${map}/>`,root);}
