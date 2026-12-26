@@ -164,4 +164,4 @@ const productWalk=document.querySelector('[data-product-walk]');if(productWalk)s
 
 const watchPreview=document.querySelector('[data-watch-preview]');if(watchPreview)import('./watch-preview.mjs').then(m=>m.startWatchPreview(watchPreview)).catch(()=>{watchPreview.textContent='The watch preview could not load. Please reload to try again.';});
 
-const watchVideo=document.querySelector('[data-watch-video]');if(watchVideo)mountWatchVideo(watchVideo);
+const watchVideo=document.querySelector('[data-watch-video]');if(watchVideo&&!new URLSearchParams(location.search).has('watch-film'))mountWatchVideo(watchVideo);

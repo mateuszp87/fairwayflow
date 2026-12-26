@@ -10,7 +10,7 @@ export function mountWatchVideo(video, { media = matchMedia('(prefers-reduced-mo
   } else pause();
  };
  const onPause = () => { if (managedPause) managedPause = false; else if (visible && !page.hidden) userPaused = true; };
- const onPlay = () => { userPaused = false; managedPause = false; };
+ const onPlay = () => { userPaused = false; managedPause = false; if (!visible || page.hidden) pause(); };
  const changed = () => { if (!disposed) update(); };
  video.addEventListener('pause',onPause);video.addEventListener('play',onPlay);
  media.addEventListener('change',changed);page.addEventListener('visibilitychange',changed);

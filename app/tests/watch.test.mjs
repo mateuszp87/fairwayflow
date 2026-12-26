@@ -45,7 +45,7 @@ function videoHarness(reduce = false) {
  const stop=mountWatchVideo(video,{media,page,Observer});return{video,media,page,stop,visible:on=>visible(on)};
 }
 test('watch hero is muted, loops and pauses offscreen without losing manual pause intent',()=>{
- const h=videoHarness();assert.ok(h.video.muted&&h.video.defaultMuted&&h.video.loop);h.visible(true);assert.equal(h.video.paused,false);h.visible(false);assert.equal(h.video.paused,true);h.visible(true);assert.equal(h.video.paused,false);
+ const h=videoHarness();assert.ok(h.video.muted&&h.video.defaultMuted&&h.video.loop);h.video.play();assert.equal(h.video.paused,true);h.visible(true);assert.equal(h.video.paused,false);h.visible(false);assert.equal(h.video.paused,true);h.visible(true);assert.equal(h.video.paused,false);
  h.video.pause();h.visible(false);h.visible(true);assert.equal(h.video.paused,true);h.video.play();h.visible(false);h.visible(true);assert.equal(h.video.paused,false);h.stop();
 });
 test('watch hero respects reduced motion and stops when the tab is hidden',()=>{

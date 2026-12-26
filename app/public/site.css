@@ -595,3 +595,5 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .w-map-open{inset:5px 7px auto auto;width:32px;justify-content:center;padding:5px!important;border-radius:11px!important}
 .w-yardages.on-green{grid-template-columns:1fr}
 @media(min-width:701px){.wrist-video-frame{max-height:calc(100svh - 300px)}}
+.w-screen .w-celebration{padding-top:14px;gap:5px}.w-screen .w-celebration .mark{width:72px;height:72px}.w-screen .w-celebration .mark b{font-size:50px}.w-screen .w-celebration strong{font-size:26px}.w-screen .w-celebration .hill{height:146px}
+.wrist-video-frame{width:100%}

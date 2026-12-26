@@ -251,12 +251,12 @@ export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: s
 
   const watchHole = cur && cur <= map.holes.length ? cur : hole, watchH = map.holes[watchHole - 1];
   const watchLive = gps.point && !gps.far ? gps.point : where?.hole === watchHole ? where.at : null;
-  const watchYou = companion ? watchLive || (teeSpots(map, watchHole, fixed).find(x => x.name === tee.name) || { at: watchH.path[0] }).at : you;
+  const watchYou = companion ? watchLive || (hole === watchHole ? drag : null) || (teeSpots(map, watchHole, fixed).find(x => x.name === tee.name) || { at: watchH.path[0] }).at : you;
   const watchFlag = companion ? pinAt(watchH, pinFor(watchHole, watchH, flags, view)) : flag, watchGreen = companion ? R.toGreen(watchH, watchYou) : to;
   const watchLike = companion ? like?.(watchYou, watchFlag) : null;
   return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} snapshot=${{
       roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(),
-      position: watchYou, progress: watchLive ? Math.floor(locate(watchH.path, watchYou).frac * 16) / 16 : 0, pin: { at: watchFlag }, onGreen: watchGreen.on, greenFeet: Math.round(dist(watchYou, watchFlag) * 3.28084), greenMetres: +dist(watchYou, watchFlag).toFixed(1), front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
+      position: watchYou, progress: watchLive ? Math.floor(locate(watchH.path, watchYou).frac * 16) / 16 : 0, pin: { at: watchFlag }, onGreen: watchGreen.on, greenFeet: Math.round(dist(watchYou, watchFlag) * 3.28084), greenMetres: +dist(watchYou, watchFlag).toFixed(1), front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : hole === watchHole && drag ? 'Manual position' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
       finish: clock?.finish || null, finishLow: me?.finish?.[0] || null, finishHigh: me?.finish?.[1] || null, tz: view?.tz,
       behind: Math.round(clock?.behind || 0), elapsed: me?.elapsed || 0, scores: r?.scores || {}, shots: R.shotsOf(r, watchHole).length,
       messages: (view?.messages || []).map(m => ({ id: m.id, text: m.text })),
