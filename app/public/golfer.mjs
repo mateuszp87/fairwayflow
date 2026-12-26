@@ -321,9 +321,10 @@ const sgn = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'), yd = n => R.show(
 function windWords(air, from, to) { if (!air) return 'No reading right now'; if (air.mph < 2) return 'Calm'; const into = Math.cos(((air.from - headingOf(from, to)) * Math.PI) / 180); return `${air.mph} mph, ${into > 0.35 ? 'into you' : into < -0.35 ? 'behind you' : 'across'}`; }
 function slopeWords(hills, from, to) { const ft = hills ? Math.round((heightAt(hills, to) - heightAt(hills, from)) * 3.28084) : 0; return ft >= 3 ? `Uphill ${ft} ft` : ft <= -3 ? `Downhill ${-ft} ft` : 'Level'; }
 function AimPeek({ peek, like, air, hills, onClose }) {
+  const born = useRef(Date.now()); // the tap that opened it must not also close it (its click lands on the layer behind)
   const s = like ? like(peek.from, peek.to) : null, [L, T, Rt] = peek.box, w = 236, x = Math.max(8, Math.min((globalThis.innerWidth || 390) - w - 8, (L + Rt) / 2 - w / 2)), heat = s ? (s.air || 0) + (s.thin || 0) : 0;
   useBack(true, onClose);
-  return html`<button class="pk-back" aria-label="Close" onClick=${onClose}></button><div class="pk-aim" style=${`left:${x}px;top:${T}px;width:${w}px`} role="dialog" aria-label=${`${peek.num}, plays ${peek.like}`}><div class="n">${peek.num}</div><div class="p">plays ${peek.like} <i>▴</i></div>
+  return html`<button class="pk-back" aria-label="Close" onClick=${() => Date.now() - born.current > 400 && onClose()}></button><div class="pk-aim" style=${`left:${x}px;top:${T}px;width:${w}px`} role="dialog" aria-label=${`${peek.num}, plays ${peek.like}`}><div class="n">${peek.num}</div><div class="p">plays ${peek.like} <i>▴</i></div>
     <div class="dd"><p><${Icon} name="wind"/><b>Wind</b><span>${windWords(air, peek.from, peek.to)}</span><em>${s ? sgn(yd(s.wind)) : '–'}</em></p><p><${Icon} name=${s && s.hill < 0 ? 'trending-down' : 'trending-up'}/><b>Slope</b><span>${slopeWords(hills, peek.from, peek.to)}</span><em>${s ? sgn(yd(s.hill)) : '–'}</em></p>${heat ? html`<p><${Icon} name="thermometer"/><b>Air</b><span>${air?.f ?? ''}°${s.thin ? ', thin air' : ''}</span><em>${sgn(yd(heat))}</em></p>` : ''}<p class="t"><span>Plays like</span><em>${peek.like}</em></p></div></div>`;
 }
 // The green's tilt in a few words, the way you come in: which way it falls, and what that means for the next putt.
@@ -336,11 +337,12 @@ function greenRead(g, H, from, cup) {
 }
 // Tap the yardage to the green: a peek at it in the bottom card's place. Tap the hole or swipe down to put it away.
 function GreenPeek({ peek, map, hole, pin, flag, like, air, ground, photo, onOpen, onClose }) {
+  const born = useRef(Date.now()); // the tap that opened it must not also close it (its click lands on the layer behind)
   const H = map.holes[hole - 1], to = R.toGreen(H, peek.from), s = like ? like(peek.from, peek.to) : null, [read, setRead] = useState(undefined), y0 = useRef(null);
   useBack(true, onClose);
   useEffect(() => { if (!ground) return setRead(null); const c = ground.green(hole, cupOf(H)); let on = true; const take = v => on && setRead(v === undefined ? undefined : greenRead(v?.smooth, H, peek.from, flag)); take(c.value); c.ready?.then(take, () => on && setRead(null)); return () => { on = false; }; }, [hole]);
   const swipe = { onPointerDown: e => { y0.current = e.clientY; }, onPointerUp: e => { if (y0.current !== null && e.clientY - y0.current > 50) onClose(); y0.current = null; } };
-  return html`<button class="pk-back" aria-label="Close" onClick=${onClose}></button><section class="pk-green" role="dialog" aria-label=${`Green ${hole}`} ...${swipe}><button class="grab" aria-label="Close" onClick=${onClose}></button>
+  return html`<button class="pk-back" aria-label="Close" onClick=${() => Date.now() - born.current > 400 && onClose()}></button><section class="pk-green" role="dialog" aria-label=${`Green ${hole}`} ...${swipe}><button class="grab" aria-label="Close" onClick=${onClose}></button>
     <header><b>${peek.num}</b>${peek.like && Math.abs(peek.like - peek.num) >= 3 ? html`<span>plays ${peek.like}</span>` : ''}<small>Green ${hole}</small></header>
     <div class="bd"><div class="mg"><${Green} mini map=${map} hole=${hole} ground=${ground} flag=${flag} photo=${photo}/></div><div class="rt"><div class="fmb"><p><small>Front</small><b>${to.front ?? '–'}</b></p><p class="k"><small>${pin ? 'Pin' : 'Middle'}</small><b>${peek.num}</b></p><p><small>Back</small><b>${to.back ?? '–'}</b></p></div>
       <p class="ln"><${Icon} name="layers"/><span>${read === undefined ? 'Reading the green…' : read ? html`${read.text}. ${read.next}` : ground ? 'No slope data for this green yet.' : 'Slopes are off in tournament mode.'}</span></p>
