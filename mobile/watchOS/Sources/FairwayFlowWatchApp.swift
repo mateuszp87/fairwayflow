@@ -208,7 +208,8 @@ struct WatchScoring: View {
                         } else if page == "Fairway" {
                             Button("Hit fairway") { fairway = "hit"; advance() }
                             HStack { Button("Left") { fairway = "left"; advance() }; Button("Right") { fairway = "right"; advance() } }
-                            Button("Short / other") { fairway = "short"; advance() }
+                            Button("Short") { fairway = "short"; advance() }
+                            Button("Other miss") { fairway = "miss"; advance() }
                             skip { fairway = nil }
                         } else if page == "Green" {
                             Text("On in \(round.par - 2) shots or fewer.").font(.caption2)
@@ -237,6 +238,10 @@ struct WatchScoring: View {
         }
         .onAppear { load() }
         .onChange(of: round.hole) { _, _ in load(); step = 0; saved = false; pendingSave = false }
+        .onChange(of: model.notice) { _, notice in
+            if pendingSave && notice == "Updated on your iPhone." { saved = true; pendingSave = false }
+            else if !notice.isEmpty { pendingSave = false }
+        }
         .onChange(of: round.scores[key]) { _, value in
             if pendingSave && value?.own == strokes && value?.putts == putts && value?.chips == chips && value?.green == green && (round.par == 3 || value?.fairway == fairway) { saved = true }
             pendingSave = false; load()
