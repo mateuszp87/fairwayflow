@@ -267,7 +267,8 @@ export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: s
       if (action.type === 'score' && playing && started && !over) {
         const score = watchScore(action, r?.scores?.[watchHole], watchH.par); if (!score) return false;
         saveScore(watchHole, score, false);
-        const kept = memory ? score : R.openRound()?.scores?.[watchHole];
+        const persisted = memory ? null : R.openRound();
+        const kept = memory ? score : persisted?.course === map.id && persisted?.id === r?.id ? persisted.scores?.[watchHole] : null;
         return !!kept && ['strokes', 'putts', 'chips', 'fairway', 'green'].every(k => JSON.stringify(kept[k]) === JSON.stringify(score[k]));
       }
       if (action.type === 'next' && playing && !over) { moveOn(after(cur)); return true; }
