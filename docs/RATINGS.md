@@ -22,7 +22,7 @@ GolfCourseAPI lets us cache and store what it returns and use it inside our own 
 
 ## Setup (owner only)
 
-1. Cloudflare dashboard → Workers & Pages → **monad-good** → Settings → Variables and Secrets → Add. Type **Secret**, name `GOLFCOURSEAPI_KEY`, value: the key from golfcourseapi.com.
+1. Cloudflare dashboard → Workers & Pages → **fairwayflow** → Settings → Variables and Secrets → Add. Type **Secret**, name `GOLFCOURSEAPI_KEY`, value: the key from golfcourseapi.com.
 2. Optional: a plain variable `GCA_DAILY`, the most requests a night. Leave it unset on the free plan (we use 30 of the 35 a day). On the $9.99 Pro plan (10,000 a day) set it to `9000`.
 3. Nothing runs until the next deploy, which happens when this work is pushed to GitHub.
 

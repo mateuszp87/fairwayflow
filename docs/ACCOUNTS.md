@@ -30,7 +30,7 @@ Nothing shows to golfers until at least one of these is set. Neither costs anyth
 2. **Apple** (needs the $99/year developer account). In Certificates, Identifiers & Profiles, make a *Services ID*
    (for example `com.playfairwayflow.signin`), turn on Sign in with Apple, add the domain `playfairwayflow.com`
    and the return URL `https://playfairwayflow.com/play`. Copy the Services ID.
-3. **Cloudflare.** Workers & Pages, monad-good, Settings, Variables: add `GOOGLE_CLIENT_ID` and/or `APPLE_SERVICE_ID`
+3. **Cloudflare.** Workers & Pages, fairwayflow, Settings, Variables: add `GOOGLE_CLIENT_ID` and/or `APPLE_SERVICE_ID`
    (plain text is fine; they are public ids, not secrets). Redeploy.
 
 ## Still to do before the phone apps ship
