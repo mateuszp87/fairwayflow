@@ -38,7 +38,7 @@ mark(); addEventListener('scroll', mark, { passive: true });
 
 // ---------- Film ----------
 // A still is always there first. The film is only fetched when it is about to be seen, and never on a data saver or when motion is turned off.
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData, at = name => new URL(`film/${name}`, import.meta.url).href;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData, at = name => { const u = new URL(`film/${name}`, import.meta.url); u.search = new URL(import.meta.url).search; return u.href; };
 function roll(box) {
   if (calm) return;
   const name = box.dataset.tall && innerWidth < 700 ? box.dataset.tall : box.dataset.film, v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, src: at(`${name}.mp4`) });

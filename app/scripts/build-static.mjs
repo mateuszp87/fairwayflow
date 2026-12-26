@@ -44,13 +44,17 @@ for (const a of ['"/logo.png"', '"/demo"', '"/courses"', '"/play"']) swap('manag
 const code = fs.readdirSync(out, { recursive: true }).map(f => f.replaceAll(path.sep, '/')).filter(f => /\.(mjs|js|css|html)$/.test(f)).sort(), hash = createHash('sha256');
 for (const f of code) hash.update(f).update(fs.readFileSync(path.join(out, f)));
 // The product-film loader shares this version with its media URL.
-for (const f of ['film/course-to-golfer.mp4','film/course-to-golfer.webp']) if (fs.existsSync(path.join(out,f))) hash.update(f).update(fs.readFileSync(path.join(out,f)));
+// Films are loaded by site.mjs and the product-film loader, which share this version, so a new film changes it too.
+for (const f of fs.existsSync(path.join(out, 'film')) ? fs.readdirSync(path.join(out, 'film')).sort().map(f => `film/${f}`) : []) hash.update(f).update(fs.readFileSync(path.join(out, f)));
 const version = hash.digest('hex').slice(0, 10);
 for (const f of code) {
   const file = path.join(out, f), text = fs.readFileSync(file, 'utf8');
   if (f.endsWith('.html')) fs.writeFileSync(file, text.replace(/((?:href|src)="[^"]+\.(?:css|mjs))"/g, `$1?v=${version}"`).replace(/(poster="[^"]*\/film\/course-to-golfer\.webp)"/g, `$1?v=${version}"`));
   else if (!f.endsWith('.css')) fs.writeFileSync(file, text.replace(/(\bfrom\s*|\bimport\s*\(?\s*)'(\.{1,2}\/[^'?]+\.m?js)'/g, `$1'$2?v=${version}'`));
 }
+// Films and photos are kept by browsers and Cloudflare for a week, so each link carries a tag worked out from that file. A new film or photo is seen at once.
+const tags = new Map(), tag = f => { if (!tags.has(f)) { const file = path.join(out, f); tags.set(f, fs.existsSync(file) ? createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10) : ''); } return tags.get(f); };
+for (const f of code.filter(f => f.endsWith('.html'))) { const file = path.join(out, f), text = fs.readFileSync(file, 'utf8'); fs.writeFileSync(file, text.replace(/(["\s,])\/((?:film|photos)\/[^"?\s,]+\.(?:webp|mp4|jpg|jpeg|png|avif))(?=["\s,])/g, (m, lead, f) => tag(f) ? `${lead}/${f}?v=${tag(f)}` : m)); }
 put('.nojekyll', '');
 if (live) { // what server.mjs sends with every page
   const { CSP } = await import('../server.mjs'), script = createHash('sha256').update(flags.slice(8, -9)).digest('base64');
