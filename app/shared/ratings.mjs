@@ -57,12 +57,15 @@ export function fillTees(tees, rated) {
 
 // One night's work: up to `budget` requests, most-wanted courses first. A course not found is tried again in 30 days.
 // store: get/put/list over keys; get: fetch-like for their API (already signed). Stops at their daily limit.
-export async function nightly({ store, ask, budget = 30, now = Date.now() }) {
-  const queue = (await store.get('queue')) || {}, done = [];
+// When the API says "too many at once" (429), and a wait is given, the run pauses as long as it asks (or 20 s) and carries on,
+// up to 4 times, and never past `until`. Without a wait it stops at the first 429, as before.
+export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(), wait = null, until = Infinity, clock = Date.now }) {
+  const queue = (await store.get('queue')) || {}, done = []; let paused = 0;
+  const ask = async u => { for (let n = 0; ; n++) { try { return await ask0(u); } catch (e) { const ms = Math.min(60000, e.after || 20000); if (e.status !== 429 || !wait || n >= 4 || clock() + ms > until) throw e; paused++; await wait(ms); } } };
   const order = Object.entries(queue).filter(([, q]) => !(q.retry > now)).sort((a, b) => (b[1].want || 0) - (a[1].want || 0) || (a[1].at || 0) - (b[1].at || 0));
   let used = 0;
   for (const [key, q] of order) {
-    if (used + 2 > budget) break;
+    if (used + 2 > budget || clock() > until) break;
     try {
       used++; const found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(q.query || q.name)}`)).courses, q);
       if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, 'not found']); continue; }
@@ -72,7 +75,7 @@ export async function nightly({ store, ask, budget = 30, now = Date.now() }) {
     } catch (e) { if (e.status === 429) break; queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); }
   }
   await store.put('queue', queue);
-  return { used, done };
+  return { used, done, paused };
 }
 
 // Every US course, a few at a time: tops the queue up from the full course list (the same list the app searches),

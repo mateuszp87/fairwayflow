@@ -40,6 +40,15 @@ test('a night fetches the most-wanted courses inside the budget and stops at the
   assert.equal(keyOf({ name: 'Pebble Beach Golf Links', state: 'CA' }), 'pebble-beach@CA');
 });
 
+test('a run pauses when the API says too many at once, then carries on', async () => {
+  const kept = new Map([['queue', { a: { name: 'Pine Ridge Golf Club', state: 'OR', want: 2 }, b: { name: 'Bandon Dunes', state: 'OR', want: 1 } }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
+  let n = 0, slept = 0, t = 0; const ask = async u => { if (++n === 2) { const e = new Error('busy'); e.status = 429; e.after = 5000; throw e; } if (u.startsWith('/v1/search')) return { courses: [{ id: u.includes('Bandon') ? 'bd' : 'pr', club_name: u.includes('Bandon') ? 'Bandon Dunes' : 'Pine Ridge Golf Club', course_name: '', location: { state: 'OR' } }] }; return { course: { club_name: 'x', course_name: '', tees: { male: [{ tee_name: 'One', course_rating: 72, slope_rating: 128, total_yards: 6560 }] } } }; };
+  const r = await nightly({ store, ask, budget: 30, now: 1000, wait: async ms => { slept += ms; t += ms; }, clock: () => t });
+  assert.equal(r.paused, 1); assert.equal(slept, 5000); assert.ok(kept.get('c:a') && kept.get('c:b'), 'both courses rated after the pause');
+  const stop = await nightly({ store: { get: async () => ({ z: { name: 'Zed', state: 'OR' } }), put: async () => {} }, ask: async () => { const e = new Error('busy'); e.status = 429; throw e; }, budget: 30, now: 1000, wait: async () => {}, clock: () => 0, until: 10 });
+  assert.equal(stop.used, 1, 'a pause that would run past the end of the run stops instead');
+});
+
 test('every US course gets its turn: the queue is topped up from the full list, a few at a time', async () => {
   const { feedQueue } = await import('../shared/ratings.mjs');
   const kept = new Map([['c:w2', { tees: [] }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
