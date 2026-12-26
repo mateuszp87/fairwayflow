@@ -1703,10 +1703,10 @@ html[data-theme=dark] :is(.act,#_) .s.db{background:#d6dbd8;color:#0e1210}html[d
 :is(.golfer,#_) .pk-green .main{width:100%;margin-top:12px;min-height:46px;border-radius:999px;background:#0e1210;color:#fff}
 :is(.golfer,#_) .tl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 :is(.golfer,#_) .tl-grid .tl-h{grid-column:1/-1;margin:8px 2px 0;font:600 13px/1.2 var(--sans);color:var(--soft)}
-:is(.golfer,#_) .tl-grid button{display:grid;justify-items:start;gap:3px;text-align:left;padding:12px;border-radius:14px;background:var(--page-2,#f1f2ee);border:0;min-height:84px;color:var(--ink)}
-:is(.golfer,#_) .tl-grid button .ic{font-size:19px;color:var(--green,#1b4d3e);margin-bottom:3px}
-:is(.golfer,#_) .tl-grid button b{font:650 15px/1.2 var(--sans)}
-:is(.golfer,#_) .tl-grid button small{font:500 12.5px/1.3 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .tl-grid .tl-go{display:grid;justify-items:start;gap:3px;text-align:left;padding:12px;border-radius:14px;background:var(--page-2,#f1f2ee);border:0;min-height:84px;color:var(--ink)}
+:is(.golfer,#_) .tl-grid .tl-go .ic{font-size:19px;color:var(--green,#1b4d3e);margin-bottom:3px}
+:is(.golfer,#_) .tl-grid .tl-go b{font:650 15px/1.2 var(--sans)}
+:is(.golfer,#_) .tl-grid .tl-go small{font:500 12.5px/1.3 var(--sans);color:var(--soft)}
 :is(.golfer,#_) .y-putt{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:none;border:0;color:#fff;text-align:left;padding:2px 8px;min-height:0;border-radius:12px}
 :is(.golfer,#_) .y-putt .ft b{display:block;font:700 46px/1 var(--num);letter-spacing:-.04em}
 :is(.golfer,#_) .y-putt .ft small{display:block;font:500 12.5px/1.2 var(--sans);color:#b5c2ba;margin-top:3px}
@@ -1747,3 +1747,22 @@ html[data-theme=dark] :is(.a-home,#_) .hm-resume{background:#18211c;box-shadow:n
 :is(.golfer,#_) .gp-qr b{font:700 26px/1 var(--num);letter-spacing:.12em}
 :is(.golfer,#_) .gp .a-big{min-height:50px;border-radius:999px}
 :is(.golfer,#_) .pl-sub{display:block;font:500 11px/1.2 var(--sans);color:var(--soft);white-space:nowrap}
+:is(.golfer,#_) .g-where{position:absolute;z-index:3;left:12px;max-width:calc(100% - 150px);margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:44px;padding:0 12px;border-radius:99px;background:#0a0f0cd9;color:#e3ebe6;font:600 12.5px/1 var(--sans)}
+:is(.golfer,#_) .g-where .ic{color:#9fd3b9;font-size:14px}
+:is(.golfer,#_) .g-tip{position:absolute;z-index:4;left:12px;right:12px;border-radius:18px;background:#fff;color:#0e1210;padding:14px 14px 12px;box-shadow:0 8px 26px #0007;animation:y-up .2s ease-out}
+:is(.golfer,#_) .g-tip p{margin:0;display:grid;gap:3px;font:500 14px/1.35 var(--sans);color:#3d4641}:is(.golfer,#_) .g-tip p b{font:700 16px/1.2 var(--sans);color:#0e1210}
+:is(.golfer,#_) .g-tip div{display:flex;align-items:center;gap:8px;margin-top:10px}:is(.golfer,#_) .g-tip small{margin-right:auto;color:#5c665e;font:600 12.5px/1 var(--sans)}
+:is(.golfer,#_) .g-tip button{min-height:38px;border-radius:99px;padding:0 16px}:is(.golfer,#_) .g-tip .main{background:#0e1210;color:#fff}
+:is(.golfer,#_) .y-putt .rd small.mv{color:#9fd3b9;margin-top:2px}
+:is(.golfer,#_) .g-where span{display:grid;gap:2px;font:500 11.5px/1.1 var(--sans);color:#b5c2ba}:is(.golfer,#_) .g-where span b{font:650 13px/1.1 var(--sans);color:#fff}
+:is(.golfer,#_) .g-where{padding:0 14px 0 12px;gap:8px}
+:is(.golfer,#_) .g-pins{position:absolute;z-index:3;right:10px;top:calc(64px + var(--sat,0px));display:grid;gap:8px}
+:is(.golfer,#_) .g-pins button{width:54px;min-height:54px;border-radius:16px;display:grid;justify-items:center;align-content:center;gap:3px;padding:6px 0;background:#0a0f0ce0;color:#fff;border:0;box-shadow:0 2px 10px #0006}
+:is(.golfer,#_) .g-pins .ic{font-size:20px}:is(.golfer,#_) .g-pins small{font:600 10.5px/1 var(--sans);color:#d5ddd8}
+:is(.golfer,#_).a-wide .g-pins{display:none}
+:is(.golfer,#_) .tl-say{margin:0 2px 8px;color:var(--soft);font:500 13.5px/1.35 var(--sans)}
+:is(.golfer,#_) .tl-t{position:relative}
+:is(.golfer,#_) .tl-t .tl-go{width:100%;height:100%}
+:is(.golfer,#_) .tl-pin{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:34px;border-radius:99px;display:grid;place-items:center;padding:0;background:transparent;border:1.5px solid var(--edge,#cfd3cf);color:var(--soft)}
+:is(.golfer,#_) .tl-pin[aria-pressed=true]{background:#1b4d3e;border-color:#1b4d3e;color:#fff}
+:is(.golfer,#_) .tl-pin .ic{font-size:15px}
