@@ -27,7 +27,11 @@ const {mkdirSync,writeFileSync}=require('node:fs');const {join,resolve}=require(
   cue('Ready for another round.');await scene('reset');await hold(3500);await sync();
   if(errors.length)throw Error(errors.join('\n'));
   await context.close();const raw=await p.video().path(),movie=join(out,'watch-paired-hole.mp4');
-  execFileSync('ffmpeg',['-y','-ss',String(trimStart),'-i',raw,'-an','-vf','fps=30,scale=in_range=full:out_range=tv,format=yuv420p','-c:v','libx264','-preset','slow','-crf','18','-movflags','+faststart',movie],{stdio:'ignore'});
+  const loopAt=cues.at(-1).at, fade=0.8;
+  // Dissolve directly from the saved card to the exact settled opening frame.
+  const filter=`[0:v]fps=30,scale=in_range=full:out_range=tv,format=yuv420p,settb=AVTB[v];[1:v]fps=30,scale=1440:900:in_range=full:out_range=tv,format=yuv420p,settb=AVTB[p];[v][p]xfade=transition=fade:duration=${fade}:offset=${loopAt-fade},format=yuv420p[out]`;
+  execFileSync('ffmpeg',['-y','-ss',String(trimStart),'-t',String(loopAt),'-i',raw,'-loop','1','-t','1.2','-i',join(work,'poster.png'),'-filter_complex',filter,'-map','[out]','-t',String(loopAt+0.4),'-an','-c:v','libx264','-preset','slow','-crf','18','-movflags','+faststart',movie],{stdio:'ignore'});
+  cues.at(-1).at=loopAt-fade;
   execFileSync('ffmpeg',['-y','-i',join(work,'poster.png'),'-frames:v','1','-quality','88',join(out,'watch-paired-poster.webp')],{stdio:'ignore'});
   const duration=+execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',movie],{encoding:'utf8'}).trim();
   const stamp=s=>{const ms=Math.round(s*1000);return `${String(Math.floor(ms/60000)).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;};

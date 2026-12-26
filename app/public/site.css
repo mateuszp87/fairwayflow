@@ -594,3 +594,4 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 @media(prefers-reduced-motion:reduce){.w-celebration .mark,.w-celebration .hill,.w-celebration .hill g{animation:none!important}}
 .w-map-open{inset:5px 7px auto auto;width:32px;justify-content:center;padding:5px!important;border-radius:11px!important}
 .w-yardages.on-green{grid-template-columns:1fr}
+@media(min-width:701px){.wrist-video-frame{max-height:calc(100svh - 300px)}}
