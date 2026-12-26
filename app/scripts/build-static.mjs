@@ -1,6 +1,6 @@
 // Makes a copy of the public site that any static host can serve, such as GitHub Pages. Nothing here needs a server.
 //   node app/scripts/build-static.mjs            for a site at the top of a domain
-//   BASE=/monad-good/ node app/scripts/build-static.mjs     for a site in a folder
+//   BASE=/fairwayflow/ node app/scripts/build-static.mjs     for a site in a folder
 // SITE_URL=https://your-domain.com adds the real address to each page, plus a list of pages for search engines.
 // LIVE=1 builds the copy that Cloudflare serves next to the live backend (see wrangler.jsonc). Log in, joining and forms then work.
 // CONTACT_EMAIL shows a direct email address. CONTACT_ENDPOINT=https://your-worker/api/contact connects request forms.

@@ -2,7 +2,7 @@
 // Cloudflare runs `npm run site:live`, then `npx wrangler deploy`, each time the repo changes. app/README.md has the few clicks to set it up.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "monad-good",
+  "name": "fairwayflow",
   "main": "app/backend/worker.mjs",
   "compatibility_date": "2026-11-01",
   "build": { "command": "npm run site:live" },
