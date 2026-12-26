@@ -97,7 +97,7 @@ struct WatchHome: View {
                                 Stepper(value: $strokes, in: 1...99) { Text("\(strokes) strokes").font(.title3.bold()) }
                                 Stepper(value: $putts, in: 0...min(10, strokes)) { Text("\(putts) putts") }
                                 Button("Save score") { model.send("score", fields: ["strokes": strokes, "putts": putts]) }.tint(forest).disabled(putts > strokes || !model.reachable || model.busy)
-                                if let s = r.scores[String(r.hole)]?.own { Text("Saved: \(s)").font(.caption) }
+                                if let s = r.scores[String(r.hole)]?.own { Text("On iPhone: \(s)").font(.caption) }
                             }
                         }.onChange(of: strokes) { _, value in putts = min(putts, value) }.tag(1)
                         ScrollView {
@@ -121,7 +121,8 @@ struct WatchHome: View {
                     .confirmationDialog("Move to the next tee?", isPresented: $next) { Button("Move to next hole") { model.send("next") }; Button("Cancel", role: .cancel) {} }
                     .onAppear { scores(r) }
                     .onChange(of: r.hole) { _, _ in scores(r) }
-                    .onChange(of: r.updatedAt) { _, _ in if let saved = r.scores[String(r.hole)] { strokes = saved.own ?? r.par; putts = saved.putts ?? 2 } }
+                    .onChange(of: r.scores[String(r.hole)]?.own) { _, _ in scores(r) }
+                    .onChange(of: r.scores[String(r.hole)]?.putts) { _, _ in scores(r) }
                 }
             } else { welcome }
         }
