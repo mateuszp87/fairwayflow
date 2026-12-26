@@ -29,6 +29,7 @@ export const PAGES = {
   '/whats-new': ['whats-new', 'What is new, Fairway Flow', 'What we have built lately.'],
   '/about': ['about', 'About, Fairway Flow', 'Why we are building Fairway Flow, what we believe, and where it stands today.'],
   '/get-app': ['get-app', 'Get the app, Fairway Flow', 'The golfer app for iPhone and Android. Yardages, your card and the group ahead.'],
+  '/watch': ['watch', 'Apple Watch preview, Fairway Flow', 'An interactive companion watch concept for yardages, scoring and pace, sharing a simulated phone round.'],
   '/demo': ['demo', 'Live demo, Fairway Flow', 'Try the golfer phone and the course screen side by side.'],
   '/contact': ['contact', 'Talk to us, Fairway Flow', 'Tell us about your course and we will walk through it with you.'],
   '/privacy': ['privacy', 'Privacy, Fairway Flow', 'What Fairway Flow stores, who sees it, and what stays on your phone.'],
