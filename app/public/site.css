@@ -551,3 +551,9 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 /* Named steps make the guided actions discoverable on both perspectives. */
 .walk-dots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.walk-dots button{width:auto;height:auto;min-height:44px;border-radius:12px;text-align:left;padding:9px 11px;font-size:12px;line-height:1.35}.walk-stage{background:radial-gradient(ellipse at center,var(--forest-tint),var(--ground))}.walk-phone{left:50%}.walk-ring{box-shadow:0 0 0 5px var(--forest-tint);border-width:3px}.walk-note{box-shadow:none}.walk-course .grp{max-height:100%;overflow:auto}
 .help-intro h1.t1{margin:0 0 14px;font:700 clamp(34px,3.2vw,46px)/1.05 var(--head);letter-spacing:-.02em}.help-intro p{margin:0;color:var(--soft);font-size:17px;line-height:1.5}@media(min-width:1161px){.help-intro{position:sticky;top:110px;align-self:start}}
+/* Scale the complete demo device, including its navigation and frame, to the viewport. */
+.lab .both .phone{width:392px;height:824px;zoom:var(--demo-phone-scale,.8);max-width:none;position:relative;top:0;flex:none}
+.lab .both .phone .golfer{zoom:.94}
+.lab .phoneside{position:sticky;top:var(--demo-phone-top,96px);align-self:start}
+@media(max-height:750px){.lab .both .phone{zoom:var(--demo-phone-scale,.6)}}
+@media(max-height:550px){.lab .both .phone{zoom:var(--demo-phone-scale,.4)}}

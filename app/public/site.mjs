@@ -105,6 +105,19 @@ if (spots.length || tourBox) {
 // Three ways in: play a hole on the phone with a little help, run the course, or watch both at once.
 function runLab(lab, live) {
   const $ = q => lab.querySelector(q), scenes = $$('[data-scene]', lab), speeds = $$('[data-speed]', lab), tries = $$('[data-try]', lab), about = $('[data-about]'), walk = $('[data-walk]'), clock = $('[data-clock]'), modes = $$('.modes button', lab), phone = $('[data-live=golfer]'), ring = phone.parentElement.appendChild(Object.assign(document.createElement('div'), { className: 'cue' }));
+  // Keep the entire native-size device visible below the site header. Zoom scales
+  // both the frame and app controls, rather than cutting height off the screen.
+  const fitPhone = () => {
+    const top = Math.ceil(head.getBoundingClientRect().height) + 16;
+    const height = Math.min(innerHeight, globalThis.visualViewport?.height || innerHeight) - top - 16;
+    const width = lab.querySelector('.wide').clientWidth;
+    lab.style.setProperty('--demo-phone-top', `${top}px`);
+    lab.style.setProperty('--demo-phone-scale', Math.max(.1, Math.min(1, height / 824, width / 392)).toFixed(4));
+  };
+  new ResizeObserver(fitPhone).observe(head);
+  addEventListener('resize', fitPhone, { passive: true });
+  globalThis.visualViewport?.addEventListener('resize', fitPhone, { passive: true });
+  fitPhone();
   let mode = 'play'; const ticks = new Set(), shown = () => tries.filter(t => (mode === 'play' ? t.closest('.guide') : !t.closest('.guide') && (mode === 'both' || !('both' in t.dataset)))), count = () => { const l = shown(); $('[data-count]').textContent = `${l.filter(t => ticks.has(t.dataset.try)).length} of ${l.length}`; const next = l.find(t => !ticks.has(t.dataset.try)); tries.forEach(t => t.classList.toggle('next', mode === 'play' && t === next)); };
   const mark = k => { if (ticks.has(k) || !tries.some(t => t.dataset.try === k)) return; ticks.add(k); tries.filter(t => t.dataset.try === k).forEach(t => t.classList.add('did')); count(); };
   const setWalk = on => { walk.checked = on; live.day?.self(!on); };
