@@ -1,6 +1,7 @@
 // What a golfer sees. It works on its own at any course: yardages, targets, hazards, clubs and a card.
 // With `api` it is also joined to the course: waits, finish time, other groups, food and messages. `api` is the live server, or a pretend day.
 import { Shared } from './checkin.mjs';
+import { WatchLink } from './watch-link.mjs';
 import { html, useState, useEffect, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { LocHelp } from './loc.mjs';
@@ -45,7 +46,7 @@ export const Icon = ({ name }) => html`<span class="ic" dangerouslySetInnerHTML=
 const unit = () => (R.units() === 'metres' ? 'metres' : 'yards');
 
 // `first` is a round to open with, `memory` keeps it out of the golfer's real history, and `preview` shows the app inside a web page.
-export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: scanned, startJoin = false, canLocate = true, first = null, memory = false, start = 'hole', onHome, tabs = true, goLive = null, onMove, hello = '', link: linkTo, onCard = null, onWhich = null, quiet = false, outNow = null, shelve = null, scoreModal = true }) {
+export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: scanned, startJoin = false, canLocate = true, first = null, memory = false, start = 'hole', onHome, tabs = true, goLive = null, onMove, hello = '', link: linkTo, onCard = null, onWhich = null, quiet = false, outNow = null, shelve = null, scoreModal = true, companion = globalThis.FF_NATIVE?.companion || null }) {
   const link = api || SOLO, [again, setAgain] = useState(0), [view, linked] = useLive(link, again), [say, toast] = useToast(), [dayKey, setDayKey] = useState(scanned);
   const [r, put, finish] = R.useRound(first && first.course === map.id ? first : null, memory, map), [tab, setTab] = useState(start), [open, setOpen] = useState(startJoin && scanned ? { is: 'join' } : null), [look, setLook] = useState('auto'), [busy, setBusy] = useState(false);
   const online = useOnline(), [photo, setPhoto] = useState(true), [target, setTarget] = useState(null), [drag, setDrag] = useState(null), [where, setWhere] = useState(null), [ping, setPing] = useState(null), [rule, setRule] = useState(null), ctl = useRef(null), [, redraw] = useState(0), [big, setBig] = useState(false), [tile, setTile] = useState(null), [side, setSide] = useState(start !== 'hole'), [shooting, setShooting] = useState(false), [putts, setPutts] = useState(null), [fixing, setFixing] = useState(false), [traps, setTraps] = useState(false), [club, setClub] = useState(null), [holed, setHoled] = useState(false), stood = useRef({}), [, tock] = useState(0), [moved, setMoved] = useState(null), [more, setMore] = useState(false), [thanks, setThanks] = useState(!memory && !globalThis.FF_PREVIEW), [sheetH, setSheetH] = useState(150), sheet = useRef(null), [flags, setFlagsRaw] = useState(() => (globalThis.FF_PREVIEW ? {} : readPins(map.id))), [cheer, setCheer] = useState(null), [chip, setChip] = useState(null), [peek, setPeek] = useState(null), [tools, setTools] = useState(false), [rail, setRail] = useState(() => R.read('ff-rail', ['shot', 'green'])), ground = useMemo(() => groundOf(map, { base: import.meta.url }), [map]);
@@ -247,7 +248,27 @@ export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: s
   // On a computer the book lies open: the list of holes, the hole, and the page you are reading.
   const index = roomy && html`<aside class="y-index" aria-label="Holes"><header><h2>${map.name}</h2><p>${map.region}</p></header><ol>${map.holes.map(h => { const s = r?.scores[h.hole]?.strokes?.[0], d = s ? s - h.par : 0; return html`<li key=${h.hole}><button aria-current=${h.hole === hole ? 'true' : null} onClick=${() => setLook(h.hole)}>${(x => x ? html`<i class=${`hg-sc ${x < h.par ? 'under' : x > h.par ? 'over' : ''}`} aria-label=${`You: ${x}`}>${x}</i>` : '')(r?.scores[h.hole]?.strokes?.[0])}<b>${h.hole}</b><span>Par ${h.par}</span><span>${R.show(tee.yards[h.hole - 1] / 1.09361)}</span><i class=${s ? (d < 0 ? 'under' : d > 0 ? 'over' : '') : 'none'}>${s || ''}</i></button></li>`; })}</ol></aside>`;
 
-  return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${index}
+  const watchHole = cur && cur <= map.holes.length ? cur : hole, watchH = map.holes[watchHole - 1];
+  const watchLive = gps.point && !gps.far ? gps.point : where?.hole === watchHole ? where.at : null;
+  const watchYou = companion ? watchLive || (teeSpots(map, watchHole, fixed).find(x => x.name === tee.name) || { at: watchH.path[0] }).at : you;
+  const watchFlag = companion ? pinAt(watchH, pinFor(watchHole, watchH, flags, view)) : flag, watchGreen = companion ? R.toGreen(watchH, watchYou) : to;
+  const watchLike = companion ? like?.(watchYou, watchFlag) : null;
+  return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} snapshot=${{
+      roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(),
+      front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
+      finish: clock?.finish || null, finishLow: me?.finish?.[0] || null, finishHigh: me?.finish?.[1] || null, tz: view?.tz,
+      behind: Math.round(clock?.behind || 0), elapsed: me?.elapsed || 0, scores: r?.scores || {}, shots: R.shotsOf(r, watchHole).length,
+      messages: (view?.messages || []).map(m => ({ id: m.id, text: m.text })),
+      upcoming: view?.upcoming || [], ahead: view?.look?.zone || null, path: watchH.path,
+    }} command=${action => {
+      if (action.roundId && action.roundId !== String(r?.id || `${map.id}-${me?.id || 'solo'}`)) return false;
+      if (busy || (action.hole && action.hole !== watchHole)) return false;
+      if (action.type === 'score' && Number.isInteger(action.strokes) && action.strokes >= 1 && action.strokes <= 99 && Number.isInteger(action.putts) && action.putts >= 0 && action.putts <= Math.min(10, action.strokes)) { saveScore(watchHole, { ...(r?.scores?.[watchHole] || {}), strokes: [action.strokes, ...(r?.scores?.[watchHole]?.strokes?.slice(1) || [])], putts: action.putts }, false); return true; }
+      if (action.type === 'next' && playing && !over) { moveOn(after(cur)); return true; }
+      if (action.type === 'shot') { if (hole !== watchHole || !live || dist(lastBall, live) < 8) return false; markBall(live); return true; }
+      if (action.type === 'clubhouse') { setTab('course'); setSide(true); return true; }
+      return false;
+    }}/>`}${index}
     ${(tab === 'hole' || wide) && holeScreen}
     ${r && (open?.is === 'recap' || (over && r.done && !r.recapSeen && !memory)) && html`<${Recap} map=${map} r=${r} mins=${mins} photo=${photo} onShare=${share} onClose=${() => { const first = !r.recapSeen; setOpen(null); put(x => x && ({ ...x, recapSeen: true })); if (first) setTab('card'); }}/>`}
     ${showPage && html`<section class="g-page" key=${page === 'course' && out ? 'club' : page}><${Screen} ...${body} ...${page === 'card' && !me && together.cards ? { me: { together: true }, view: { ...(view || {}), cards: together.cards, invite: together.grp.code } } : {}} scoreIt=${scoreIt} fixed=${fixed} actors=${actors} tone=${tone} title=${title} text=${text} mins=${mins} mainButton=${mainButton} share=${share} rate=${cardOver}/></section>`}

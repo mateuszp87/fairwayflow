@@ -160,3 +160,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register(globalThis.FF
 if(document.querySelector('[data-course-page]'))startCourseMotion();
 
 const productWalk=document.querySelector('[data-product-walk]');if(productWalk)startProductWalkthrough(productWalk);
+
+const watchPreview=document.querySelector('[data-watch-preview]');if(watchPreview)import('./watch-preview.mjs').then(m=>m.startWatchPreview(watchPreview)).catch(()=>{watchPreview.textContent='The watch preview could not load. Please reload to try again.';});

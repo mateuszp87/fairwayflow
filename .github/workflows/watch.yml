@@ -1,0 +1,20 @@
+name: Watch app
+on:
+  push:
+    paths:
+      - 'mobile/watchOS/**'
+      - 'mobile/ios/App/App/CapacitorView.swift'
+      - '.github/workflows/watch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - run: xcodegen generate
+        working-directory: mobile/watchOS
+      - run: xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        working-directory: mobile/watchOS

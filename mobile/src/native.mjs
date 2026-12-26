@@ -40,3 +40,19 @@ globalThis.FF_NATIVE = {
     return { ok: res.status >= 200 && res.status < 300, out: typeof res.data === 'object' && res.data ? res.data : {} };
   },
 };
+
+// Foreground phone/watch companion. Snapshot delivery is best effort; watch writes
+// require an immediate acknowledgement, never a silent offline score queue.
+if (Capacitor.getPlatform() === 'ios') {
+  const Watch = registerPlugin('WatchCompanion');
+  let receiveCommand = null;
+  Watch.addListener('command', async event => {
+    let accepted = false;
+    try { accepted = !!(receiveCommand && await receiveCommand(event.action)); } catch { /* not saved */ }
+    Watch.reply({ id: event.id, accepted }).catch(() => {});
+  }).catch(() => {});
+  globalThis.FF_NATIVE.companion = {
+    publish(snapshot) { Watch.publish({ snapshot: { ...snapshot, updatedAt: Date.now() } }).catch(() => {}); },
+    listen(handler) { receiveCommand = handler; return () => { if (receiveCommand === handler) receiveCommand = null; }; },
+  };
+}
