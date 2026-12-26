@@ -580,3 +580,5 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .wrist-video{padding-block:35px 60px}.wrist-video .sec-head{max-width:780px}.wrist-video-frame{position:relative;margin-top:28px;border:1px solid var(--rule);border-radius:var(--radius-card);overflow:hidden;background:var(--forest-dark);aspect-ratio:8/5}.wrist-video video{display:block;width:100%;height:100%;object-fit:contain}.wrist-video .fineprint{margin-top:12px}.wrist-video details{margin-top:20px;max-width:800px;font-size:15px;line-height:1.6}.wrist-video summary{cursor:pointer;color:var(--forest);font-weight:600;min-height:44px;padding:10px 0}.wrist-video details ol{margin-top:10px;padding-left:22px}.wrist-video details li{padding:5px 0}
 /* Site form-status colours must not recolour the in-device celebration. */
 .w-screen .w-celebration[role=status]{color:var(--paper);background-color:var(--celebrate-base)}
+.w-score-flow h2{margin:4px 0 8px!important}.w-score-flow .w-step{height:28px}.w-score-flow .w-choices.numbers{margin-top:6px}.w-score-custom{margin-top:12px;padding-top:10px;border-top:1px solid var(--glass-line)}
+.wrist-video{scroll-margin-top:100px}
