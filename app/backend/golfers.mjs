@@ -51,7 +51,7 @@ export function cleanSummary(s = {}) {
 const nameOk = s => str(s, 40);
 const userOk = s => (/^[a-z0-9_.]{3,20}$/.test(String(s || '')) ? String(s) : '');
 
-export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove|invite|round)|friends\/invite\/clear|act\/(feed|post|live|nice|comment|uncomment|hide|report|block|unblock|watch|seen|week|news|join)|admin\/(reports|decide|news))$/;
+export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove|invite|round)|friends\/invite\/clear|act\/(feed|post|live|nice|comment|uncomment|hide|report|block|unblock|watch|seen|week|news|join)|admin\/(reports|decide|news)|group\/(new|peek|join|score|get|leave))$/;
 export function createGolfers({ store, google = '', apple = '', dev = false, adminCode = '', mail = null, origins = ['capacitor://localhost', 'https://localhost'], keyFor = keyring(), now = () => Date.now() }) {
   const aud = { google: String(google).split(',').map(s => s.trim()).filter(Boolean), apple: String(apple).split(',').map(s => s.trim()).filter(Boolean) };
   const tries = new Map(), stop = (status, error) => { const e = new Error(error); e.status = status; throw e; };
@@ -146,6 +146,26 @@ export function createGolfers({ store, google = '', apple = '', dev = false, adm
     }
     if (p === '/api/auth/dev' && m === 'POST' && dev) { slow(ip); return signIn('dev', str(body.who, 40) || rand(4), body.name); } // test accounts, never switched on for real golfers
     if (p === '/api/auth/out' && m === 'POST') { const { u, h } = await whoIs(req); await del(`s:${h}`); u.sess = (u.sess || []).filter(s => s.h !== h); await put(`u:${u.id}`, u); return { ok: true }; }
+
+    // ---------- Playing together: one group's live card, at any course. No account needed; each phone gets its own key. ----------
+    if (p.startsWith('/api/group/')) {
+      if (m !== 'POST') stop(405, 'Not allowed.'); slow(ip, 120);
+      const CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => CODE[b % CODE.length]).join(''), HOURS = 14 * 3600e3;
+      const person = x => ({ name: cleanText(x?.name, 24) || 'Golfer', tee: cleanText(x?.tee, 24), hi: Number.isFinite(+x?.hi) && x?.hi !== null && x?.hi !== '' ? Math.max(-10, Math.min(54, Math.round(+x.hi * 10) / 10)) : null });
+      const shown = g => ({ id: g.id, code: g.code, course: g.course, name: g.name, holes: g.holes, start: g.start, members: g.members.map(({ m: mm, name, tee, hi, owner, at }) => ({ m: mm, name, tee, hi, owner: !!owner, at })), cards: g.cards });
+      const load = async id => { const g = await get(`grp:${String(id || '').slice(0, 40)}`); if (!g || now() > g.until) stop(404, 'That round has ended.'); return g; };
+      const mine = async (g, b) => { const x = g.members.find(z => z.m === String(b.m || '')); if (!x || x.key !== (await hash(String(b.key || '')))) stop(403, 'This phone is not in that round.'); return x; };
+      const enter = async (g, b) => { if (g.members.length >= 8) stop(409, 'That round is full.'); const m2 = rand(6), key = rand(16); g.members.push({ m: m2, key: await hash(key), ...person(b.me), owner: !g.members.length, at: now() }); g.cards[m2] = {}; await put(`grp:${g.id}`, g); return { m: m2, key, group: shown(g) }; };
+      if (p === '/api/group/new') { const c = cleanText(body.course, 60); if (!c) stop(400, 'Which course?'); let code = code6(); for (let i = 0; i < 5 && (await get(`gcode:${code}`)); i++) code = code6(); const g = { id: rand(8), code, course: c, name: cleanText(body.name, 80), holes: [9, 18].includes(+body.holes) ? +body.holes : 18, start: Math.max(1, Math.min(18, Math.round(+body.start || 1))), created: now(), until: now() + HOURS, members: [], cards: {} }; await put(`gcode:${code}`, { id: g.id, until: g.until }); return enter(g, body); }
+      const byCode = async () => { const c = await get(`gcode:${String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)}`); if (!c || now() > c.until) stop(404, 'That code has run out. Ask for a new one.'); return load(c.id); };
+      if (p === '/api/group/peek') { const g = await byCode(); return { group: { ...shown(g), cards: undefined } }; }
+      if (p === '/api/group/join') { const g = await byCode(); return enter(g, body); }
+      const g = await load(body.id), me = await mine(g, body);
+      if (p === '/api/group/score') { const sc = {}; for (const [h, n] of Object.entries(body.scores || {}).slice(0, 36)) { const hh = Math.round(+h), nn = Math.round(+n); if (hh >= 1 && hh <= 36 && nn >= 1 && nn <= 20) sc[hh] = nn; } g.cards[me.m] = sc; if (body.me) Object.assign(me, person({ ...me, ...body.me })); await put(`grp:${g.id}`, g); return { group: shown(g) }; }
+      if (p === '/api/group/get') return { group: shown(g) };
+      if (p === '/api/group/leave') { g.members = g.members.filter(z => z.m !== me.m); delete g.cards[me.m]; await put(`grp:${g.id}`, g); return { ok: true }; }
+      stop(404, 'Not found.');
+    }
 
     const { u } = await whoIs(req), save = () => put(`u:${u.id}`, u);
     if (p === '/api/me') {

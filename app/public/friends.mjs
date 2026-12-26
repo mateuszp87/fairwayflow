@@ -21,6 +21,7 @@ let opened = false;
 export function useAccount() { const [s, put] = useState(state); useEffect(() => { subs.add(put); put(state); config().then(cfg => { if (cfg && state.session && !opened) { opened = true; setTimeout(sync, 1200); } }); return () => subs.delete(put); }, []); return s; }
 export const canSignIn = cfg => !!(cfg && (cfg.google || cfg.apple || cfg.dev));
 
+export async function golfCall(method, path, body) { return call(method, path, body); }
 async function call(method, path, body) {
   const r = await fetch(`${base}${path}`, { method, headers: { ...(state.session ? { authorization: `Bearer ${state.session}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }).catch(() => null);
   if (!r) throw new Error('No connection right now. Try again when you have signal.');
