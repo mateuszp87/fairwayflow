@@ -4,7 +4,7 @@ const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-sche
 export const THEMES = [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']];
 export const theme = () => { try { const t = localStorage.getItem('ff-theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } };
 export function applyTheme() {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined' || !document.documentElement.hasAttribute('data-golfer-app')) return;
   const t = theme(), dark = t === 'dark' || (t === 'auto' && !!media?.matches), root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light'; root.style.colorScheme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0c100e' : '#f6f5f0');
