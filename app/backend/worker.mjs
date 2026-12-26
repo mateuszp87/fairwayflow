@@ -10,6 +10,7 @@ import popular from './popular.json' with { type: 'json' };
 import { nightly, keyOf, words, stateOf, feedQueue } from '../shared/ratings.mjs';
 import { unpack } from '../shared/courses.mjs';
 import { createGolfers, GOLFER_PATHS } from './golfers.mjs';
+import { inParts } from './ranges.mjs';
 
 const roomStore = db => ({
   get: key => db.get(key).then(v => v ?? null), put: (key, value) => db.put(key, value), list: prefix => db.list({ prefix }).then(m => [...m.keys()]),
@@ -82,7 +83,7 @@ export default {
   // Once a night: fetch the next courses' ratings.
   async scheduled(event, env) { if (env.RATINGS) await env.RATINGS.get(env.RATINGS.idFromName('ratings')).run(); }, // awaited, not waitUntil: a cron run may take minutes, waitUntil only 30 s
   async fetch(req, env) {
-    const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const url = new URL(req.url); if (url.pathname.startsWith('/film/')) return inParts(req, () => { const h = new Headers(req.headers); h.delete('range'); return env.ASSETS.fetch(new Request(req.url, { method: req.method, headers: h })); }); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (GOLFER_PATHS.test(url.pathname)) { if (!env.GOLFERS) return problem(404, 'Not found.'); const headers = new Headers(req.headers); headers.set('x-ff-ip', req.headers.get('cf-connecting-ip') || 'x'); return env.GOLFERS.get(env.GOLFERS.idFromName('golfers')).fetch(new Request(url, { method: req.method, headers, body: ['GET', 'HEAD', 'DELETE'].includes(req.method) ? null : await req.text() })); }
     if (url.pathname === '/api/ratings/progress') return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url));
     if (url.pathname === '/api/ratings') { const c = url.searchParams.get('c') || ''; if (req.method !== 'GET' || !/^[\w-]{1,40}$/.test(c)) return problem(400, 'Which course?'); return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url)); }
