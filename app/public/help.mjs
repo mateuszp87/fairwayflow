@@ -70,7 +70,7 @@ export function ReportSheet({ onClose, error = null }) {
 }
 
 export function CreditsSheet({ onClose }) {
-  const rows = [['Photos from above', 'USDA and USGS'], ['Course maps', html`© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors`], ['Scorecards', 'OpenGolfAPI'], ['Course rating and slope', 'GolfCourseAPI'], ['Hills and green slopes', 'US Geological Survey'], ['Wind and weather', 'National Weather Service'], ['Usual putts and greens', 'Shot Scope']];
+  const rows = [['Photos from above', 'USDA and USGS'], ['Course maps', html`© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors`], ['Scorecards', 'OpenGolfAPI and GolfCourseAPI'], ['Course rating and slope', 'GolfCourseAPI'], ['Hills and green slopes', 'US Geological Survey'], ['Wind and weather', 'National Weather Service'], ['Usual putts and greens', 'Shot Scope']];
   return html`<${Sheet} title="Map and data credits" onClose=${onClose}><dl class="u-credit">${rows.map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></${Sheet}>`;
 }
 

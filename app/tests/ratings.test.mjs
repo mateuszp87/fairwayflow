@@ -96,5 +96,23 @@ test('a run tells after every course, so one cut short keeps its count and its q
   const kept = new Map([['queue', { a: { name: 'Pine Ridge Golf Club', state: 'OR', want: 2 }, b: { name: 'Nowhere Links', state: 'OR', want: 1 } }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
   const steps = [], ask = async u => (u.includes('Nowhere') ? { courses: [] } : u.startsWith('/v1/search') ? { courses: [{ id: 'pr', club_name: 'Pine Ridge Golf Club', course_name: '', location: { state: 'OR' } }] } : { course: { club_name: 'Pine Ridge Golf Club', course_name: '', tees: { male: [{ tee_name: 'One', course_rating: 72, slope_rating: 128, total_yards: 6560 }] } } });
   await nightly({ store, ask, budget: 30, now: 1000, step: async (used, last) => { steps.push([used, last?.[1]]); if (last?.[0] === 'a') assert.equal(kept.get('queue').a, undefined, 'queue saved before step'); } });
-  assert.deepEqual(steps, [[2, '1 rated tees'], [3, 'not found']]);
+  assert.deepEqual(steps, [[2, '1 rated tees'], [4, 'not found']], 'a miss is searched twice: full name, then short name');
+});
+
+test('a course their search misses by its full name is tried once more by its short name', async () => {
+  const kept = new Map([['queue', { a: { name: 'Pine Ridge Golf Club', state: 'OR', lat: 44.1, lon: -122.9, want: 1 } }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) }, asked = [];
+  const ask = async u => { asked.push(u); if (u.includes('Golf%20Club')) return { courses: [] }; if (u.startsWith('/v1/search')) return { courses: [{ id: 'pr', club_name: 'Pine Ridge Golf Course', course_name: 'Pine Ridge', location: { state: 'OR', latitude: 44.11, longitude: -122.91 } }] }; return { course: { club_name: 'Pine Ridge Golf Course', course_name: 'Pine Ridge', location: {}, tees: { male: [{ tee_name: 'One', course_rating: 72, slope_rating: 128, total_yards: 6541, number_of_holes: 18 }] } } }; };
+  const r = await nightly({ store, ask, budget: 10, now: 1 });
+  assert.deepEqual(asked.map(u => u.split('?')[0]), ['/v1/search', '/v1/search', '/v1/courses/pr']); assert.ok(asked[1].endsWith('pine%20ridge')); assert.equal(r.used, 3); assert.ok(kept.get('c:a'));
+});
+
+test('stored courses are checked again by id after 90 days, and a course gone from their list keeps ours', async () => {
+  const { feedQueue, STALE } = await import('../shared/ratings.mjs');
+  const list = [{ id: 'w1', name: 'Old Course', region: 'Eugene, Oregon', holes: 18 }, { id: 'w2', name: 'New Course', region: 'Eugene, Oregon', holes: 18 }];
+  const now = 200 * 864e5, kept = new Map([['c:w1', { id: 'g1', at: now - STALE - 1 }], ['c:w2', { id: 'g2', at: now - 864e5 }]]), store = { get: async k => kept.get(k), put: async (k, v) => kept.set(k, v) };
+  await feedQueue({ store, list, take: 4, now }); assert.deepEqual(Object.keys(kept.get('queue')), ['w1'], 'only the stale one'); assert.equal(kept.get('queue').w1.gca, 'g1');
+  const asked = [], ask = async u => { asked.push(u); return { course: { club_name: 'Old', course_name: 'Course', location: {}, tees: { male: [{ tee_name: 'Blue', course_rating: 70.1, slope_rating: 124, total_yards: 6400, number_of_holes: 18 }] } } }; };
+  const r = await nightly({ store, ask, budget: 10, now }); assert.deepEqual(asked, ['/v1/courses/g1'], 'no search needed'); assert.match(r.done[0][1], /checked again/); assert.equal(kept.get('c:w1').at, now);
+  kept.set('queue', { w1: { name: 'Old Course', gca: 'g1' } }); const gone = async () => { const e = new Error('GolfCourseAPI 404'); e.status = 404; throw e; };
+  const r2 = await nightly({ store, ask: gone, budget: 10, now: now + 1 }); assert.equal(Object.keys(kept.get('queue')).length, 0); assert.match(r2.done[0][1], /kept ours/); assert.ok(kept.get('c:w1'));
 });
