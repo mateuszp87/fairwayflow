@@ -19,7 +19,7 @@ const subs = new Set(), set = x => { state = { ...state, ...x }; for (const f of
 // Once per visit, a signed-in phone backs up and picks up any round a friend scored for it.
 let opened = false;
 export function useAccount() { const [s, put] = useState(state); useEffect(() => { subs.add(put); put(state); config().then(cfg => { if (cfg && state.session && !opened) { opened = true; setTimeout(sync, 1200); } }); return () => subs.delete(put); }, []); return s; }
-export const canSignIn = cfg => !!(cfg && (cfg.google || cfg.apple || cfg.dev));
+export const canSignIn = cfg => !!(cfg && (cfg.google || cfg.apple || cfg.email || cfg.dev));
 
 export async function golfCall(method, path, body) { return call(method, path, body); }
 async function call(method, path, body) {
@@ -54,6 +54,18 @@ export async function withApple() {
     const r = await globalThis.AppleID.auth.signIn(), n = r.user?.name;
     return finish(call('POST', '/api/auth/apple', { token: r.authorization.id_token, name: n?.firstName || '' }));
   } catch (e) { if (e?.error !== 'popup_closed_by_user') set({ error: e.message || 'Apple sign-in did not finish.' }); return false; }
+}
+// Email: we send a 6-digit code, the golfer types it in.
+export async function askCode(email) { set({ busy: true, error: '' }); try { const r = await call('POST', '/api/auth/email', { email }); set({ busy: false }); return r; } catch (e) { set({ busy: false, error: e.message }); return null; } }
+export const withCode = (email, code) => finish(call('POST', '/api/auth/code', { email, code, name: saved.get('ff-name') || '' }));
+function EmailWay({ alone }) {
+  const s = useAccount(), [email, setEmail] = useState(''), [sent, setSent] = useState(null), [code, setCode] = useState(''), [open, setOpen] = useState(alone), box = useRef();
+  useEffect(() => { if (sent) box.current?.focus(); }, [sent]);
+  const send = async e => { e?.preventDefault(); const r = await askCode(email.trim()); if (r) { setSent(r); setCode(''); } };
+  const check = c => { setCode(c); if (c.length === 6 && !s.busy) withCode(email.trim(), c); };
+  if (!open) return html`<button class="ac-mail" onClick=${() => setOpen(true)}><${Icon} name="mail"/>Continue with email</button>`;
+  if (!sent) return html`<form class="ac-email" onSubmit=${send}><label for="ace">Your email</label><input id="ace" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value=${email} onInput=${e => setEmail(e.target.value)} placeholder="you@example.com" maxlength="254" required/><button class="main" disabled=${s.busy || !email.includes('@')}>Send me a code</button><small>We email you a 6-digit code. No password.</small></form>`;
+  return html`<form class="ac-email" onSubmit=${e => { e.preventDefault(); if (code.length === 6) withCode(email.trim(), code); }}><label for="acc">Code sent to <b>${email.trim()}</b></label><input id="acc" ref=${box} class="ac-digits" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" value=${code} onInput=${e => check(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000"/>${sent.code && html`<small>Test server: your code is ${sent.code}</small>`}<button class="main" disabled=${s.busy || code.length !== 6}>Sign in</button><div class="ac-again"><button type="button" class="quiet" disabled=${s.busy} onClick=${send}>Send a new code</button><button type="button" class="quiet" onClick=${() => { setSent(null); setCode(''); set({ error: '' }); }}>Use another email</button></div><small>Not there? Check your spam folder. The code works for 10 minutes.</small></form>`;
 }
 export const withDev = name => finish(call('POST', '/api/auth/dev', { who: name, name }));
 function GoogleButton({ done }) {
@@ -135,10 +147,11 @@ export function SignIn({ onClose }) {
     <div class="ac-ways">
       ${s.cfg?.apple && html`<button class="ac-apple" disabled=${s.busy} onClick=${withApple}><svg viewBox="0 0 17 20" aria-hidden="true"><path d="M14.2 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.5 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4zM11.6 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Continue with Apple</button>`}
       ${s.cfg?.google && html`<${GoogleButton} done=${() => onClose(true)}/>`}
+      ${s.cfg?.email && html`<${EmailWay} alone=${!s.cfg.apple && !s.cfg.google}/>`}
       ${s.cfg?.dev && html`<form class="ac-dev" onSubmit=${e => { e.preventDefault(); if (name.trim()) withDev(name.trim()); }}><label for="acd">Test account (only on this test server)</label><div><input id="acd" value=${name} onInput=${e => setName(e.target.value)} placeholder="A name" maxlength="24"/><button class="quiet" disabled=${s.busy}>Sign in</button></div></form>`}
     </div>
     ${s.busy && html`<p class="hint" role="status">Signing in…</p>`}${s.error && html`<p class="bad" role="alert">${s.error}</p>`}
-    <p class="ac-small">We keep the name you choose, your rounds and who your friends are. We never get your email address or password. You can delete it all from Settings. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
+    <p class="ac-small">We keep the name you choose, your rounds and who your friends are. If you use email, we use your address to send the code and keep only a scrambled copy of it. We never get a password. You can delete it all from Settings. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
   </div></${Sheet}>`;
 }
 
