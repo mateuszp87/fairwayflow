@@ -85,7 +85,7 @@ test('another website cannot use the account', async () => {
   const g = createGolfers({ store: memory(), google: 'web-id', keyFor });
   assert.equal((await g.handle(new Request('http://x/api/auth/config', { headers: { origin: 'https://evil.example' } }))).status, 403);
   const ok = await g.handle(new Request('http://x/api/auth/config', { headers: { origin: 'capacitor://localhost' } }));
-  assert.equal(ok.headers.get('access-control-allow-origin'), 'capacitor://localhost'); assert.deepEqual(await ok.json(), { google: 'web-id', apple: null, dev: false });
+  assert.equal(ok.headers.get('access-control-allow-origin'), 'capacitor://localhost'); assert.deepEqual(await ok.json(), { google: 'web-id', apple: null, email: false, dev: false });
 });
 
 test('invites reach friends only, and a round scored for a friend lands in their history', async () => {
@@ -104,4 +104,54 @@ test('invites reach friends only, and a round scored for a friend lands in their
   const inbox = (await call('GET', '/api/me/rounds', null, b)).inbox; assert.equal(inbox.length, 1); assert.equal(inbox[0].round.by, 'Alex'); assert.equal(inbox[0].round.strokes, 80);
   await call('PUT', '/api/me/rounds', { rounds: [inbox[0].round], took: [inbox[0].round.id] }, b);
   assert.equal((await call('GET', '/api/me/rounds', null, b)).inbox.length, 0, 'taken once it is backed up');
+});
+
+// ---------- Sign in with an emailed code ----------
+function emailApp({ fail = null } = {}) {
+  const store = memory(), sent = [];
+  let t = Date.now();
+  const g = createGolfers({ store, sendCode: async (to, code) => { if (fail) { const e = new Error('no'); e.off = fail === 'off'; throw e; } sent.push({ to, code }); }, now: () => t });
+  const call = async (path, body) => { const r = await g.handle(new Request(`http://x${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; };
+  return { store, sent, call, later: ms => { t += ms; } };
+}
+
+test('an emailed code signs a golfer in, and the same email comes back to the same account', async () => {
+  const a = emailApp();
+  assert.equal((await a.call('/api/auth/email', { email: ' Sam@Example.com ' })).status, 200);
+  assert.equal(a.sent.length, 1); assert.equal(a.sent[0].to, 'sam@example.com'); assert.match(a.sent[0].code, /^\d{6}$/);
+  const first = await a.call('/api/auth/code', { email: 'sam@example.com', code: a.sent[0].code, name: 'Sam' });
+  assert.equal(first.status, 200); assert.ok(first.body.session); assert.equal(first.body.me.name, 'Sam');
+  assert.equal((await a.call('/api/auth/code', { email: 'sam@example.com', code: a.sent[0].code })).status, 400, 'a code works once');
+  a.later(60e3); await a.call('/api/auth/email', { email: 'SAM@example.com' });
+  const again = await a.call('/api/auth/code', { email: 'sam@example.com', code: a.sent[1].code });
+  assert.equal(again.body.me.id, first.body.me.id, 'same account');
+  assert.ok(![...a.store.m.keys(), ...[...a.store.m.values()].map(v => JSON.stringify(v))].some(x => String(x).includes('sam@example.com')), 'the address itself is never kept');
+});
+
+test('wrong, late and too many codes are turned away', async () => {
+  const a = emailApp();
+  assert.equal((await a.call('/api/auth/email', { email: 'not an email' })).status, 400);
+  await a.call('/api/auth/email', { email: 'lee@example.com' }); const right = a.sent[0].code, wrong = right === '000000' ? '111111' : '000000';
+  for (let i = 0; i < 4; i++) assert.equal((await a.call('/api/auth/code', { email: 'lee@example.com', code: wrong })).status, 400);
+  assert.equal((await a.call('/api/auth/code', { email: 'lee@example.com', code: wrong })).status, 429, 'fifth wrong try ends the code');
+  assert.equal((await a.call('/api/auth/code', { email: 'lee@example.com', code: right })).status, 400, 'even the right code is done now');
+  a.later(60e3); await a.call('/api/auth/email', { email: 'lee@example.com' }); a.later(11 * 60e3);
+  assert.equal((await a.call('/api/auth/code', { email: 'lee@example.com', code: a.sent[1].code })).status, 400, 'codes run out after 10 minutes');
+});
+
+test('codes cannot be asked for again and again', async () => {
+  const a = emailApp();
+  assert.equal((await a.call('/api/auth/email', { email: 'kim@example.com' })).status, 200);
+  assert.equal((await a.call('/api/auth/email', { email: 'kim@example.com' })).status, 429, 'not twice in 30 seconds');
+  for (let i = 0; i < 4; i++) { a.later(31e3); assert.equal((await a.call('/api/auth/email', { email: 'kim@example.com' })).status, 200); }
+  a.later(31e3); assert.equal((await a.call('/api/auth/email', { email: 'kim@example.com' })).status, 429, 'five an hour');
+  a.later(3600e3); assert.equal((await a.call('/api/auth/email', { email: 'kim@example.com' })).status, 200);
+});
+
+test('when email cannot go out yet, golfers are told plainly', async () => {
+  assert.equal((await emailApp({ fail: 'off' }).call('/api/auth/email', { email: 'jo@example.com' })).status, 503);
+  assert.equal((await emailApp({ fail: 'bounce' }).call('/api/auth/email', { email: 'jo@example.com' })).status, 502);
+  const g = createGolfers({ store: memory() });
+  assert.equal((await g.handle(new Request('http://x/api/auth/email', { method: 'POST', body: '{"email":"a@b.co"}' }))).status, 404, 'off unless set up');
+  assert.equal((await (await g.handle(new Request('http://x/api/auth/config'))).json()).email, false);
 });

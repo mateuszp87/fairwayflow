@@ -1,5 +1,5 @@
-// Golfer accounts, and only if a golfer wants one. Signing in with Apple or Google backs up their rounds and lets them add friends.
-// What we keep: a random id, a scrambled copy of the id Apple or Google gives us (never an email), the name the golfer picks,
+// Golfer accounts, and only if a golfer wants one. Signing in with Apple, Google or an emailed code backs up their rounds and lets them add friends.
+// What we keep: a random id, a scrambled copy of the id Apple or Google gives us or of the email address (never the address itself), the name the golfer picks,
 // their rounds, a short summary their friends can see (each part can be turned off), and who their friends are.
 // Deleting the account deletes all of it, and takes the golfer off every friend's list.
 //
@@ -14,7 +14,7 @@ const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.t
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => ALPHA[b % ALPHA.length]).join('');
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-const DAY = 864e5, SESSION_DAYS = 180, MAX_FRIENDS = 500, MAX_WAITING = 50, ADDS_A_DAY = 30;
+const DAY = 864e5, CODE_MINUTES = 10, SESSION_DAYS = 180, MAX_FRIENDS = 500, MAX_WAITING = 50, ADDS_A_DAY = 30;
 
 // ---------- Checking a sign-in from Apple or Google ----------
 // Both hand the app a signed token (a JWT). We check the signature against their published keys, who it is from, who it is for, and that it is fresh.
@@ -52,7 +52,7 @@ const nameOk = s => str(s, 40);
 const userOk = s => (/^[a-z0-9_.]{3,20}$/.test(String(s || '')) ? String(s) : '');
 
 export const GOLFER_PATHS = /^\/api\/(auth\/[a-z]+|me|me\/(code|rounds)|friends|friends\/(add|answer|remove|invite|round)|friends\/invite\/clear|act\/(feed|post|live|nice|comment|uncomment|hide|report|block|unblock|watch|seen|week|news|join)|admin\/(reports|decide|news)|group\/(new|peek|join|score|get|leave))$/;
-export function createGolfers({ store, google = '', apple = '', dev = false, adminCode = '', mail = null, origins = ['capacitor://localhost', 'https://localhost'], keyFor = keyring(), now = () => Date.now() }) {
+export function createGolfers({ store, google = '', apple = '', dev = false, adminCode = '', mail = null, sendCode = null, origins = ['capacitor://localhost', 'https://localhost'], keyFor = keyring(), now = () => Date.now() }) {
   const aud = { google: String(google).split(',').map(s => s.trim()).filter(Boolean), apple: String(apple).split(',').map(s => s.trim()).filter(Boolean) };
   const tries = new Map(), stop = (status, error) => { const e = new Error(error); e.status = status; throw e; };
   const slow = (ip, max = 20) => { const t = tries.get(ip) || { n: 0, at: now() }; if (now() - t.at > 60e3) { t.n = 0; t.at = now(); } tries.set(ip, t); if (++t.n > max) stop(429, 'Too many tries. Wait a minute and try again.'); if (tries.size > 5000) tries.clear(); };
@@ -138,7 +138,30 @@ export function createGolfers({ store, google = '', apple = '', dev = false, adm
       }
       stop(404, 'Not found.');
     }
-    if (p === '/api/auth/config' && m === 'GET') return { google: aud.google[0] || null, apple: aud.apple[0] || null, dev: !!dev };
+    if (p === '/api/auth/config' && m === 'GET') return { google: aud.google[0] || null, apple: aud.apple[0] || null, email: !!(sendCode || dev), dev: !!dev };
+    // ---------- Sign in with an emailed code. The address is used to send the code, then only a scrambled copy is kept. ----------
+    if (p === '/api/auth/email' || p === '/api/auth/code') {
+      if (m !== 'POST') stop(405, 'Not allowed.'); if (!sendCode && !dev) stop(404, 'Email sign-in is not set up.');
+      const email = String(body.email || '').trim().toLowerCase(); if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) stop(400, 'Check the email address.');
+      const k = `ecode:${await hash(email)}`, rec = await get(k);
+      if (p === '/api/auth/email') {
+        slow(ip, 10); const sent = (rec?.sent || []).filter(t => t > now() - 3600e3);
+        if (sent.length && now() - sent.at(-1) < 30e3) stop(429, 'We just sent a code. Wait a few seconds before asking for another.');
+        if (sent.length >= 5) stop(429, 'That is a lot of codes. Wait an hour, or use the last code we sent.');
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+        await put(k, { h: await hash(code), until: now() + CODE_MINUTES * 60e3, tries: 0, sent: [...sent, now()] });
+        if (!sendCode) return { sent: true, code }; // test server only: no email goes out, the code comes back
+        try { await sendCode(email, code); } catch (e) { await put(k, { ...(await get(k)), until: 0 }); stop(e.off ? 503 : 502, e.off ? 'Email sign-in is not switched on yet. Try Apple or Google.' : 'We could not send the email. Check the address and try again.'); }
+        return { sent: true };
+      }
+      slow(ip); const code = String(body.code || '').replace(/\D/g, '');
+      if (!rec || !rec.until || rec.until < now()) stop(400, 'That code ran out. Ask for a new one.');
+      if (code.length !== 6 || (await hash(code)) !== rec.h) {
+        if (++rec.tries >= 5) { await put(k, { ...rec, until: 0 }); stop(429, 'Too many wrong codes. Ask for a new one.'); }
+        await put(k, rec); stop(400, 'That code is not right. Check the email and try again.');
+      }
+      await put(k, { sent: rec.sent || [] }); return signIn('email', email, body.name);
+    }
     if (p === '/api/auth/google' || p === '/api/auth/apple') {
       if (m !== 'POST') stop(405, 'Not allowed.'); slow(ip); const provider = p.slice(10); if (!aud[provider].length) stop(404, 'That sign-in is not set up.');
       const got = await checkToken(body.token, { provider, audiences: aud[provider], keyFor, now: now() }); if (!got) stop(401, 'That sign-in did not work. Try again.');

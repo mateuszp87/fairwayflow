@@ -72,7 +72,7 @@ export class Ratings extends DurableObject {
 export class Golfers extends DurableObject {
   async fetch(req) {
     const db = this.ctx.storage, { env } = this;
-    this.g ||= createGolfers({ store: { get: k => db.get(k).then(v => v ?? null), put: (k, v) => db.put(k, v), del: k => db.delete(k) }, google: env.GOOGLE_CLIENT_ID || '', apple: env.APPLE_SERVICE_ID || '', adminCode: env.ADMIN_CODE || '', mail: lead => mail(env, lead) });
+    this.g ||= createGolfers({ store: { get: k => db.get(k).then(v => v ?? null), put: (k, v) => db.put(k, v), del: k => db.delete(k) }, google: env.GOOGLE_CLIENT_ID || '', apple: env.APPLE_SERVICE_ID || '', adminCode: env.ADMIN_CODE || '', mail: lead => mail(env, lead), sendCode: env.MAIL && env.EMAIL_SIGNIN === 'on' ? (to, code) => sendCode(env, to, code) : null });
     return this.g.handle(req, req.headers.get('x-ff-ip') || 'x');
   }
 }
@@ -101,6 +101,16 @@ export default {
 };
 // A course marked by hand lives in a room named after its marks. backend.mjs works out the same name.
 async function handName(map) { const { cleanMap } = await import('./clean-map.mjs'), { handId } = await import('./backend.mjs'), m = cleanMap(map); return m && handId(m); }
+
+// A golfer's sign-in code. Sending to any address needs Cloudflare's Workers Paid plan and the domain set up for Email Sending;
+// until then EMAIL_SIGNIN stays off and the app does not offer email.
+async function sendCode(env, to, code) {
+  try {
+    await env.MAIL.send({ from: { email: env.MAIL_FROM || 'app@playfairwayflow.com', name: 'Fairway Flow' }, to, subject: `${code} is your Fairway Flow code`,
+      text: `Your Fairway Flow sign-in code is ${code}\n\nType it in the app to sign in. It works for 10 minutes.\n\nIf you did not ask for this, you can ignore this email. Nobody can sign in without the code.\n\nFairway Flow\nhttps://playfairwayflow.com`,
+      html: `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#13211a;max-width:440px"><p style="font-size:16px;margin:0 0 16px">Your Fairway Flow sign-in code is</p><p style="font-size:34px;font-weight:700;letter-spacing:6px;margin:0 0 16px">${code}</p><p style="font-size:15px;line-height:1.5;margin:0 0 16px">Type it in the app to sign in. It works for 10 minutes.</p><p style="font-size:13px;line-height:1.5;color:#5b6660;margin:0">If you did not ask for this, you can ignore this email. Nobody can sign in without the code.</p></div>` });
+  } catch (e) { console.log('sign-in code', e.code || e.message); const err = new Error('not sent'); err.off = /PLAN_RESTRICTED|RECIPIENT_NOT_ALLOWED|DOMAIN_NOT|NOT_READY|NOT_VERIFIED/.test(e.code || ''); throw err; }
+}
 
 // Each message from the site or the app is also emailed, to the addresses in the MAIL_TO secret (comma separated).
 // Cloudflare only sends to addresses verified in Email Routing, and from an address on the domain.
