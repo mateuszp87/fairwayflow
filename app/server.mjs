@@ -66,7 +66,7 @@ export function createApp({ demo = false, staffCode = process.env.STAFF_CODE, st
   async function route(req, res) {
     const url = new URL(req.url, 'http://x'), p = url.pathname;
     if (p.startsWith('/api/')) return api(req, res);
-    res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Content-Security-Policy', CSP);
     res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
     const json = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(value)); };
