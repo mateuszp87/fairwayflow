@@ -3,7 +3,7 @@ import { html, useState, useMemo, useEffect } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { saved, useBack, Sheet, duration } from './ui.mjs';
 import { GolfMap, lengthOf, cupOf, pinAt } from './map.mjs';
-import { Tees, shapeOf, Marker } from './card.mjs';
+import { Tees, shapeOf, Marker, paintOf } from './card.mjs';
 import { beside } from '../shared/walk.mjs';
 import { teeSpots } from '../shared/teebox.mjs';
 import { heightAt } from '../shared/ground.mjs';
@@ -43,20 +43,18 @@ function Scorecard({ map, T, setT, onClose, onHole }) {
   const pick = w => { setWho(w); saved.set('ff-rate', w === 'women' ? 'women' : null); };
   const two = hs.length > 9, front = hs.slice(0, 9), back = hs.slice(9), cols = two ? [...front, ['Out', front], ...back, ['In', back]] : hs;
   const list = both ? tees.filter(t => t[who] || (!t.men && !t.women)) : tees, hcpOf = h => (who === 'women' && h.hcpW ? h.hcpW : h.hcp), anyHcp = hs.some(hcpOf);
-  const name = t => String(t.name).replace(/\//g, '/\u200b');
-  const from = map.card ? (map.card.by === 'you' ? 'From the scorecard you typed in.' : map.card.by === 'OpenGolfAPI' ? 'From the course scorecard on OpenGolfAPI, checked against the holes on the map.' : 'From the club’s own scorecard.') : map.cardFrom === 'GolfCourseAPI' ? 'Yards, par and stroke index from GolfCourseAPI.' : 'We don’t have this course’s card yet, so yards are measured from the map.';
+  const name = t => String(t.name).replace(/\//g, '/\u200b'), dots = list.some(t => paintOf(t)), picked = saved.get('ff-tee') ? T.name : null; // only tees the golfer chose are marked as theirs
   return html`<${Over} title="Scorecard" cls="sc-over sc3-over" onClose=${onClose}>
     <div class="sc3-top"><p>${map.name}<span>${hs.length} holes, par ${par(hs)}</span></p>${both && html`<div class="sc3-who" role="group" aria-label="Ratings and handicaps for">${[['men', 'Men'], ['women', 'Women']].map(([k, l]) => html`<button key=${k} aria-pressed=${who === k} onClick=${() => pick(k)}>${l}</button>`)}</div>`}</div>
     <div class="sc3-wrap" tabindex="0" aria-label="Scorecard, scrolls sideways"><table class="sc3">
       <thead><tr><th class="pin" scope="col"><span class="k1">Hole</span><span class="k2">Par</span>${anyHcp && html`<span class="k3">Handicap</span>`}</th>
         ${cols.map((c, k) => (c.hole ? html`<th key=${k} scope="col"><button aria-label=${`Hole ${c.hole}, par ${c.par}. Walk it.`} onClick=${() => onHole(c.hole)}><span class="k1">${c.hole}</span><span class="k2">${c.par}</span>${anyHcp && html`<span class="k3">${hcpOf(c) || ''}</span>`}</button></th>` : html`<th key=${k} class="sum" scope="col"><span class="k1">${c[0]}</span><span class="k2">${par(c[1])}</span>${anyHcp && html`<span class="k3"></span>`}</th>`))}
         <th class="all" scope="col"><span class="k1">Total</span><span class="k2">${par(hs)}</span>${anyHcp && html`<span class="k3"></span>`}</th></tr></thead>
-      <tbody>${list.map(t => html`<tr key=${t.name} class=${t.name === T.name ? 'on' : ''} onClick=${() => setT(t.name)}><th class="pin" scope="row"><span class="nm"><${Marker} tee=${t}/><span>${name(t)}</span></span>
-          ${t[who] ? html`<span class=${`sc3-rt ${t.mine?.[who] ? 'mine' : ''}`}>${t[who][0].toFixed(1)}<i>/</i><b>${t[who][1]}</b></span>` : html`<button class="sc-add" onClick=${e => { e.stopPropagation(); setAdd(t); }}>Add rating</button>`}</th>
+      <tbody class=${dots ? 'sc3-dots' : ''}>${list.map(t => html`<tr key=${t.name} class=${t.name === picked ? 'on' : ''} onClick=${() => setT(t.name)}><th class="pin" scope="row"><span class="tee">${dots && html`<span class="sc3-dot"><${Marker} tee=${t}/></span>`}<span class="tx"><span class="nm">${name(t)}</span>
+          ${t[who] ? html`<span class=${`sc3-rt ${t.mine?.[who] ? 'mine' : ''}`} aria-label=${`Course Rating ${t[who][0].toFixed(1)}, Slope ${t[who][1]}`}>${t[who][0].toFixed(1)}<i>/</i><b>${t[who][1]}</b></span>` : html`<button class="sc-add" onClick=${e => { e.stopPropagation(); setAdd(t); }}>Add rating</button>`}</span></span></th>
         ${cols.map((c, k) => (c.hole ? html`<td key=${k}>${far(t.yards[c.hole - 1])}</td>` : html`<td key=${k} class="sum">${far(yd(t, c[1])).toLocaleString('en-US')}</td>`))}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}</td></tr>`)}</tbody>
     </table></div>
-    <p class="sc3-key"><span class="sc3-rt">72.0<i>/</i><b>128</b></span>Course Rating / Slope<span class="sc3-tap">Tap a hole to walk it</span></p>
-    <p class="sc-from">${from}${tees.some(t => t.from?.card) && map.card ? ' Some hole yards from GolfCourseAPI.' : ''}${tees.some(t => t.from?.men || t.from?.women) && !(map.cardFrom && !map.card) ? ' Ratings from GolfCourseAPI where the card had none.' : ''}${tees.some(t => t.mine) ? ' Underlined ratings are ones you typed in.' : ''}</p>
+    <p class="sc3-key"><span class="sc3-rt">Rating<i>/</i><b>Slope</b></span>under each tee<span class="sc3-tap">Tap a hole to walk it</span></p>
     ${add && html`<${AddRate} map=${map} tee=${add} onClose=${() => setAdd(null)} onSaved=${() => setAdd(null)}/>`}</${Over}>`;
 }
 // Copy a tee's rating and slope off the paper card. Numbers outside what the USGA uses are caught before they are saved.

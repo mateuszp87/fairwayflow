@@ -2208,3 +2208,20 @@ html[data-theme=dark] :is(.golfer,#_) .sc3-key{color:#e6efe9}
 :is(.golfer,#_) .sc3 tbody>tr>*{height:56px}
 :is(.golfer,#_) .sc3 td.sum,:is(.golfer,#_) .sc3 thead th.sum{width:clamp(42px,calc((100vw - 178px) / 5),64px);min-width:clamp(42px,calc((100vw - 178px) / 5),64px)}
 :is(.golfer,#_) .sc3 tbody td.sum{font-size:13.5px;letter-spacing:-.04em}
+/* Scorecard v3, alignment pass: the rating sits exactly under the tee name; a dot column only when the card has tee colours */
+:is(.golfer,#_) .sc3 .tee{display:flex;align-items:flex-start;gap:7px}
+:is(.golfer,#_) .sc3 .sc3-dot{flex:none;width:12px;height:18px;display:grid;place-items:center}
+:is(.golfer,#_) .sc3 .sc3-dot .tm{width:12px;height:12px}
+:is(.golfer,#_) .sc3 .tx{display:grid;justify-items:start;gap:5px;min-width:0}
+:is(.golfer,#_) .sc3 .tx .nm{display:block;font:650 14.5px/18px var(--sans);color:var(--ink);overflow:hidden;text-overflow:ellipsis;max-width:100%}
+:is(.golfer,#_) .sc3 .tx .sc3-rt,:is(.golfer,#_) .sc3 .tx .sc-add{margin:0}
+:is(.golfer,#_) .sc3 tbody tr.on .tx .nm{color:#1b4d3e}
+html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on .tx .nm{color:#8fd3ab}
+/* a closing line under the last tee, so the card ends */
+:is(.golfer,#_) .sc3 tbody tr:last-child>*{border-bottom:1.5px solid var(--rule,#e2dfd5)}
+/* the header area, tighter */
+:is(.golfer,#_) .sc3-top{margin:-8px 0 12px}
+:is(.golfer,#_) .sc3-key{margin-top:12px;margin-bottom:4px;color:var(--soft)}
+:is(.golfer,#_) .sc3-key .sc3-rt{margin:0 2px 0 0;font-family:var(--sans);font-size:11.5px}
+:is(.golfer,#_) .sc3-wrap{flex:0 1 auto}
+:is(.golfer,#_) .sc3 .tx .nm{white-space:normal;overflow:visible;text-overflow:clip}
