@@ -47,16 +47,17 @@ function Scorecard({ map, T, setT, onClose, onHole }) {
   const cell = (c, k, f, g) => (c.hole ? html`<td key=${k}>${f(c)}</td>` : html`<td key=${k} class="sum">${g(c[1])}</td>`);
   const from = map.card ? (map.card.by === 'you' ? 'From the scorecard you typed in.' : map.card.by === 'OpenGolfAPI' ? 'From the course scorecard on OpenGolfAPI, checked against the holes on the map.' : 'From the club’s own scorecard.') : map.cardFrom === 'GolfCourseAPI' ? 'Yards, par and stroke index from GolfCourseAPI.' : 'We don’t have this course’s card yet, so yards are measured from the map.';
   return html`<${Over} title="Scorecard" cls="sc-over sc2-over" onClose=${onClose}>
-    <p class="sc2-sub"><b>${map.name}</b>${hs.length} holes, par ${par(hs)}. Swipe across for every hole, and tap a hole number to walk it.</p>
+    <p class="sc2-sub">${map.name}<span>${hs.length} holes, par ${par(hs)}</span></p>
     <div class="sc2-wrap" tabindex="0" aria-label="Scorecard, scrolls sideways"><table class="sc2">
       <thead><tr><th class="pin" scope="col">Hole</th>${cols.map((c, k) => (c.hole ? html`<th key=${k} scope="col"><button aria-label=${`Walk hole ${c.hole}`} onClick=${() => onHole(c.hole)}>${c.hole}</button></th>` : html`<th key=${k} class="sum" scope="col">${c[0]}</th>`))}<th class="all" scope="col">Total</th></tr></thead>
       ${secs.map(([who, label, list]) => html`<tbody key=${who}>
-        <tr class="sec"><th class="pin" scope="rowgroup"><b>${label}</b><small>Rating / Slope</small></th><td colspan=${cols.length}></td><td class="all"></td></tr>
-        <tr class="ph"><th class="pin" scope="row"><span>Par</span><span>Handicap</span></th>${cols.map((c, k) => cell(c, k, h => html`<span>${h.par}</span><span>${hcpOf(who, h) || ''}</span>`, l => html`<span>${par(l)}</span><span></span>`))}<td class="all"><span>${par(hs)}</span><span></span></td></tr>
+        <tr class="sec"><th class="pin" scope="rowgroup"><b>${label}</b><small>Rating / Slope</small></th>${cols.map((c, k) => html`<td key=${k} class=${c.hole ? '' : 'sum'}></td>`)}<td class="all"></td></tr>
+        <tr class="par"><th class="pin" scope="row">Par</th>${cols.map((c, k) => cell(c, k, h => h.par, l => par(l)))}<td class="all">${par(hs)}</td></tr>
+        ${hs.some(h => hcpOf(who, h)) && html`<tr class="sc2-hc"><th class="pin" scope="row">Handicap</th>${cols.map((c, k) => cell(c, k, h => hcpOf(who, h) || '', () => ''))}<td class="all"></td></tr>`}
         ${list.map(t => html`<tr key=${t.name} class=${`tee ${t.name === T.name ? 'on' : ''}`} onClick=${() => setT(t.name)}><th class="pin" scope="row"><span class="nm"><${Marker} tee=${t}/><span>${name(t)}</span></span>${rate(t, who)}</th>
           ${cols.map((c, k) => cell(c, k, h => far(t.yards[h.hole - 1]), l => far(yd(t, l)).toLocaleString('en-US')))}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}</td></tr>`)}</tbody>`)}
     </table></div>
-    <p class="sc-from">${from}${tees.some(t => t.from?.card) && map.card ? ' Some hole yards from GolfCourseAPI.' : ''}${tees.some(t => t.from?.men || t.from?.women) && !(map.cardFrom && !map.card) ? ' Ratings from GolfCourseAPI where the card had none.' : ''}${tees.some(t => t.mine) ? ' Underlined ratings are ones you typed in.' : ''}</p>
+    <p class="sc-from">Tap a hole number to walk it. ${from}${tees.some(t => t.from?.card) && map.card ? ' Some hole yards from GolfCourseAPI.' : ''}${tees.some(t => t.from?.men || t.from?.women) && !(map.cardFrom && !map.card) ? ' Ratings from GolfCourseAPI where the card had none.' : ''}${tees.some(t => t.mine) ? ' Underlined ratings are ones you typed in.' : ''}</p>
     ${add && html`<${AddRate} map=${map} tee=${add} onClose=${() => setAdd(null)} onSaved=${() => setAdd(null)}/>`}</${Over}>`;
 }
 // Copy a tee's rating and slope off the paper card. Numbers outside what the USGA uses are caught before they are saved.
@@ -78,15 +79,25 @@ function History({ map, past, full, memory, onClose, onHole }) {
     <section><h3>Rounds</h3><ul class="fx-rounds">${past.slice(0, 30).map(x => html`<li key=${x.id}><button aria-expanded=${open === x.id} onClick=${() => set(open === x.id ? null : x.id)}><span>${day(x.when, true)}${x.holes < map.holes.length ? html`<small>${x.holes} holes</small>` : ''}</span><b>${x.strokes}</b><em>${R.toPar(x.strokes - x.par)}</em></button>${open === x.id && html`<div>${x.line && html`<ol class="fx-mini">${x.line.filter(q => q[2]).map(([h, p, s]) => html`<li key=${h}><small>${h}</small><i class=${shapeOf(s, p)}>${s}</i></li>`)}</ol>`}<p>${[x.minutes && `${duration(x.minutes)}`, x.puttHoles > 0 && `${x.putts} putts`, x.fairways && `${x.fairways[0]} of ${x.fairways[1]} fairways`, x.greens && `${x.greens[0]} of ${x.greens[1]} greens`].filter(Boolean).join(', ')}</p></div>`}</li>`)}</ul></section></${Over}>`;
 }
 
+// Know before you play: the facts about this course worth having before the first tee, then what golfers here add over time.
+function Know({ list, onClose, onHole }) {
+  return html`<${Over} title="Know before you play" cls="kn-over" onClose=${onClose}><ul class="kn">${list.map(f => html`<li key=${f.k} class=${`kn-${f.k}`}>${f.hole ? html`<button class="kn-i" onClick=${() => onHole(f.hole)}><i><${Icon} name=${f.icon}/></i><span><b>${f.title}</b>${f.text}<em>Walk hole ${f.hole}</em></span></button>` : html`<div class="kn-i"><i><${Icon} name=${f.icon}/></i><span><b>${f.title}</b>${f.text}</span></div>`}</li>`)}</ul>
+    <p class="cp-grow"><b>From golfers who play here</b>As rounds are played here with Fairway Flow, this fills in on its own: how each hole really plays, how long a round takes, and the quietest times to tee off.</p></${Over}>`;
+}
+
 // Walk the holes, the scorecard and your history: three rows, and the pages they open. The course page and the Clubhouse share them.
-export function useCourse({ map, tee, r, grid, photo = true, setLook, setOpen, memory, redraw, fixed, like }) {
+export function useCourse({ map, tee, r, grid, photo = true, setLook, setOpen, memory, redraw, fixed, like, know = false }) {
   const [pick, set] = useState(tee.name), [at, setAt] = useState(1), [show, open] = useState(() => { const v = saved.get('ff-show'); if (v) saved.set('ff-show', null); return v === 'card' ? 'card' : null; }) /* Home's Scorecard button opens straight to the paper card */, T = map.tees.find(x => x.name === pick) || tee, past = useMemo(() => (memory ? R.sampleRounds(map).slice(0, 4) : R.pastRounds().filter(x => x.course === map.id)), [map.id, r?.done]), full = past.filter(x => x.holes === map.holes.length), best = full.length ? Math.min(...full.map(x => x.strokes)) : null;
   const choose = name => { set(name); if (!memory) saved.set('ff-tee', name); redraw?.(n => n + 1); }, close = () => open(null), walk = h => { setAt(h); open('walk'); }; useBack(!memory && !!show, close);
-  const row = (k, pic, label, sub, off) => html`<li><button disabled=${off} onClick=${() => open(k)}><i><${Icon} name=${pic}/></i><span><b>${label}</b>${sub}</span>${off ? '' : html`<${Icon} name="chevron-right"/>`}</button></li>`;
+  const row = (k, pic, label, sub, off) => html`<li><button disabled=${off} onClick=${() => open(k)}><i><${Icon} name=${pic}/></i><span><b>${label}</b>${sub && html`<small>${sub}</small>`}</span>${off ? '' : html`<${Icon} name="chevron-right"/>`}</button></li>`;
+  const idx = memory ? null : R.myIndex(R.pastRounds())?.value, hi = idx === null || idx === undefined || idx === '' ? null : R.hcpNum(idx), who = saved.get('ff-rate') === 'women' ? 'women' : 'men';
+  const list = useMemo(() => (know ? facts(map, { hi, who, mine: saved.get('ff-tee'), grid }) : []), [know, map, hi, who, !!grid, map.tees.map(t => (t.men || t.women ? 1 : 0)).join('')]);
+  const SAY = { you: hi !== null ? 'your strokes here' : 'what a bogey golfer shoots', hard: 'the hardest hole', nines: 'which nine is harder', hills: 'climbs and drops', shape: 'water and sand' }, about = list.map(f => SAY[f.k]).filter(Boolean).slice(0, 3).join(', ');
   return { T, open, walk,
-    rows: html`<ul class="fx-open">${row('walk', 'map', 'Walk the holes', '')}${row('card', 'clipboard-list', 'Scorecard', '')}${row('past', 'chart-column', 'Your history', past.length ? `${past.length} round${past.length === 1 ? '' : 's'} here${best ? `, best ${best}` : ''}` : '', !past.length)}</ul>`,
+    rows: html`<ul class=${`fx-open${know ? ' cp-rows' : ''}`}>${row('walk', 'map', 'Walk the holes', know ? `All ${map.holes.length} from the air, with yards from your tees` : '')}${row('card', 'clipboard-list', 'Scorecard', know ? (map.tees.length > 1 ? `All ${map.tees.length} tees, with rating and slope` : 'Yards, par and handicap') : '')}${know && list.length ? row('know', 'binoculars', 'Know before you play', about ? about[0].toUpperCase() + about.slice(1) : '') : ''}${row('past', 'chart-column', 'Your history', past.length ? `${past.length} round${past.length === 1 ? '' : 's'} here${best ? `, best ${best}` : ''}` : know ? 'No rounds here yet' : '', !past.length)}</ul>`,
     panels: html`${show === 'walk' && html`<${Walk} map=${map} T=${T} setT=${choose} at=${at} setAt=${setAt} onClose=${close} photo=${photo} grid=${grid} past=${past} fixed=${fixed} like=${like} onGreen=${() => { setLook(at); setOpen({ is: 'green' }); }} onWrong=${() => setOpen({ is: 'wrong', hole: at })}/>`}
       ${show === 'card' && html`<${Scorecard} map=${map} T=${T} setT=${choose} onClose=${close} onHole=${walk}/>`}
+      ${show === 'know' && html`<${Know} list=${list} onClose=${close} onHole=${walk}/>`}
       ${show === 'past' && past.length > 0 && html`<${History} map=${map} past=${past} full=${full} memory=${memory} onClose=${close} onHole=${walk}/>`}
       ${show === 'tees' && html`<${Sheet} title="Pick your tees" onClose=${close}><${Tees} map=${map} value=${T.name} onPick=${n => { choose(n); close(); }}/></${Sheet}>`}` };
 }
@@ -117,35 +128,20 @@ export function facts(map, { hi = null, who = 'men', mine = null, grid = null } 
   return out;
 }
 
-// One hole as a little drawing: turned so the tee sits at the bottom and the green at the top, like a yardage book.
-function HoleArt({ map, h }) {
-  const H = map.holes[h - 1], a = H.path[0], z = H.path.at(-1), turn = -Math.PI / 2 - Math.atan2(z[1] - a[1], z[0] - a[0]), c = Math.cos(turn), s = Math.sin(turn);
-  const rot = ([x, y]) => [(x - a[0]) * c - (y - a[1]) * s, (x - a[0]) * s + (y - a[1]) * c], path = H.path.map(rot);
-  const xs = path.map(p => p[0]), ys = path.map(p => p[1]), pad = 24, L = Math.min(...xs) - pad, R2 = Math.max(...xs) + pad, T2 = Math.min(...ys) - pad, B = Math.max(...ys) + pad;
-  const tall = B - T2, wide = Math.max(R2 - L, tall * 0.62), cx = (L + R2) / 2, box = [cx - wide / 2, T2, wide, tall];
-  const parts = (map.areas || []).filter(x => /fairway|green|sand|water|tee/.test(x.k) && near(H.path, x.p, 40)).map(x => ({ k: x.k, d: 'M' + x.p.map(rot).map(p => p.map(v => v.toFixed(1)).join(',')).join('L') + 'Z' }));
-  const order = { fairway: 0, water: 1, tee: 2, green: 3, sand: 4 };
-  return html`<svg class="ha" viewBox=${box.map(v => v.toFixed(1)).join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-    ${parts.sort((x, y) => order[x.k] - order[y.k]).map((x, i) => html`<path key=${i} class=${`ha-${x.k}`} d=${x.d}/>`)}
-    ${H.green && !parts.some(x => x.k === 'green') ? html`<path class="ha-green" d=${'M' + H.green.map(rot).map(p => p.join(',')).join('L') + 'Z'}/>` : ''}
-    <polyline class="ha-line" points=${path.map(p => p.join(',')).join(' ')}/><circle class="ha-tee" cx="0" cy="0" r=${tall / 50 + 3}/></svg>`;
-}
-
 // The club's hours as written on the map ("Mo-Fr 07:00-19:00; Sa,Su 06:00-20:00"), said plainly.
 const DAYS = { Mo: 'Mon', Tu: 'Tue', We: 'Wed', Th: 'Thu', Fr: 'Fri', Sa: 'Sat', Su: 'Sun', PH: 'Holidays' };
 const clock = t => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 || h === 24 ? 'AM' : 'PM'}`; };
 export const hoursSaid = s => String(s).split(';').map(x => x.trim()).filter(Boolean).map(x => x === '24/7' ? 'Open all day, every day' : x.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, d => DAYS[d]).replace(/\b(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\b/g, (_, a, b) => `${clock(a)} to ${clock(b)}`).replace(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)-(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/g, '$1 to $2').replace(/,/g, ', ').replace(/\boff\b/, 'closed').replace(/^Mon to Sun /, 'Every day, '));
 
 export function Course(p) {
-  const { outNow, map, photo = true, setOpen, onHome, memory, grid } = p, { T, open, walk, rows, panels } = useCourse(p), par = sum(map.holes.map(h => h.par));
+  const { outNow, map, photo = true, setOpen, onHome, memory, grid } = p, { T, open, walk, rows, panels } = useCourse({ ...p, know: true }), par = sum(map.holes.map(h => h.par));
   // Directions to the club: its street address when we have one (so you land at the entrance, not mid-fairway), else the middle of the course.
   const [dir, setDir] = useState(false), street = map.place?.address ? map.place.address.replace(/,\s*(USA|United States)$/i, '') : '', info = map.info || {};
   const mid = map.origin ? [map.origin.lat - (map.h / 2 - map.origin.pad) / map.origin.my, map.origin.lon + (map.w / 2 - map.origin.pad) / map.origin.mx].map(v => v.toFixed(6)).join(',') : null;
   const to = street ? `${map.name}, ${street}` : mid, ways = { apple: street ? `https://maps.apple.com/?daddr=${encodeURIComponent(to)}&dirflg=d` : `https://maps.apple.com/?daddr=${mid}&q=${encodeURIComponent(map.name)}&dirflg=d`, google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to || map.name)}` };
   // Who is out, looked up again every half minute while this page is open.
   const [now, setNow] = useState(null); useEffect(() => { if (!outNow) return; let on = true; const ask = () => outNow(map.id).then(x => on && setNow(x)).catch(() => {}); ask(); const t = setInterval(ask, 30_000); return () => { on = false; clearInterval(t); }; }, [map.id, !!outNow]);
-  const tees = longest(map.tees), top = tees[0], who = saved.get('ff-rate') === 'women' ? 'women' : 'men', topRate = top?.[who] || top?.men || top?.women, idx = memory ? null : R.myIndex(R.pastRounds())?.value;
-  const hi = idx === null || idx === undefined || idx === '' ? null : R.hcpNum(idx), list = useMemo(() => facts(map, { hi, who, mine: saved.get('ff-tee'), grid }), [map, hi, who, !!grid, map.tees.map(t => (t.men || t.women ? 1 : 0)).join('')]);
+  const tees = longest(map.tees), top = tees[0], who = saved.get('ff-rate') === 'women' ? 'women' : 'men', topRate = top?.[who] || top?.men || top?.women;
   const share = async () => { const url = `${location.origin}/play?c=${encodeURIComponent(map.id)}`; try { if (navigator.share) await navigator.share({ title: map.name, text: `${map.name}, ${map.region}`, url }); else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } } catch { /* closed the share sheet */ } }, [copied, setCopied] = useState(false);
   const site = info.web ? info.web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') : '';
   const act = (pic, label, props) => html`<li><${props.href ? 'a' : 'button'} class="ca-b" ...${props}><i><${Icon} name=${pic}/></i><span>${label}</span></${props.href ? 'a' : 'button'}></li>`;
@@ -159,9 +155,6 @@ export function Course(p) {
       <button class="cp-all" onClick=${() => open('card')}>${tees.length > 1 ? `${top.name} tees, the longest. See all ${tees.length} tees` : 'See the scorecard'}<${Icon} name="chevron-right"/></button>
       <button class="main cp-play" onClick=${() => setOpen({ is: 'setup' })}>Play here</button>
       <ul class="cp-acts">${act('route', 'Directions', { onClick: () => setDir(true) })}${info.phone && act('phone', 'Call', { href: `tel:${info.phone.replace(/[^\d+]/g, '')}` })}${info.web && act('globe', 'Website', { href: info.web, target: '_blank', rel: 'noopener' })}${act('share-2', copied ? 'Copied' : 'Share', { onClick: share })}</ul>
-      <section class="cp-holes"><h3>The holes</h3><ol>${map.holes.map(h => html`<li key=${h.hole}><button onClick=${() => walk(h.hole)} aria-label=${`Hole ${h.hole}, par ${h.par}, ${far(top.yards[h.hole - 1])} ${word()}. Walk it.`}><${HoleArt} map=${map} h=${h.hole}/><span><b>${h.hole}</b><small>Par ${h.par}</small><em>${far(top.yards[h.hole - 1])}</em></span></button></li>`)}</ol></section>
-      <section class="cp-know"><h3>Know before you play</h3><ul>${list.map(f => html`<li key=${f.k} class=${`cp-k-${f.k}`}>${f.hole ? html`<button class="cp-k" onClick=${() => walk(f.hole)}><i><${Icon} name=${f.icon}/></i><span><b>${f.title}</b>${f.text}</span><${Icon} name="chevron-right"/></button>` : html`<div class="cp-k"><i><${Icon} name=${f.icon}/></i><span><b>${f.title}</b>${f.text}</span></div>`}</li>`)}</ul>
-        <p class="cp-grow"><b>From golfers who play here</b>As rounds are played here with Fairway Flow, this fills in on its own: how each hole really plays, how long a round takes, and the quietest times to tee off.</p></section>
       ${rows}
       ${now?.groups > 0 && html`<section class="p-out"><h3>Out there right now<small>${now.players} golfers in ${now.groups} ${now.groups === 1 ? 'group' : 'groups'}</small></h3><${People} list=${now.others.map(g => ({ ...g, id: g.key })).sort((a, b) => a.hole - b.hole).slice(0, 5)} pick=${() => {}}/></section>`}
       <section class="cp-info"><h3>Info</h3><ul>

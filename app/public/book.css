@@ -2059,3 +2059,58 @@ html[data-theme=dark] :is(.golfer,#_) .sc2 tr.ph .all{background:#1f3328}
 html[data-theme=dark] :is(.golfer,#_) .sc2-rt b,html[data-theme=dark] :is(.golfer,#_) .sc2 .sc-add{color:#8fd3ab}
 html[data-theme=dark] :is(.golfer,#_) .sc2 tr.tee.on>*{background:#203a2c}html[data-theme=dark] :is(.golfer,#_) .sc2 tr.tee.on .all{background:#26473a}
 html[data-theme=dark] :is(.golfer,#_) .sc2-wrap{border-top-color:#2c3530}
+/* Course page rows: every row says what's inside; one with nothing yet says so and doesn't pretend to open */
+:is(.golfer,#_) .cp>.cp-rows{margin-top:22px;padding:0 16px;border-radius:20px;background:var(--bg-card,#fff);box-shadow:0 0 0 1px var(--rule,#e2dfd5)}
+:is(.golfer,#_) .cp-rows li+li button{border-top:1px solid var(--rule,#e2dfd5)}
+:is(.golfer,#_) .cp-rows button{display:grid;grid-template-columns:40px 1fr 18px;align-items:center;gap:14px;min-height:72px;padding:12px 0;border:0;border-bottom:0!important;border-radius:0;background:none;text-align:left}
+:is(.golfer,#_) .cp-rows i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px}
+:is(.golfer,#_) .cp-rows span{display:grid;gap:3px;min-width:0}
+:is(.golfer,#_) .cp-rows b{font:650 16px/1.25 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .cp-rows small{font:450 13px/1.35 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .cp-rows>li>button>.ic{color:var(--soft);font-size:17px}
+:is(.golfer,#_) .cp-rows button:disabled{opacity:1;cursor:default}
+:is(.golfer,#_) .cp-rows button:disabled i{filter:grayscale(1);opacity:.55}
+:is(.golfer,#_) .cp-rows button:disabled b{color:var(--soft)}
+/* Know before you play, its own page */
+:is(.golfer,#_) .kn{list-style:none;margin:4px 0 0;padding:0}
+:is(.golfer,#_) .kn li+li{border-top:1px solid var(--rule,#e2dfd5)}
+:is(.golfer,#_) .kn-i{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start;width:100%;min-height:0;padding:18px 0;border:0;border-radius:0;background:none;text-align:left;color:var(--ink)}
+:is(.golfer,#_) .kn-i>i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg-soft,#e8f1eb);color:var(--green,#1b4d3e);font-size:19px}
+:is(.golfer,#_) .kn-you .kn-i>i{background:var(--green,#1b4d3e);color:#fff}
+:is(.golfer,#_) .kn-i>span{display:grid;gap:5px;font:450 14.5px/1.5 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .kn-i>span b{font:650 17px/1.3 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .kn-i em{margin-top:4px;font:650 13.5px/1 var(--sans);font-style:normal;color:var(--green,#1b4d3e)}
+:is(.golfer,#_) .kn-over .cp-grow{margin-top:18px}
+html[data-theme=dark] :is(.golfer,#_) .cp>.cp-rows{background:#161d1a;box-shadow:0 0 0 1px #2c3530}
+html[data-theme=dark] :is(.golfer,#_) .kn-i>i{background:#1d2a24;color:#8fd3ab}html[data-theme=dark] :is(.golfer,#_) .kn-you .kn-i>i{background:#3c9a6a;color:#fff}html[data-theme=dark] :is(.golfer,#_) .kn-i em{color:#8fd3ab}
+/* Scorecard, tightened: five holes in view, par and handicap on their own rows, sections as bands */
+:is(.golfer,#_) .sc2-sub{margin:-4px 0 14px;display:flex;justify-content:space-between;gap:12px;font:650 15px/1.3 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .sc2-sub span{flex:none;font:500 14px/1.3 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .sc2 .pin{width:114px;min-width:114px;max-width:114px;padding:0 8px 0 14px}
+:is(.golfer,#_) .sc2 td{min-width:44px;height:56px;font:600 16px/1 var(--num);border-bottom:1px solid #f0ede6}
+:is(.golfer,#_) .sc2 .sum{min-width:54px;font-weight:750}
+:is(.golfer,#_) .sc2 .all{min-width:60px;padding:0 12px 0 8px;font-weight:800}
+:is(.golfer,#_) .sc2 thead th{height:44px;font-size:15px}
+:is(.golfer,#_) .sc2 thead button{min-height:44px}
+:is(.golfer,#_) .sc2 tr.sec>*{height:46px;padding:0;vertical-align:middle;background:#f4f3ee;border-bottom:1px solid #e6e3da}
+:is(.golfer,#_) .sc2 tr.sec .pin{padding-left:14px}
+:is(.golfer,#_) .sc2 tr.sec .all{background:#e8eee9}
+:is(.golfer,#_) .sc2 tr.sec b{font:700 14px/1.2 var(--sans)}
+:is(.golfer,#_) .sc2 tr.sec small{font:500 11.5px/1.2 var(--sans);margin-top:2px}
+:is(.golfer,#_) .sc2 tr.par>*{height:44px;background:#f6faf7;font:750 16px/1 var(--num);color:#13352b}
+:is(.golfer,#_) .sc2 tr.par th{font:700 14px/1 var(--sans)}
+:is(.golfer,#_) .sc2 tr.par .sum{background:#edf3ee}:is(.golfer,#_) .sc2 tr.par .all{background:#e2ece5}
+:is(.golfer,#_) .sc2 tr.sc2-hc>*{height:34px;font:500 12.5px/1 var(--num);color:#7d857f;background:#f6faf7;border-bottom:1px solid #e6e3da}
+:is(.golfer,#_) .sc2 tr.sc2-hc th{font:500 12.5px/1 var(--sans)}
+:is(.golfer,#_) .sc2 tr.sc2-hc .sum{background:#edf3ee}:is(.golfer,#_) .sc2 tr.sc2-hc .all{background:#e2ece5}
+:is(.golfer,#_) .sc2 tr.tee th .nm{gap:7px;font:650 14.5px/1.15 var(--sans)}
+:is(.golfer,#_) .sc2-rt{margin:5px 0 0 18px;font:600 12.5px/1 var(--num)}
+:is(.golfer,#_) .sc2 tbody:last-child tr:last-child>*{border-bottom:0}
+html[data-theme=dark] :is(.golfer,#_) .sc2 tr.sec>*{background:#1a211e;border-bottom-color:#2c3530}html[data-theme=dark] :is(.golfer,#_) .sc2 tr.sec .all{background:#1f2c25}
+html[data-theme=dark] :is(.golfer,#_) .sc2 tr.par>*,html[data-theme=dark] :is(.golfer,#_) .sc2 tr.sc2-hc>*{background:#151d19;color:#e6efe9}html[data-theme=dark] :is(.golfer,#_) .sc2 tr.sc2-hc>*{color:#8c958f;border-bottom-color:#2c3530}
+html[data-theme=dark] :is(.golfer,#_) .sc2 tr.par .sum,html[data-theme=dark] :is(.golfer,#_) .sc2 tr.sc2-hc .sum{background:#1a231e}html[data-theme=dark] :is(.golfer,#_) .sc2 tr.par .all,html[data-theme=dark] :is(.golfer,#_) .sc2 tr.sc2-hc .all{background:#1f3328}
+/* Exactly five holes across on a phone, and a swipe always stops on a clean column edge */
+:is(.golfer,#_) .sc2-wrap{scroll-snap-type:x mandatory;scroll-padding-left:114px;scroll-padding-right:60px}
+:is(.golfer,#_) .sc2 thead th:not(.pin):not(.all){scroll-snap-align:start}
+:is(.golfer,#_) .sc2 td,:is(.golfer,#_) .sc2 .sum{min-width:clamp(42px,calc((100vw - 174px) / 5),64px);width:clamp(42px,calc((100vw - 174px) / 5),64px)}
+:is(.golfer,#_) .sc2 .all{min-width:60px;width:60px}
