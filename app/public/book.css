@@ -2177,3 +2177,34 @@ html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on>*{background:#1f3a2c}html
 html[data-theme=dark] :is(.golfer,#_) .sc3 .pin{box-shadow:1px 0 0 #2c3530}html[data-theme=dark] :is(.golfer,#_) .sc3 .all{box-shadow:-1px 0 0 #2c3530}
 :is(.golfer,#_) .sc3-who{background:#eeede7}:is(.golfer,#_) .sc3-rt{background:#f1f0ea}
 html[data-theme=dark] :is(.golfer,#_) .sc3-who{background:#1c2320}html[data-theme=dark] :is(.golfer,#_) .sc3-who button[aria-pressed=true]{background:#2d3632;color:#eef2ef}
+/* Scorecard v3, polish pass */
+:is(.golfer,#_) .sc3 thead .k3{color:#b9d6c5}
+:is(.golfer,#_) .sc3 thead tr:first-child th{border-bottom:0}
+/* 2. it shows there is more to the right: soft shadows where the pinned columns meet the scrolling ones */
+:is(.golfer,#_) .sc3 .all{box-shadow:-1px 0 0 var(--rule,#e2dfd5),-10px 0 14px -10px #0b1a1440}
+:is(.golfer,#_) .sc3 .pin{box-shadow:1px 0 0 var(--rule,#e2dfd5),10px 0 14px -10px #0b1a1430}
+:is(.golfer,#_) .sc3 thead .all,:is(.golfer,#_) .sc3 thead .pin{box-shadow:none}
+/* 4. one tint for every total, a touch stronger for Total */
+:is(.golfer,#_) .sc3 tbody td.sum{background:#f3f7f4;font-weight:700}
+:is(.golfer,#_) .sc3 tbody td.all{background:#e9f1ec}
+:is(.golfer,#_) .sc3 tbody td.sum,:is(.golfer,#_) .sc3 tbody td.all{font-size:14.5px;letter-spacing:-.03em}
+:is(.golfer,#_) .sc3 td.sum,:is(.golfer,#_) .sc3 thead th.sum{min-width:58px;width:58px}
+/* 5. your tees: a green edge and a green name, not just a tint */
+:is(.golfer,#_) .sc3 tbody tr.on .pin{box-shadow:inset 4px 0 0 #1b4d3e,1px 0 0 var(--rule,#e2dfd5),10px 0 14px -10px #0b1a1430}
+:is(.golfer,#_) .sc3 tbody tr.on .nm{color:#1b4d3e}
+/* first row sits right under the header */
+:is(.golfer,#_) .sc3 tbody tr:first-child>*{border-top:1.5px solid #1b4d3e}
+/* 6. the key */
+:is(.golfer,#_) .sc3-key{margin:12px 2px 0;flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font:500 13px/1.4 var(--sans);color:var(--ink)}
+:is(.golfer,#_) .sc3-key .sc3-rt{margin:0}
+:is(.golfer,#_) .sc3-over .sc-from{margin-top:4px;font-size:12px}
+html[data-theme=dark] :is(.golfer,#_) .sc3 tbody td.sum{background:#16201b}html[data-theme=dark] :is(.golfer,#_) .sc3 tbody td.all{background:#1a2a22}
+html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on .pin{box-shadow:inset 4px 0 0 #8fd3ab,1px 0 0 #2c3530}html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on .nm{color:#8fd3ab}
+html[data-theme=dark] :is(.golfer,#_) .sc3 .all{box-shadow:-1px 0 0 #2c3530,-10px 0 14px -10px #000}html[data-theme=dark] :is(.golfer,#_) .sc3 .pin{box-shadow:1px 0 0 #2c3530,10px 0 14px -10px #000}
+html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr:first-child>*{border-top-color:#3c9a6a}
+html[data-theme=dark] :is(.golfer,#_) .sc3-key{color:#e6efe9}
+:is(.golfer,#_) .sc3-key{flex-wrap:nowrap;white-space:nowrap;font-size:12.5px}
+:is(.golfer,#_) .sc3-tap{margin-left:auto;color:var(--soft)}
+:is(.golfer,#_) .sc3 tbody>tr>*{height:56px}
+:is(.golfer,#_) .sc3 td.sum,:is(.golfer,#_) .sc3 thead th.sum{width:clamp(42px,calc((100vw - 178px) / 5),64px);min-width:clamp(42px,calc((100vw - 178px) / 5),64px)}
+:is(.golfer,#_) .sc3 tbody td.sum{font-size:13.5px;letter-spacing:-.04em}

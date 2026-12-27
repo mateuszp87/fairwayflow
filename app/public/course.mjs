@@ -50,13 +50,13 @@ function Scorecard({ map, T, setT, onClose, onHole }) {
     <div class="sc3-wrap" tabindex="0" aria-label="Scorecard, scrolls sideways"><table class="sc3">
       <thead><tr><th class="pin" scope="col"><span class="k1">Hole</span><span class="k2">Par</span>${anyHcp && html`<span class="k3">Handicap</span>`}</th>
         ${cols.map((c, k) => (c.hole ? html`<th key=${k} scope="col"><button aria-label=${`Hole ${c.hole}, par ${c.par}. Walk it.`} onClick=${() => onHole(c.hole)}><span class="k1">${c.hole}</span><span class="k2">${c.par}</span>${anyHcp && html`<span class="k3">${hcpOf(c) || ''}</span>`}</button></th>` : html`<th key=${k} class="sum" scope="col"><span class="k1">${c[0]}</span><span class="k2">${par(c[1])}</span>${anyHcp && html`<span class="k3"></span>`}</th>`))}
-        <th class="all" scope="col"><span class="k1">Total</span><span class="k2">${par(hs)}</span>${anyHcp && html`<span class="k3"></span>`}</th></tr>
-        <tr class="sc3-lab"><th class="pin" scope="col">Tees<small>Rating / Slope</small></th><th colspan=${cols.length} aria-hidden="true"><span>${who === 'women' && both ? 'Women’s ratings and handicaps' : both ? 'Men’s ratings and handicaps' : 'Yards from each tee'}</span></th><th class="all" aria-hidden="true"></th></tr></thead>
+        <th class="all" scope="col"><span class="k1">Total</span><span class="k2">${par(hs)}</span>${anyHcp && html`<span class="k3"></span>`}</th></tr></thead>
       <tbody>${list.map(t => html`<tr key=${t.name} class=${t.name === T.name ? 'on' : ''} onClick=${() => setT(t.name)}><th class="pin" scope="row"><span class="nm"><${Marker} tee=${t}/><span>${name(t)}</span></span>
           ${t[who] ? html`<span class=${`sc3-rt ${t.mine?.[who] ? 'mine' : ''}`}>${t[who][0].toFixed(1)}<i>/</i><b>${t[who][1]}</b></span>` : html`<button class="sc-add" onClick=${e => { e.stopPropagation(); setAdd(t); }}>Add rating</button>`}</th>
-        ${cols.map((c, k) => (c.hole ? html`<td key=${k}>${far(t.yards[c.hole - 1])}</td>` : html`<td key=${k} class="sum">${far(yd(t, c[1]))}</td>`))}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}</td></tr>`)}</tbody>
+        ${cols.map((c, k) => (c.hole ? html`<td key=${k}>${far(t.yards[c.hole - 1])}</td>` : html`<td key=${k} class="sum">${far(yd(t, c[1])).toLocaleString('en-US')}</td>`))}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}</td></tr>`)}</tbody>
     </table></div>
-    <p class="sc-from">Tap a hole number to walk it. ${from}${tees.some(t => t.from?.card) && map.card ? ' Some hole yards from GolfCourseAPI.' : ''}${tees.some(t => t.from?.men || t.from?.women) && !(map.cardFrom && !map.card) ? ' Ratings from GolfCourseAPI where the card had none.' : ''}${tees.some(t => t.mine) ? ' Underlined ratings are ones you typed in.' : ''}</p>
+    <p class="sc3-key"><span class="sc3-rt">72.0<i>/</i><b>128</b></span>Course Rating / Slope<span class="sc3-tap">Tap a hole to walk it</span></p>
+    <p class="sc-from">${from}${tees.some(t => t.from?.card) && map.card ? ' Some hole yards from GolfCourseAPI.' : ''}${tees.some(t => t.from?.men || t.from?.women) && !(map.cardFrom && !map.card) ? ' Ratings from GolfCourseAPI where the card had none.' : ''}${tees.some(t => t.mine) ? ' Underlined ratings are ones you typed in.' : ''}</p>
     ${add && html`<${AddRate} map=${map} tee=${add} onClose=${() => setAdd(null)} onSaved=${() => setAdd(null)}/>`}</${Over}>`;
 }
 // Copy a tee's rating and slope off the paper card. Numbers outside what the USGA uses are caught before they are saved.
