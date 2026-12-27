@@ -13,7 +13,7 @@
   // Every 5 minutes: fetch the next few courses' tees, Course Rating and Slope Rating (needs the GOLFCOURSEAPI_KEY secret).
   // GCA_DAILY is how many requests a day we use (GolfCourseAPI Pro allows 10,000; 100 kept spare); GCA_RUN how many per 5-minute run (Cloudflare allows 50 calls out per run).
   "triggers": { "crons": ["*/5 * * * *"] },
-  "vars": { "GCA_DAILY": "9900", "GCA_RUN": "45", "EMAIL_SIGNIN": "off" }, // EMAIL_SIGNIN: "on" once the Workers Paid plan and Email Sending for the domain are set up
+  "vars": { "GCA_DAILY": "9900", "GCA_RUN": "45", "EMAIL_SIGNIN": "on" }, // EMAIL_SIGNIN: needs the Workers Paid plan and Email Sending set up for playfairwayflow.com (both done Dec 26, 2026)
   "keep_vars": true, // keep the variables set in the Cloudflare dashboard (sign-in ids) when deploying
   "send_email": [{ "name": "MAIL" }],
   "observability": { "enabled": true }
