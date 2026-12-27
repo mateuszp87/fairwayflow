@@ -11,7 +11,7 @@ struct RoundSnapshot: Decodable {
     var wind: String?; var source: String?; var front: Int?; var middle: Int?; var back: Int?; var playsLike: Int?
     var waiting: Int; var finish: Double?; var finishLow: Double?; var finishHigh: Double?; var tz: String?
     var behind: Int; var elapsed: Int; var shots: Int; var scores: [String: WatchScore]
-    var path: [[Double]]; var messages: [WatchMessage]; var upcoming: [WatchWait]; var updatedAt: Double
+    var messages: [WatchMessage]; var upcoming: [WatchWait]; var updatedAt: Double
 }
 
 final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
@@ -94,7 +94,6 @@ struct WatchHome: View {
                                 if let like = r.playsLike { Text("Plays like \(like)").font(.caption2).foregroundStyle(.secondary) }
                                 if let wind = r.wind { Text(wind).font(.caption2).foregroundStyle(.secondary) }
                                 Text(r.waiting >= 2 ? "Waiting · \(r.waiting) min" : "Check Pace for your finish").font(.caption2)
-                                NavigationLink("Hole overview") { HoleOverview(points: r.path) }
                             }
                         }.tag(0)
                         WatchScoring(round: r, model: model).tag(1)
@@ -138,25 +137,6 @@ struct WatchHome: View {
     private var welcome: some View { VStack(spacing: 12) { Image(systemName: "flag.fill").foregroundStyle(forest); Text("Ready when you are.").font(.title3.bold()); Text("Start your round on iPhone.").font(.footnote).multilineTextAlignment(.center); Button("Reconnect") { model.refresh() } } }
     private func yard(_ name: String, _ value: Int?) -> some View { VStack { Text(name).font(.caption2).foregroundStyle(.secondary); Text(value.map(String.init) ?? "—").font(.title3.bold()) } }
 }
-
-struct HoleOverview: View {
-    var points: [[Double]]
-    var body: some View {
-        VStack {
-            Canvas { context, size in
-                let valid = points.filter { $0.count == 2 }
-                guard let first = valid.first, let minX = valid.map({ $0[0] }).min(), let maxX = valid.map({ $0[0] }).max(), let minY = valid.map({ $0[1] }).min(), let maxY = valid.map({ $0[1] }).max() else { return }
-                let scale = min(Double(size.width - 28) / max(1, maxX - minX), Double(size.height - 28) / max(1, maxY - minY))
-                func point(_ p: [Double]) -> CGPoint { CGPoint(x: CGFloat(14 + (p[0] - minX) * scale), y: CGFloat(14 + (p[1] - minY) * scale)) }
-                var path = Path(); path.move(to: point(first)); for p in valid.dropFirst() { path.addLine(to: point(p)) }
-                context.stroke(path, with: .color(Color(red: 0.106, green: 0.302, blue: 0.243)), style: StrokeStyle(lineWidth: 24, lineCap: .round, lineJoin: .round))
-                context.stroke(path, with: .color(.green), style: StrokeStyle(lineWidth: 2, dash: [3,5]))
-            }.frame(height: 150)
-            Text("Tee to green overview").font(.caption2).foregroundStyle(.secondary)
-        }.navigationTitle("Your hole")
-    }
-}
-
 
 struct WatchScoring: View {
     let round: RoundSnapshot
@@ -206,10 +186,7 @@ struct WatchScoring: View {
                             Button("Use \(strokes) strokes") { advance() }.tint(Color(red: 0.106, green: 0.302, blue: 0.243))
                             Button("Save score only") { step = steps.count - 1 }.font(.caption2)
                         } else if page == "Fairway" {
-                            Button("Hit fairway") { fairway = "hit"; advance() }
-                            HStack { Button("Left") { fairway = "left"; advance() }; Button("Right") { fairway = "right"; advance() } }
-                            Button("Short") { fairway = "short"; advance() }
-                            Button("Other miss") { fairway = "miss"; advance() }
+                            WatchFairwayPicker(value: fairway) { fairway = $0; advance() }
                             skip { fairway = nil }
                         } else if page == "Green" {
                             Text("On in \(round.par - 2) shots or fewer.").font(.caption2)
@@ -269,5 +246,27 @@ struct WatchBirdie: View {
             }.foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, 38)
             VStack { HStack { Spacer(); Button(action: close) { Image(systemName: "xmark") }.buttonStyle(.plain).frame(width: 36, height: 36) }; Spacer() }
         }.ignoresSafeArea().onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.7)) { appeared = true } }.accessibilityElement(children: .contain)
+    }
+}
+
+
+// A directional scoring control, not a miniature course map.
+struct WatchFairwayPicker: View {
+    var value: String?
+    var choose: (String) -> Void
+    private let green = Color(red: 0.106, green: 0.302, blue: 0.243)
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                pick("left", "Left", "arrow.left", "Missed fairway left")
+                ZStack { Capsule().fill(green.opacity(0.3)).frame(width: 48, height: 78); pick("hit", "Hit", "checkmark", "Hit fairway") }
+                pick("right", "Right", "arrow.right", "Missed fairway right")
+            }
+            pick("short", "Short", "arrow.down", "Missed fairway short")
+        }.accessibilityElement(children: .contain)
+    }
+    private func pick(_ key: String, _ label: String, _ symbol: String, _ name: String) -> some View {
+        Button { choose(key) } label: { VStack(spacing: 3) { Image(systemName: symbol); Text(label).font(.caption2) }.frame(maxWidth: .infinity, minHeight: 40) }
+        .accessibilityLabel(name).tint(value == key ? green : Color.gray.opacity(0.3))
     }
 }
