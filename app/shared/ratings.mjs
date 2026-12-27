@@ -74,26 +74,42 @@ export function fillTees(tees, rated) {
 // and where the app had no scorecard at all, the tees and par from theirs. Returns how many things changed.
 export function fillCourse(map, rated) {
   if (!map?.holes?.length || !rated?.length) return 0;
-  const n = map.holes.length, full = r => r.card?.yards?.length === n && r.card.yards.every(y => y > 0) && r.card.par.every(p => p >= 3 && p <= 6);
+  // A GolfCourseAPI card that fits this course's holes. A nine-hole course whose card lists the nine twice (as many do, to make
+  // eighteen) gets the nine once, its stroke index re-ranked 1 to 9, and each nine's own rating, which is the real nine-hole one.
+  const n = map.holes.length, fit = r => {
+    const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0) && c.par.every(p => p >= 3 && p <= 6);
+    if (ok && c.yards.length === n && c.par.length === n) return { yards: c.yards.slice(), par: c.par.slice(), hcp: c.hcp?.length === n ? c.hcp.slice() : null, hcpW: c.hcpWomen?.length === n ? c.hcpWomen.slice() : null, men: r.men || null, women: r.women || null };
+    if (ok && n === 9 && c.yards.length === 18 && c.yards.slice(0, 9).join() === c.yards.slice(9).join() && c.par.slice(0, 9).join() === c.par.slice(9).join()) {
+      const rank = h => (h?.length === 18 ? h.slice(0, 9).map(x => h.slice(0, 9).filter(y => y < x).length + 1) : null), nine = w => (r.nines?.[w]?.[0]?.[0] && r.nines[w][0][1] ? r.nines[w][0] : null);
+      return { yards: c.yards.slice(0, 9), par: c.par.slice(0, 9), hcp: rank(c.hcp), hcpW: rank(c.hcpWomen), men: nine('men'), women: nine('women'), nineOfTwo: true };
+    }
+    return null;
+  }, total = a => a.reduce((x, y) => x + y, 0), real = rated.map(r => ({ r, f: fit(r) })).filter(x => x.f);
   let changed = 0;
-  if (!map.tees?.length) {
-    map.tees = rated.filter(r => full(r) && (r.men || r.women)).sort((a, b) => total(b.card.yards) - total(a.card.yards)).slice(0, 8)
-      .map(r => ({ name: r.name, yards: r.card.yards.slice(), ...(r.men ? { men: r.men } : {}), ...(r.women ? { women: r.women } : {}), from: { card: 'GolfCourseAPI', ...(r.men ? { men: 'GolfCourseAPI' } : {}), ...(r.women ? { women: 'GolfCourseAPI' } : {}) } }));
-    changed += map.tees.length;
+  // Tees we only measured off the map (no scorecard: "Forward", "Middle", "Back") give way to the course's real tees when the
+  // API has its card: their real names, yards hole by hole, and official ratings. A measured tee never borrows a real tee's rating.
+  const measured = !map.card && (map.tees || []).every(t => !t.from?.card);
+  if (!map.tees?.length || (measured && real.length)) {
+    const next = real.filter(x => x.f.men || x.f.women).sort((a, b) => total(b.f.yards) - total(a.f.yards)).slice(0, 12)
+      .map(({ r, f }) => ({ name: r.name, yards: f.yards, ...(f.men ? { men: f.men } : {}), ...(f.women ? { women: f.women } : {}), ...(!f.nineOfTwo && r.nines ? { nines: r.nines } : {}), ...(!f.nineOfTwo && r.bogey ? { bogey: r.bogey } : {}), from: { card: 'GolfCourseAPI', ...(f.men ? { men: 'GolfCourseAPI' } : {}), ...(f.women ? { women: 'GolfCourseAPI' } : {}) } }));
+    if (next.length) { map.tees = next; changed += next.length; }
   }
-  changed += fillTees(map.tees, rated);
-  for (const t of map.tees) {
-    const r = matchTee(t, rated); if (!r) continue;
-    if (r.nines && !t.nines) { t.nines = r.nines; changed++; }
-    if ((t.about || !t.yards?.length) && full(r)) { t.yards = r.card.yards.slice(); delete t.about; t.from = { ...(t.from || {}), card: 'GolfCourseAPI' }; changed++; }
+  if (!(measured && !map.tees.some(t => t.from?.card))) { // ratings only ever land on real tees
+    changed += fillTees(map.tees, rated);
+    for (const t of map.tees) {
+      const r = matchTee(t, rated); if (!r) continue; const f = fit(r);
+      if (r.nines && !t.nines && !f?.nineOfTwo) { t.nines = r.nines; changed++; }
+      if (r.bogey && !t.bogey && !f?.nineOfTwo) { t.bogey = r.bogey; changed++; }
+      if ((t.about || !t.yards?.length) && f) { t.yards = f.yards.slice(); delete t.about; t.from = { ...(t.from || {}), card: 'GolfCourseAPI' }; changed++; }
+    }
   }
-  const src = rated.filter(full).find(r => r.card.hcp.length === n && new Set(r.card.hcp).size === n && r.card.hcp.every(h => h >= 1 && h <= Math.max(18, n)));
+  const src = real.map(x => x.f).find(f => f.hcp && new Set(f.hcp).size === n && f.hcp.every(h => h >= 1 && h <= n));
   if (src) {
     const noIndex = map.holes.every(h => !h.hcp), noCard = !map.card;
     map.holes.forEach((h, i) => {
-      if (noIndex) { h.hcp = src.card.hcp[i]; changed++; }
-      if (src.card.hcpWomen && !h.hcpW) h.hcpW = src.card.hcpWomen[i];
-      if (noCard && h.par !== src.card.par[i]) { h.par = src.card.par[i]; changed++; }
+      if (noIndex) { h.hcp = src.hcp[i]; changed++; }
+      if (src.hcpW && !h.hcpW) h.hcpW = src.hcpW[i];
+      if (noCard && h.par !== src.par[i]) { h.par = src.par[i]; changed++; }
     });
     if (noCard && changed) map.cardFrom = 'GolfCourseAPI';
   }
@@ -113,12 +129,18 @@ export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(),
   for (const [key, q] of order) {
     if (used + 2 > budget || clock() > until) break;
     try {
-      used++; const found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(q.query || q.name)}`)).courses, q);
-      if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, 'not found']); await store.put('queue', queue); await step?.(used, done.at(-1)); continue; }
+      // A course we've stored before is checked again by its id (one request), so a re-rated tee or a changed card comes through.
+      // A new one is searched by its full name, then, if that finds nothing, by its name without "Golf Club" and the like,
+      // which is how their list often spells it. Every check in pickCourse still has to pass, so a wrong course never gets in.
+      let found = q.gca ? { id: q.gca } : null;
+      if (!found) { used++; found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(q.query || q.name)}`)).courses, q); }
+      const short = words(q.name).join(' ');
+      if (!found && !q.query && short && short !== q.name.toLowerCase() && used + 2 <= budget) { used++; found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(short)}`)).courses, q); }
+      if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, q.tries ? 'not found again' : 'not found']); await store.put('queue', queue); await step?.(used, done.at(-1)); continue; }
       used++; const c = (await ask(`/v1/courses/${found.id}`)); const course = c.course || c, tees = teesFrom(course);
       const l = course.location || {}; await store.put(`c:${key}`, { v: 2, at: now, id: found.id, name: `${course.club_name} / ${course.course_name}`, lat: l.latitude ?? null, lon: l.longitude ?? null, address: l.address || null, city: l.city || null, state: l.state || null, card: course.scorecard_url || null, tees });
-      delete queue[key]; done.push([key, `${tees.length} rated tees`]); await store.put('queue', queue); await step?.(used, done.at(-1));
-    } catch (e) { if (e.status === 429) { await step?.(used, null); break; } queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); await store.put('queue', queue); await step?.(used, done.at(-1)); }
+      delete queue[key]; done.push([key, `${tees.length} rated tees${q.gca ? ', checked again' : ''}`]); await store.put('queue', queue); await step?.(used, done.at(-1));
+    } catch (e) { if (e.status === 429) { await step?.(used, null); break; } if (e.status === 404 && q.gca) { delete queue[key]; done.push([key, 'gone from their list, kept ours']); await store.put('queue', queue); await step?.(used, done.at(-1)); continue; } queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); await store.put('queue', queue); await step?.(used, done.at(-1)); }
   }
   await store.put('queue', queue);
   return { used, done, paused };
@@ -126,17 +148,25 @@ export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(),
 
 // Every US course, a few at a time: tops the queue up from the full course list (the same list the app searches),
 // courses with holes already drawn first. A cursor walks the list once; courses already stored or queued are skipped.
-// After the whole list it starts again 30 days later, for courses not found the first time or rated since.
+// After the whole list it starts again 30 days later, for courses not found the first time, and stored courses due a fresh look.
 const NOT_A_COURSE = /^#|\b(\d+(st|nd|rd|th)? tee|tee (red|white|blue|black|gold)|putting|practice|hole \d|mini(ature)? golf|disc golf|frisbee|footgolf|putt[- ]putt)\b|^driving range|driving range$|green$/i;
 export async function feedQueue({ store, list, take, now = Date.now() }) {
   const queue = (await store.get('queue')) || {}, ready = Object.values(queue).filter(q => !(q.retry > now)).length; if (ready >= take) return { added: 0, at: (await store.get('cursor')) || 0 };
   let at = (await store.get('cursor')) || 0, added = 0; const lap = (await store.get('lap')) || 0;
   if (at >= list.length) { if (now - lap < 30 * 864e5) return { added: 0, at }; at = 0; }
   const order = list.filter(c => c?.id && c.name && !NOT_A_COURSE.test(c.name)).sort((a, b) => (b.holes > 0) - (a.holes > 0) || String(a.id).localeCompare(String(b.id)));
-  while (added < take - ready && at < order.length) { const c = order[at++], k = keyOf(c); if (queue[k] || (await store.get(`c:${k}`))) continue; queue[k] = { id: c.id, name: c.name, region: c.region || '', state: stateOf(c.region), lat: c.lat, lon: c.lon, want: 0, at: now }; added++; }
+  while (added < take - ready && at < order.length) {
+    const c = order[at++], k = keyOf(c); if (queue[k]) continue;
+    const had = await store.get(`c:${k}`); if (had && !(now - (had.at || 0) > STALE && had.id)) continue; // stored and fresh: nothing to do
+    queue[k] = { id: c.id, name: c.name, region: c.region || '', state: stateOf(c.region), lat: c.lat, lon: c.lon, want: 0, at: now, ...(had ? { gca: had.id } : {}) }; added++;
+  }
   if (at >= order.length) { at = list.length; await store.put('lap', now); }
   await store.put('queue', queue); await store.put('cursor', at); return { added, at };
 }
+
+// How long a stored course is trusted before it's checked again. Courses are re-rated and re-measured every few years
+// and change tees more often than that, so every course is looked at again about every 90 days.
+export const STALE = 90 * 864e5;
 
 // The queue key for a course: its id in our app, or for the starter list a name and state.
 export const keyOf = c => (c.id ? String(c.id) : `${words(c.name).join('-')}@${c.state}`).slice(0, 80);

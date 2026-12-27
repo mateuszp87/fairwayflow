@@ -45,7 +45,7 @@ const rated = async m => {
   if (server === null || !m?.holes?.length || !want || !/^[\w-]{1,40}$/.test(String(m.id))) return m;
   const k = `ff-gca2-${m.id}`, kept = R.read(k, null); let tees = kept && Date.now() - kept.at < 30 * 864e5 ? kept.tees : null, place = kept?.place || null;
   if (!tees) try { const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), o = m.origin || {}, r = await fetch(`${server}/api/ratings?${new URLSearchParams({ c: m.id, name: m.name || '', region: m.region || '', lat: o.lat ?? '', lon: o.lon ?? '' })}`, { signal: ctl.signal }); clearTimeout(stop); const j = r.ok ? await r.json() : null; tees = j?.tees || []; place = j?.place || null; if (j && !j.queued) R.write(k, { at: Date.now(), tees, place }); } catch { tees = []; }
-  fillCourse(m, tees); if (!m.region && place?.city) m.region = [place.city, place.state].filter(Boolean).join(', '); return m;
+  fillCourse(m, tees); if (!m.region && place?.city) m.region = [place.city, place.state].filter(Boolean).join(', '); if (place?.address) m.place = place; return m;
 };
 const typed = map => { const c = R.read(`ff-mycard-${map.id}`, null); if (c?.holes?.length === map.holes.length) Object.assign(map, { tees: c.tees, holes: map.holes.map((h, i) => ({ ...h, ...c.holes[i] })), card: { by: 'you' } }); return R.withRates(map); };
 async function dress(map, tell) {
@@ -88,8 +88,9 @@ const clock = t => t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit'
 // A wide look at a course from above, for the card at the top of the home screen: six photo tiles around its middle.
 function Above({ c }) {
   if (c.lat === undefined || c.lat < 17 || (c.lat > 49.4 && c.lon > -130) || c.lon > -66) return html`<div class="hm-photo hm-none"><${Icon} name="map-pin"/></div>`;
-  const z = 15, [x, y] = tileAt([c.lon, c.lat], z), x0 = Math.floor(x) - 1, y0 = Math.floor(y) - 1, tiles = [];
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) tiles.push(html`<img key=${i + '-' + j} alt="" src=${quick.url([z, x0 + i, y0 + j])} style=${`left:calc(50% + ${Math.round((x0 + i - x) * 256)}px);top:calc(50% + ${Math.round((y0 + j - y) * 256)}px)`}/>`);
+  // One level closer, drawn at half size: the same view with twice the detail on a phone screen.
+  const z = 16, S = 128, [x, y] = tileAt([c.lon, c.lat], z), x0 = Math.floor(x) - 2, y0 = Math.floor(y) - 1, tiles = [];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) tiles.push(html`<img key=${i + '-' + j} alt="" src=${quick.url([z, x0 + i, y0 + j])} style=${`width:${S}px;height:${S}px;left:calc(50% + ${Math.round((x0 + i - x) * S)}px);top:calc(50% + ${Math.round((y0 + j - y) * S)}px)`}/>`);
   return html`<div class="hm-photo" aria-hidden="true">${tiles}</div>`;
 }
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
@@ -161,7 +162,7 @@ function Home({ open, busy, error, ask = '', onYou }) {
     ${!found && !R.pastRounds().length && html`<${YouCard} onYou=${onYou}/>`}
     ${!found && html`<${FriendsStrip} me=${account.me} onAll=${() => setAct(true)} onYou=${onYou}/>`}
     ${!found && recent.length > 1 && html`<${NearRow} title="Your courses" list=${recent.slice(1, 6)} far=${far} miles=${miles} open=${open} busy=${busy}/>`}
-    <p class="foot">Free, no account needed. Your scores stay on this phone${server === null ? '' : ' unless you sign in to back them up'}. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI.</p></div>
+    <p class="foot">Free, no account needed. Your scores stay on this phone${server === null ? '' : ' unless you sign in to back them up'}. Course maps © OpenStreetMap. Scorecards from OpenGolfAPI and GolfCourseAPI.</p></div>
     ${big && html`<${AllCourses} at=${here} busy=${busy} onClose=${() => setBig(false)} onOpen=${c => open(c)}/>`}</main>${act && html`<${Activity} onClose=${() => setAct(false)}/>`}`;
 }
 

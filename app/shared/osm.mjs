@@ -25,6 +25,22 @@ export function inside(poly, [x, y]) {
 const KIND = t => ({ fairway: 'fairway', green: 'green', tee: 'tee', bunker: 'sand', water_hazard: 'water', lateral_water_hazard: 'water' }[t.golf] || ({ water: 'water', wood: 'wood', sand: 'sand', beach: 'sand' }[t.natural]) || (t.landuse === 'forest' ? 'wood' : t.water || t.waterway === 'riverbank' ? 'water' : t.building ? 'house' : null));
 const RANK = { wood: 0, water: 1, fairway: 2, tee: 3, sand: 4, green: 5, house: 6 };
 
+// What the map's course outline says about the club: phone, website, hours, who may play. Only plain, checked values.
+// The outline that holds the first tee wins, else one with the same name. Nothing here is guessed.
+export function clubInfo(elements, name, tee) {
+  const nodes = new Map(elements.filter(e => e.type === 'node').map(e => [e.id, [e.lat, e.lon]])), want = String(name || '').toLowerCase();
+  const all = elements.filter(e => (e.type === 'way' || e.type === 'relation') && e.tags?.leisure === 'golf_course');
+  const holds = e => e.type === 'way' && tee && inside((e.nodes || []).map(n => nodes.get(n)).filter(Boolean), tee);
+  const c = all.find(holds) || all.find(e => String(e.tags.name || '').toLowerCase() === want) || (all.length === 1 ? all[0] : null); if (!c) return null;
+  const t = c.tags, pick = (...k) => k.map(x => t[x]).find(v => typeof v === 'string' && v.trim())?.trim().split(';')[0].trim();
+  let phone = pick('phone', 'contact:phone'); if (phone && !/^\+?[\d\s().-]{7,20}$/.test(phone)) phone = null;
+  let web = pick('website', 'contact:website', 'url'); if (web && !/^https?:\/\//i.test(web)) web = /^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(web) ? `https://${web}` : null; if (web && !/^https?:\/\/[^\s"<>]+$/i.test(web)) web = null;
+  const hours = pick('opening_hours'), access = pick('access'), fee = pick('fee'), holes = +pick('golf:holes', 'holes') || null;
+  const who = access === 'private' || access === 'members' || (access === 'customers' && fee === 'no') ? 'private' : access === 'yes' || access === 'public' || fee === 'yes' ? 'public' : null;
+  const out = { ...(phone ? { phone } : {}), ...(web ? { web: web.slice(0, 200) } : {}), ...(hours && hours.length < 160 ? { hours } : {}), ...(who ? { who } : {}), ...(holes ? { holes } : {}) };
+  return Object.keys(out).length ? out : null;
+}
+
 // `elements` is the list both map services return: nodes, ways and relations. `near` is where the course is, for picking between neighbours.
 export function courseFromOsm(elements, { id, name, region = '', tz = null, outline = null, which = null, at = null } = {}) {
   const nodes = new Map(elements.filter(e => e.type === 'node').map(e => [e.id, [e.lat, e.lon]])), ways = new Map(elements.filter(e => e.type === 'way').map(e => [e.id, e]));
@@ -59,7 +75,8 @@ export function courseFromOsm(elements, { id, name, region = '', tz = null, outl
     return { hole: i + 1, par: Math.max(3, Math.min(5, par)), ...(+o.way.tags.handicap ? { hcp: +o.way.tags.handicap } : {}), path, green: g && g.d < 32 ? g.g : null, yards };
   });
   const label = (c, i) => c.name.replace(/^#\s*(\d+)$/, 'No. $1') || `Course ${i + 1}, ${c.ways.length} holes`, full = which !== null && chosen.name ? (shared(chosen.name, name) ? chosen.name : `${name}, ${chosen.name}`) : name;
-  return { id, name: full, region, tz, ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths, ...(spots.length ? { spots } : {}) };
+  const info = clubInfo(elements, name, line(holes18[0].way)[0]);
+  return { id, name: full, region, tz, ...(info ? { info } : {}), ...(all.length > 1 ? { which: all.indexOf(chosen), rounds: all.map(label) } : {}), w, h, target: Math.round(holes.reduce((n, o) => n + { 3: 11.2, 4: 13.6, 5: 16.2 }[o.par], 0)), origin: { lat: lat0, lon: lon0, mx: Math.round(mx), my, pad }, holes: holes.map(({ yards, ...o }) => o), tees: teeSets(holes, boxes), areas, trees, paths, ...(spots.length ? { spots } : {}) };
 }
 
 // Clubs with 27 or 36 holes have several of each number. Use the course names on the map when it has them.
