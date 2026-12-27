@@ -79,7 +79,7 @@ test('a course gets the whole GolfCourseAPI card where its own is missing or gue
   assert.equal(bare.tees.length, 1); assert.deepEqual(bare.tees[0].yards, card.yards); assert.deepEqual(bare.tees[0].men, [71.2, 126]);
   assert.equal(bare.holes[0].par, 3); assert.equal(bare.holes[4].hcp, 5); assert.equal(bare.cardFrom, 'GolfCourseAPI');
   // A real card stays: its par and stroke index are not touched, guessed yards become real ones, nines are added.
-  const real = { card: { by: 'OpenGolfAPI' }, holes: Array.from({ length: 18 }, (_, i) => ({ par: 4, hcp: 18 - i })), tees: [{ name: 'Blue', yards: Array(18).fill(Math.round(sumY / 18)), about: true, men: [70, 120] }] };
+  const real = { card: { by: 'the club' }, holes: Array.from({ length: 18 }, (_, i) => ({ par: 4, hcp: 18 - i })), tees: [{ name: 'Blue', yards: Array(18).fill(Math.round(sumY / 18)), about: true, men: [70, 120] }] };
   fillCourse(real, rated);
   assert.equal(real.holes[0].par, 4); assert.equal(real.holes[0].hcp, 18); assert.deepEqual(real.tees[0].men, [70, 120], 'its own rating stays');
   assert.deepEqual(real.tees[0].yards, card.yards); assert.equal(real.tees[0].about, undefined); assert.deepEqual(real.tees[0].nines.men[1], [35.8, 128]); assert.deepEqual(real.tees[0].women, [77, 135]);
@@ -153,4 +153,16 @@ test('a card that does not agree with itself is left out, and a broken stroke in
   const m = { holes: Array.from({ length: 18 }, () => ({ par: 4 })), tees: [] };
   fillCourse(m, [{ name: 'Blue', yards: sum + 900, men: [70, 125], card: { par, yards, hcp } }]);
   assert.equal(m.tees.length, 0, 'a card that does not add up is not used');
+});
+
+test("GolfCourseAPI's card replaces an OpenGolfAPI one (yards, par, stroke index), but never the club's own card", async () => {
+  const { fillCourse } = await import('../shared/ratings.mjs');
+  const card = { par: Array.from({ length: 18 }, (_, i) => (i % 3 ? 4 : 3)), yards: Array.from({ length: 18 }, (_, i) => 320 + i), hcp: Array.from({ length: 18 }, (_, i) => 18 - i) }, sumY = card.yards.reduce((a, b) => a + b, 0);
+  const rated = [{ name: 'Blue', yards: sumY, men: [71.2, 126], card }];
+  const open = { card: { by: 'OpenGolfAPI' }, holes: Array.from({ length: 18 }, (_, i) => ({ par: 4, hcp: i + 1 })), tees: [{ name: 'Blue', color: '#2563eb', yards: Array(18).fill(330) }] };
+  fillCourse(open, rated);
+  assert.deepEqual(open.tees[0].yards, card.yards); assert.equal(open.tees[0].color, '#2563eb', 'the colour stays'); assert.equal(open.holes[0].par, 3); assert.equal(open.holes[0].hcp, 18); assert.equal(open.card.by, 'GolfCourseAPI');
+  const club = { card: { by: 'the club' }, holes: Array.from({ length: 18 }, () => ({ par: 4, hcp: 1 })), tees: [{ name: 'Blue', yards: Array(18).fill(330) }] };
+  fillCourse(club, rated);
+  assert.deepEqual(club.tees[0].yards, Array(18).fill(330), 'the club card stays'); assert.equal(club.holes[0].par, 4);
 });

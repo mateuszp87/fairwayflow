@@ -41,7 +41,7 @@ async function getCourse(c) {
 // Ratings for tees the card has none for, from our server (which keeps GolfCourseAPI's privately). Kept on the phone a month.
 // Never holds up the course for more than a moment, and a course the server doesn't know yet joins its nightly list.
 const rated = async m => {
-  const want = !m?.tees?.length || m.tees.some(t => !t.men || !t.women || t.about || !t.nines) || m.holes?.every(h => !h.hcp);
+  const want = !m?.tees?.length || m.card?.by === 'OpenGolfAPI' || m.tees.some(t => !t.men || !t.women || t.about || !t.nines) || m.holes?.every(h => !h.hcp);
   if (server === null || !m?.holes?.length || !want || !/^[\w-]{1,40}$/.test(String(m.id))) return m;
   const k = `ff-gca2-${m.id}`, kept = R.read(k, null); let tees = kept && Date.now() - kept.at < 30 * 864e5 ? kept.tees : null, place = kept?.place || null;
   if (!tees) try { const ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), o = m.origin || {}, r = await fetch(`${server}/api/ratings?${new URLSearchParams({ c: m.id, name: m.name || '', region: m.region || '', lat: o.lat ?? '', lon: o.lon ?? '' })}`, { signal: ctl.signal }); clearTimeout(stop); const j = r.ok ? await r.json() : null; tees = j?.tees || []; place = j?.place || null; if (j && !j.queued) R.write(k, { at: Date.now(), tees, place }); } catch { tees = []; }

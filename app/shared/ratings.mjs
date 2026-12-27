@@ -100,11 +100,14 @@ export function fillCourse(map, rated) {
   let changed = 0;
   // Tees we only measured off the map (no scorecard: "Forward", "Middle", "Back") give way to the course's real tees when the
   // API has its card: their real names, yards hole by hole, and official ratings. A measured tee never borrows a real tee's rating.
-  const measured = !map.card && (map.tees || []).every(t => !t.from?.card);
-  if (!map.tees?.length || (measured && real.length)) {
+  // The same goes for a card from OpenGolfAPI: GolfCourseAPI's card is the one its official ratings were made with, so its yards,
+  // par and stroke index win. A card from the club itself, the course, or one the golfer typed in is never replaced.
+  const measured = !map.card && (map.tees || []).every(t => !t.from?.card), open = map.card?.by === 'OpenGolfAPI' && real.length > 0, was = map.tees || [];
+  if (!map.tees?.length || (measured && real.length) || open) {
     const next = real.filter(x => x.f.men || x.f.women).sort((a, b) => total(b.f.yards) - total(a.f.yards)).slice(0, 12)
       .map(({ r, f }) => ({ name: r.name, yards: f.yards, ...(f.men ? { men: f.men } : {}), ...(f.women ? { women: f.women } : {}), ...(!f.nineOfTwo && r.nines ? { nines: r.nines } : {}), ...(!f.nineOfTwo && r.bogey ? { bogey: r.bogey } : {}), from: { card: 'GolfCourseAPI', ...(f.men ? { men: 'GolfCourseAPI' } : {}), ...(f.women ? { women: 'GolfCourseAPI' } : {}) } }));
-    if (next.length) { map.tees = next; changed += next.length; }
+    for (const t of next) { const c = was.find(w => String(w.name).toLowerCase() === String(t.name).toLowerCase())?.color; if (c) t.color = c; } // keep a tee colour the old card knew
+    if (next.length) { map.tees = next; changed += next.length; if (open) map.card = { ...map.card, by: 'GolfCourseAPI' }; }
   }
   if (!(measured && !map.tees.some(t => t.from?.card))) { // ratings only ever land on real tees
     changed += fillTees(map.tees, rated);
@@ -117,7 +120,7 @@ export function fillCourse(map, rated) {
   }
   const src = real.map(x => x.f).find(f => f.hcp && new Set(f.hcp).size === n && f.hcp.every(h => h >= 1 && h <= n));
   if (src) {
-    const noIndex = map.holes.every(h => !h.hcp), noCard = !map.card;
+    const noCard = !map.card || map.card.by === 'GolfCourseAPI', noIndex = noCard || map.holes.every(h => !h.hcp);
     map.holes.forEach((h, i) => {
       if (noIndex) { h.hcp = src.hcp[i]; changed++; }
       if (src.hcpW && !h.hcpW) h.hcpW = src.hcpW[i];
