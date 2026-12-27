@@ -72,12 +72,24 @@ export function fillTees(tees, rated) {
 // Everything GolfCourseAPI knows, put on a course the app already has. A real scorecard the app has always wins; this only fills gaps:
 // ratings (as above), each nine's rating, hole-by-hole yards where ours were spread out from a total, stroke index where there is none,
 // and where the app had no scorecard at all, the tees and par from theirs. Returns how many things changed.
+// A card only counts when it agrees with itself: its holes add up to the tee's own total (within 2%, or 1% for eighteen of
+// eighteen), its pars add up to the tee's par when that is given, and a stroke index is each number once. One that doesn't is
+// left out rather than shown wrong.
+const perm = h => Array.isArray(h) && h.every(x => Number.isInteger(x)) && new Set(h).size === h.length && Math.min(...h) === 1 && Math.max(...h) === h.length;
+export function sane(r, c) {
+  const y = c.yards.reduce((a, b) => a + b, 0), p = c.par.reduce((a, b) => a + b, 0);
+  if (r.yards && Math.abs(y - r.yards) > r.yards * (c.yards.length >= 18 ? 0.01 : 0.02) && Math.abs(y / 2 - r.yards) > r.yards * 0.02) return false;
+  if (r.par && p !== r.par && p / 2 !== r.par) return false;
+  if (c.hcp && !perm(c.hcp)) c.hcp = null;
+  if (c.hcpWomen && !perm(c.hcpWomen)) c.hcpWomen = null;
+  return true;
+}
 export function fillCourse(map, rated) {
   if (!map?.holes?.length || !rated?.length) return 0;
   // A GolfCourseAPI card that fits this course's holes. A nine-hole course whose card lists the nine twice (as many do, to make
   // eighteen) gets the nine once, its stroke index re-ranked 1 to 9, and each nine's own rating, which is the real nine-hole one.
   const n = map.holes.length, fit = r => {
-    const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0) && c.par.every(p => p >= 3 && p <= 6);
+    const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0 && y < 750) && c.par.every(p => p >= 3 && p <= 6) && sane(r, c);
     if (ok && c.yards.length === n && c.par.length === n) return { yards: c.yards.slice(), par: c.par.slice(), hcp: c.hcp?.length === n ? c.hcp.slice() : null, hcpW: c.hcpWomen?.length === n ? c.hcpWomen.slice() : null, men: r.men || null, women: r.women || null };
     if (ok && n === 9 && c.yards.length === 18 && c.yards.slice(0, 9).join() === c.yards.slice(9).join() && c.par.slice(0, 9).join() === c.par.slice(9).join()) {
       const rank = h => (h?.length === 18 ? h.slice(0, 9).map(x => h.slice(0, 9).filter(y => y < x).length + 1) : null), nine = w => (r.nines?.[w]?.[0]?.[0] && r.nines[w][0][1] ? r.nines[w][0] : null);

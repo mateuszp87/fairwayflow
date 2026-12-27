@@ -142,3 +142,15 @@ test('a nine-hole course whose card lists the nine twice gets the nine once, ran
   assert.equal(m.tees[0].name, 'Blue'); assert.deepEqual(m.tees[0].yards, nine); assert.deepEqual(m.tees[0].men, [34.4, 127]); assert.deepEqual(m.tees[0].women, [36.8, 134]);
   assert.deepEqual(m.holes.map(h => h.hcp), [1, 3, 7, 5, 2, 9, 6, 8, 4]); assert.deepEqual(m.holes.map(h => h.par), par);
 });
+
+test('a card that does not agree with itself is left out, and a broken stroke index is dropped', async () => {
+  const { sane, fillCourse } = await import('../shared/ratings.mjs');
+  const par = Array.from({ length: 18 }, (_, i) => (i % 3 ? 4 : 3)), yards = Array.from({ length: 18 }, (_, i) => 300 + i), sum = yards.reduce((a, b) => a + b, 0), hcp = Array.from({ length: 18 }, (_, i) => i + 1);
+  assert.equal(sane({ yards: sum, par: 66 }, { par, yards, hcp: hcp.slice() }), true);
+  assert.equal(sane({ yards: sum + 400 }, { par, yards, hcp }), false, 'holes add up to 400 yards less than the tee says');
+  assert.equal(sane({ par: 72 }, { par, yards, hcp }), false, 'pars add to 66, the tee says 72');
+  const c = { par, yards, hcp: hcp.map(h => (h === 2 ? 1 : h)) }; assert.equal(sane({ yards: sum }, c), true); assert.equal(c.hcp, null, 'two holes ranked 1: no stroke index');
+  const m = { holes: Array.from({ length: 18 }, () => ({ par: 4 })), tees: [] };
+  fillCourse(m, [{ name: 'Blue', yards: sum + 900, men: [70, 125], card: { par, yards, hcp } }]);
+  assert.equal(m.tees.length, 0, 'a card that does not add up is not used');
+});
