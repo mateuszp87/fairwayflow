@@ -116,3 +116,29 @@ test('stored courses are checked again by id after 90 days, and a course gone fr
   kept.set('queue', { w1: { name: 'Old Course', gca: 'g1' } }); const gone = async () => { const e = new Error('GolfCourseAPI 404'); e.status = 404; throw e; };
   const r2 = await nightly({ store, ask: gone, budget: 10, now: now + 1 }); assert.equal(Object.keys(kept.get('queue')).length, 0); assert.match(r2.done[0][1], /kept ours/); assert.ok(kept.get('c:w1'));
 });
+
+test('a course with only measured tees takes its real tees, names and ratings from the card, and never guesses a rating', async () => {
+  const { fillCourse } = await import('../shared/ratings.mjs');
+  const card = (base) => ({ par: Array.from({ length: 18 }, (_, i) => (i % 3 ? 4 : 3)), yards: Array.from({ length: 18 }, (_, i) => base + i), hcp: Array.from({ length: 18 }, (_, i) => i + 1) });
+  const sum = c => c.yards.reduce((a, b) => a + b, 0), white = card(330), blue = card(350);
+  const rated = [{ name: 'White', yards: sum(white), men: [71.3, 133], women: [76.9, 141], card: white }, { name: 'Blue', yards: sum(blue), men: [73.3, 137], card: blue }];
+  const measured = { holes: Array.from({ length: 18 }, () => ({ par: 4 })), tees: [{ name: 'Back', yards: blue.yards.slice() }, { name: 'Middle', yards: Array(18).fill(320) }] };
+  fillCourse(measured, rated);
+  assert.deepEqual(measured.tees.map(t => t.name), ['Blue', 'White'], 'the real tees, longest first');
+  assert.deepEqual(measured.tees[0].men, [73.3, 137]); assert.deepEqual(measured.tees[1].women, [76.9, 141]); assert.equal(measured.cardFrom, 'GolfCourseAPI');
+  // Nothing on the card that fits: the measured tees stay, with no rating borrowed by yardage.
+  const lone = { holes: Array.from({ length: 18 }, () => ({ par: 4 })), tees: [{ name: 'Middle', yards: blue.yards.slice() }] };
+  fillCourse(lone, [{ name: 'Blue', yards: sum(blue), men: [73.3, 137] }]);
+  assert.equal(lone.tees[0].name, 'Middle'); assert.equal(lone.tees[0].men, undefined, 'no rating guessed onto a measured tee');
+});
+
+test('a nine-hole course whose card lists the nine twice gets the nine once, ranked 1 to 9, with the nine-hole rating', async () => {
+  const { fillCourse } = await import('../shared/ratings.mjs');
+  const nine = [540, 340, 196, 340, 409, 158, 324, 135, 429], par = [5, 4, 3, 4, 5, 3, 4, 3, 5], hcp = [1, 5, 13, 9, 3, 17, 11, 15, 7];
+  const card = { yards: [...nine, ...nine], par: [...par, ...par], hcp: [...hcp, ...hcp.map(h => h + 1)] };
+  const rated = [{ name: 'Blue', yards: 5742, women: [73.6, 134], nines: { men: [[34.4, 127], [34.4, 127]], women: [[36.8, 134], [36.8, 134]] }, card }];
+  const m = { holes: Array.from({ length: 9 }, () => ({ par: 4 })), tees: [{ name: 'Main', yards: Array(9).fill(300) }] };
+  fillCourse(m, rated);
+  assert.equal(m.tees[0].name, 'Blue'); assert.deepEqual(m.tees[0].yards, nine); assert.deepEqual(m.tees[0].men, [34.4, 127]); assert.deepEqual(m.tees[0].women, [36.8, 134]);
+  assert.deepEqual(m.holes.map(h => h.hcp), [1, 3, 7, 5, 2, 9, 6, 8, 4]); assert.deepEqual(m.holes.map(h => h.par), par);
+});

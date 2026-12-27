@@ -74,27 +74,42 @@ export function fillTees(tees, rated) {
 // and where the app had no scorecard at all, the tees and par from theirs. Returns how many things changed.
 export function fillCourse(map, rated) {
   if (!map?.holes?.length || !rated?.length) return 0;
-  const n = map.holes.length, full = r => r.card?.yards?.length === n && r.card.yards.every(y => y > 0) && r.card.par.every(p => p >= 3 && p <= 6);
+  // A GolfCourseAPI card that fits this course's holes. A nine-hole course whose card lists the nine twice (as many do, to make
+  // eighteen) gets the nine once, its stroke index re-ranked 1 to 9, and each nine's own rating, which is the real nine-hole one.
+  const n = map.holes.length, fit = r => {
+    const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0) && c.par.every(p => p >= 3 && p <= 6);
+    if (ok && c.yards.length === n && c.par.length === n) return { yards: c.yards.slice(), par: c.par.slice(), hcp: c.hcp?.length === n ? c.hcp.slice() : null, hcpW: c.hcpWomen?.length === n ? c.hcpWomen.slice() : null, men: r.men || null, women: r.women || null };
+    if (ok && n === 9 && c.yards.length === 18 && c.yards.slice(0, 9).join() === c.yards.slice(9).join() && c.par.slice(0, 9).join() === c.par.slice(9).join()) {
+      const rank = h => (h?.length === 18 ? h.slice(0, 9).map(x => h.slice(0, 9).filter(y => y < x).length + 1) : null), nine = w => (r.nines?.[w]?.[0]?.[0] && r.nines[w][0][1] ? r.nines[w][0] : null);
+      return { yards: c.yards.slice(0, 9), par: c.par.slice(0, 9), hcp: rank(c.hcp), hcpW: rank(c.hcpWomen), men: nine('men'), women: nine('women'), nineOfTwo: true };
+    }
+    return null;
+  }, total = a => a.reduce((x, y) => x + y, 0), real = rated.map(r => ({ r, f: fit(r) })).filter(x => x.f);
   let changed = 0;
-  if (!map.tees?.length) {
-    map.tees = rated.filter(r => full(r) && (r.men || r.women)).sort((a, b) => total(b.card.yards) - total(a.card.yards)).slice(0, 8)
-      .map(r => ({ name: r.name, yards: r.card.yards.slice(), ...(r.men ? { men: r.men } : {}), ...(r.women ? { women: r.women } : {}), from: { card: 'GolfCourseAPI', ...(r.men ? { men: 'GolfCourseAPI' } : {}), ...(r.women ? { women: 'GolfCourseAPI' } : {}) } }));
-    changed += map.tees.length;
+  // Tees we only measured off the map (no scorecard: "Forward", "Middle", "Back") give way to the course's real tees when the
+  // API has its card: their real names, yards hole by hole, and official ratings. A measured tee never borrows a real tee's rating.
+  const measured = !map.card && (map.tees || []).every(t => !t.from?.card);
+  if (!map.tees?.length || (measured && real.length)) {
+    const next = real.filter(x => x.f.men || x.f.women).sort((a, b) => total(b.f.yards) - total(a.f.yards)).slice(0, 12)
+      .map(({ r, f }) => ({ name: r.name, yards: f.yards, ...(f.men ? { men: f.men } : {}), ...(f.women ? { women: f.women } : {}), ...(!f.nineOfTwo && r.nines ? { nines: r.nines } : {}), ...(!f.nineOfTwo && r.bogey ? { bogey: r.bogey } : {}), from: { card: 'GolfCourseAPI', ...(f.men ? { men: 'GolfCourseAPI' } : {}), ...(f.women ? { women: 'GolfCourseAPI' } : {}) } }));
+    if (next.length) { map.tees = next; changed += next.length; }
   }
-  changed += fillTees(map.tees, rated);
-  for (const t of map.tees) {
-    const r = matchTee(t, rated); if (!r) continue;
-    if (r.nines && !t.nines) { t.nines = r.nines; changed++; }
-    if (r.bogey && !t.bogey) { t.bogey = r.bogey; changed++; }
-    if ((t.about || !t.yards?.length) && full(r)) { t.yards = r.card.yards.slice(); delete t.about; t.from = { ...(t.from || {}), card: 'GolfCourseAPI' }; changed++; }
+  if (!(measured && !map.tees.some(t => t.from?.card))) { // ratings only ever land on real tees
+    changed += fillTees(map.tees, rated);
+    for (const t of map.tees) {
+      const r = matchTee(t, rated); if (!r) continue; const f = fit(r);
+      if (r.nines && !t.nines && !f?.nineOfTwo) { t.nines = r.nines; changed++; }
+      if (r.bogey && !t.bogey && !f?.nineOfTwo) { t.bogey = r.bogey; changed++; }
+      if ((t.about || !t.yards?.length) && f) { t.yards = f.yards.slice(); delete t.about; t.from = { ...(t.from || {}), card: 'GolfCourseAPI' }; changed++; }
+    }
   }
-  const src = rated.filter(full).find(r => r.card.hcp.length === n && new Set(r.card.hcp).size === n && r.card.hcp.every(h => h >= 1 && h <= Math.max(18, n)));
+  const src = real.map(x => x.f).find(f => f.hcp && new Set(f.hcp).size === n && f.hcp.every(h => h >= 1 && h <= n));
   if (src) {
     const noIndex = map.holes.every(h => !h.hcp), noCard = !map.card;
     map.holes.forEach((h, i) => {
-      if (noIndex) { h.hcp = src.card.hcp[i]; changed++; }
-      if (src.card.hcpWomen && !h.hcpW) h.hcpW = src.card.hcpWomen[i];
-      if (noCard && h.par !== src.card.par[i]) { h.par = src.card.par[i]; changed++; }
+      if (noIndex) { h.hcp = src.hcp[i]; changed++; }
+      if (src.hcpW && !h.hcpW) h.hcpW = src.hcpW[i];
+      if (noCard && h.par !== src.par[i]) { h.par = src.par[i]; changed++; }
     });
     if (noCard && changed) map.cardFrom = 'GolfCourseAPI';
   }

@@ -2260,3 +2260,22 @@ html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on .tx .nm{color:#8fd3ab}
 @media (max-width:359px){
   :is(.golfer,#_) .sc3 td,:is(.golfer,#_) .sc3 thead th:not(.pin):not(.all),:is(.golfer,#_) .sc3 td.sum,:is(.golfer,#_) .sc3 thead th.sum{width:calc((100vw - 168px) / 3);min-width:calc((100vw - 168px) / 3)}
 }
+/* A long one-word tee name (Championship) steps down a size so it stays in its column; a note wraps instead of running on */
+:is(.golfer,#_) .sc3 .tx .nm.long{font-size:13.5px;letter-spacing:-.01em}
+:is(.golfer,#_) .sc3-none{display:block;white-space:normal;max-width:100%;line-height:1.25}
+:is(.golfer,#_) .sc3 .pin{white-space:normal}
+:is(.golfer,#_) .sc3 .tx .nm.long{font-size:13.5px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;max-width:100%}
+/* A card with a long one-word tee name (Championship) gets a wider name column instead of breaking the word */
+:is(.golfer,#_) .sc3 .tx .nm.long{font-size:14.5px;white-space:nowrap;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal}
+:is(.golfer,#_) .sc3.sc3-wide .pin{width:140px;min-width:140px;max-width:140px}
+:is(.golfer,#_) .sc3.sc3-wide td,:is(.golfer,#_) .sc3.sc3-wide thead th:not(.pin):not(.all),:is(.golfer,#_) .sc3.sc3-wide td.sum,:is(.golfer,#_) .sc3.sc3-wide thead th.sum{width:calc((100vw - 210px) / 4);min-width:calc((100vw - 210px) / 4)}
+@media (max-width:389px){
+  :is(.golfer,#_) .sc3.sc3-wide .pin{width:128px;min-width:128px;max-width:128px}
+  :is(.golfer,#_) .sc3.sc3-wide td,:is(.golfer,#_) .sc3.sc3-wide thead th:not(.pin):not(.all),:is(.golfer,#_) .sc3.sc3-wide td.sum,:is(.golfer,#_) .sc3.sc3-wide thead th.sum{width:calc((100vw - 190px) / 4);min-width:calc((100vw - 190px) / 4)}
+  :is(.golfer,#_) .sc3.sc3-wide .tx .nm.long{font-size:13.5px}
+}
+@media (max-width:359px){
+  :is(.golfer,#_) .sc3.sc3-wide td,:is(.golfer,#_) .sc3.sc3-wide thead th:not(.pin):not(.all),:is(.golfer,#_) .sc3.sc3-wide td.sum,:is(.golfer,#_) .sc3.sc3-wide thead th.sum{width:calc((100vw - 190px) / 3);min-width:calc((100vw - 190px) / 3)}
+}
+:is(.golfer,#_) .sc3-wrap:has(.sc3-wide){scroll-padding-left:140px}
+@media (max-width:389px){:is(.golfer,#_) .sc3-wrap:has(.sc3-wide){scroll-padding-left:128px}}
