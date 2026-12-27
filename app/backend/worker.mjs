@@ -7,7 +7,7 @@ import { apns } from './push.mjs';
 import { findAnywhere } from './find-map.mjs';
 import inside from './inside.json' with { type: 'json' };
 import popular from './popular.json' with { type: 'json' };
-import { nightly, keyOf, words, stateOf, feedQueue } from '../shared/ratings.mjs';
+import { nightly, keyOf, words, stateOf, feedQueue, mend } from '../shared/ratings.mjs';
 import { unpack } from '../shared/courses.mjs';
 import { createGolfers, GOLFER_PATHS } from './golfers.mjs';
 import { inParts } from './ranges.mjs';
@@ -64,7 +64,8 @@ export class Ratings extends DurableObject {
     let hit = await this.ctx.storage.get(`c:${id}`);
     if (!hit && Number.isFinite(lat) && Number.isFinite(lon) && name) { const w = words(name); for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) for (const k of (await this.ctx.storage.get(this.cell(lat + dy, lon + dx))) || []) { const c = await this.ctx.storage.get(`c:${k}`), cw = words(c?.name); if (c && w.filter(x => cw.includes(x)).length >= Math.min(2, w.length) && Math.hypot((c.lat - lat) * 111, (c.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) < 4) hit = c; } }
     const cache = { 'Cache-Control': 'private, max-age=86400' };
-    if (hit) return Response.json({ tees: hit.tees, at: hit.at, from: 'GolfCourseAPI', ...(hit.city ? { place: { address: hit.address, city: hit.city, state: hit.state } } : {}) }, { headers: cache });
+    if (hit && (hit.v || 0) < 3 && hit.id) { const queue = (await this.ctx.storage.get('queue')) || {}; const key = Object.keys(queue).includes(id) ? id : (await this.ctx.storage.get(`c:${id}`)) ? id : null; if (key && !queue[key]) { queue[key] = { id: key, name: hit.name, region, state: stateOf(region), lat: hit.lat, lon: hit.lon, want: 5, at: Date.now(), gca: hit.id }; await this.ctx.storage.put('queue', queue); } }
+    if (hit) return Response.json({ tees: mend(hit.tees, hit.v), at: hit.at, from: 'GolfCourseAPI', ...(hit.city ? { place: { address: hit.address, city: hit.city, state: hit.state } } : {}) }, { headers: cache });
     if (name && Number.isFinite(lat)) { const queue = (await this.ctx.storage.get('queue')) || {}, q = queue[id] || { id, name, region, state: stateOf(region), lat, lon, want: 0, at: Date.now() }; q.want = (q.want || 0) + 1; if (!q.retry || q.want % 10 === 0) delete q.retry; queue[id] = q; await this.ctx.storage.put('queue', queue); }
     return Response.json({ tees: [], queued: true }, { headers: { 'Cache-Control': 'private, max-age=3600' } });
   }
