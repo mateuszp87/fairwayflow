@@ -46,3 +46,16 @@ The course can send a group four kinds of message. Each needs a kind so the golf
 | Note from staff | Yes | "Cart path only on 7 today." |
 
 Messages go to every phone in the group that allowed notifications, and show in the app for the rest. Pace nudges should be worded as help, never as a warning.
+
+## Ask: the course confirms its own scorecard (for the course desktop site)
+
+Why: the golfer app shows every tee's yards hole by hole, par, stroke index, and the official Course Rating and Slope for men and women. Most of it comes from GolfCourseAPI, which matched the USGA's own list exactly at Pine Ridge, but no outside source is right for every course every season. A partner course confirming its card is the only way to be 100% sure for that course.
+
+What the course screen would need (the golfer side is ready to read it):
+
+- A "Your scorecard" page showing what golfers currently see: each tee (name, colour), yards per hole, par per hole, stroke index (men's and women's), and Course Rating / Slope for men and women, with where each number came from.
+- Two actions: "This is right" (stamps the card as confirmed by the course, with the date) and "Fix something" (edit any number; ratings must come from the course's current USGA rating letter).
+- Par can differ by tee on some courses (for example a hole that is a par 5 from the back and a par 4 from the front). The page should allow a par per tee per hole.
+- Saved through the existing course API as `card: { by: 'course', at, tees: [{ name, color, yards[], par[], hcp[], hcpWomen[], men: [cr, slope], women: [cr, slope] }] }`.
+
+Golfer app behaviour once a course has confirmed its card: the course's card wins over every other source, the scorecard shows "Confirmed by the course" with the date, and the 90-day recheck from GolfCourseAPI no longer changes it.

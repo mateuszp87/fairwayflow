@@ -31,7 +31,10 @@ export function pickCourse(results, want) {
 export function teesFrom(course) {
   const out = new Map(), ok = (cr, sl, n) => (n <= 9 ? cr >= 25 && cr <= 42 : cr >= 50 && cr <= 82) && sl >= 55 && sl <= 155;
   const nine = (cr, sl) => (+cr >= 25 && +cr <= 42 && +sl >= 55 && +sl <= 155 ? [+cr, Math.round(+sl)] : null);
-  for (const [who, list] of Object.entries(course?.tees || {})) for (const t of list || []) {
+  // Men's lists first, so each tee's card is the men's card and the women's stroke index sits beside it. (Their lists come
+  // women first; reading them in that order once swapped the two stroke indexes and gave a tee the women's par.)
+  const lists = Object.entries(course?.tees || {}).sort(([a], [b]) => (a === 'male' ? -1 : b === 'male' ? 1 : 0));
+  for (const [who, list] of lists) for (const t of list || []) {
     const name = String(t.tee_name || '').trim(); if (!name) continue;
     const key = name.toLowerCase(), row = out.get(key) || { name, yards: t.total_yards || null, par: t.par_total || null, holes: t.number_of_holes || null };
     const n = t.number_of_holes || 18, cr = +t.course_rating, sl = Math.round(+t.slope_rating), w = who === 'female' ? 'women' : 'men';
@@ -43,11 +46,18 @@ export function teesFrom(course) {
     const h = Array.isArray(t.holes) ? t.holes : [];
     if (h.length && h.length === (t.number_of_holes || h.length)) {
       const card = { par: h.map(x => +x.par || null), yards: h.map(x => +x.yardage || null), hcp: h.map(x => +x.handicap || null) };
-      if (!row.card) row.card = card; else if (card.hcp.join() !== row.card.hcp.join()) row.card.hcpWomen = card.hcp;
+      if (!row.card) row.card = card; else { if (card.hcp.join() !== row.card.hcp.join()) row.card.hcpWomen = card.hcp; if (card.par.join() !== row.card.par.join()) row.card.parWomen = card.par; }
     }
     row.yards ||= t.total_yards || null; out.set(key, row);
   }
   return [...out.values()].filter(t => t.men || t.women);
+}
+
+// Records saved before version 3 read the women's card first: for a tee rated for both, its stroke index and the women's
+// were swapped. Put them right when sending them; the record itself is checked again and saved properly.
+export function mend(tees, v) {
+  if ((v || 0) >= 3) return tees;
+  return (tees || []).map(t => (t.men && t.women && t.card?.hcpWomen ? { ...t, card: { ...t.card, hcp: t.card.hcpWomen, hcpWomen: t.card.hcp, mended: true } } : t));
 }
 
 // Put ratings on the course's own tees. Same name and within 2% of the yards, or, when the names differ, the one tee
@@ -72,12 +82,24 @@ export function fillTees(tees, rated) {
 // Everything GolfCourseAPI knows, put on a course the app already has. A real scorecard the app has always wins; this only fills gaps:
 // ratings (as above), each nine's rating, hole-by-hole yards where ours were spread out from a total, stroke index where there is none,
 // and where the app had no scorecard at all, the tees and par from theirs. Returns how many things changed.
+// A card only counts when it agrees with itself: its holes add up to the tee's own total (within 2%, or 1% for eighteen of
+// eighteen), its pars add up to the tee's par when that is given, and a stroke index is each number once. One that doesn't is
+// left out rather than shown wrong.
+const perm = h => Array.isArray(h) && h.every(x => Number.isInteger(x)) && new Set(h).size === h.length && Math.min(...h) === 1 && Math.max(...h) === h.length;
+export function sane(r, c) {
+  const y = c.yards.reduce((a, b) => a + b, 0), p = c.par.reduce((a, b) => a + b, 0);
+  if (r.yards && Math.abs(y - r.yards) > r.yards * (c.yards.length >= 18 ? 0.01 : 0.02) && Math.abs(y / 2 - r.yards) > r.yards * 0.02) return false;
+  if (r.par && p !== r.par && p / 2 !== r.par) return false;
+  if (c.hcp && !perm(c.hcp)) c.hcp = null;
+  if (c.hcpWomen && !perm(c.hcpWomen)) c.hcpWomen = null;
+  return true;
+}
 export function fillCourse(map, rated) {
   if (!map?.holes?.length || !rated?.length) return 0;
   // A GolfCourseAPI card that fits this course's holes. A nine-hole course whose card lists the nine twice (as many do, to make
   // eighteen) gets the nine once, its stroke index re-ranked 1 to 9, and each nine's own rating, which is the real nine-hole one.
   const n = map.holes.length, fit = r => {
-    const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0) && c.par.every(p => p >= 3 && p <= 6);
+    const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0 && y < 750) && c.par.every(p => p >= 3 && p <= 6) && sane(r, c);
     if (ok && c.yards.length === n && c.par.length === n) return { yards: c.yards.slice(), par: c.par.slice(), hcp: c.hcp?.length === n ? c.hcp.slice() : null, hcpW: c.hcpWomen?.length === n ? c.hcpWomen.slice() : null, men: r.men || null, women: r.women || null };
     if (ok && n === 9 && c.yards.length === 18 && c.yards.slice(0, 9).join() === c.yards.slice(9).join() && c.par.slice(0, 9).join() === c.par.slice(9).join()) {
       const rank = h => (h?.length === 18 ? h.slice(0, 9).map(x => h.slice(0, 9).filter(y => y < x).length + 1) : null), nine = w => (r.nines?.[w]?.[0]?.[0] && r.nines[w][0][1] ? r.nines[w][0] : null);
@@ -88,11 +110,15 @@ export function fillCourse(map, rated) {
   let changed = 0;
   // Tees we only measured off the map (no scorecard: "Forward", "Middle", "Back") give way to the course's real tees when the
   // API has its card: their real names, yards hole by hole, and official ratings. A measured tee never borrows a real tee's rating.
-  const measured = !map.card && (map.tees || []).every(t => !t.from?.card);
-  if (!map.tees?.length || (measured && real.length)) {
+  // The same goes for a card from OpenGolfAPI, or one we copied off a club's printed card: GolfCourseAPI's card is the one its
+  // official ratings were made with, so its yards, par and stroke index win. A card the course confirmed on its own screen, or
+  // one the golfer typed in, is never replaced.
+  const measured = !map.card && (map.tees || []).every(t => !t.from?.card), open = (map.card?.by === 'OpenGolfAPI' || map.card?.by === 'the club') && real.length > 0, was = map.tees || [];
+  if (!map.tees?.length || (measured && real.length) || open) {
     const next = real.filter(x => x.f.men || x.f.women).sort((a, b) => total(b.f.yards) - total(a.f.yards)).slice(0, 12)
       .map(({ r, f }) => ({ name: r.name, yards: f.yards, ...(f.men ? { men: f.men } : {}), ...(f.women ? { women: f.women } : {}), ...(!f.nineOfTwo && r.nines ? { nines: r.nines } : {}), ...(!f.nineOfTwo && r.bogey ? { bogey: r.bogey } : {}), from: { card: 'GolfCourseAPI', ...(f.men ? { men: 'GolfCourseAPI' } : {}), ...(f.women ? { women: 'GolfCourseAPI' } : {}) } }));
-    if (next.length) { map.tees = next; changed += next.length; }
+    for (const t of next) { const c = was.find(w => String(w.name).toLowerCase() === String(t.name).toLowerCase())?.color; if (c) t.color = c; } // keep a tee colour the old card knew
+    if (next.length) { map.tees = next; changed += next.length; if (open) map.card = { ...map.card, by: 'GolfCourseAPI' }; }
   }
   if (!(measured && !map.tees.some(t => t.from?.card))) { // ratings only ever land on real tees
     changed += fillTees(map.tees, rated);
@@ -103,9 +129,13 @@ export function fillCourse(map, rated) {
       if ((t.about || !t.yards?.length) && f) { t.yards = f.yards.slice(); delete t.about; t.from = { ...(t.from || {}), card: 'GolfCourseAPI' }; changed++; }
     }
   }
-  const src = real.map(x => x.f).find(f => f.hcp && new Set(f.hcp).size === n && f.hcp.every(h => h >= 1 && h <= n));
+  // Par and stroke index come from the longest tee rated for men, the women's index from a card that has one. A card mended
+  // from an old record (its par may be the women's) is used for the index only.
+  const good = f => f.hcp && new Set(f.hcp).size === n && f.hcp.every(h => h >= 1 && h <= n), byLen = (a, b) => total(b.f.yards) - total(a.f.yards);
+  const pick = real.filter(x => x.r.men && !x.r.card?.mended && good(x.f)).sort(byLen)[0] || real.filter(x => !x.r.card?.mended && good(x.f)).sort(byLen)[0];
+  const src = pick ? { ...pick.f, hcpW: pick.f.hcpW || real.map(x => x.f.hcpW).find(Boolean) || real.filter(x => x.r.women && !x.r.men && good(x.f)).map(x => x.f.hcp)[0] || null } : null;
   if (src) {
-    const noIndex = map.holes.every(h => !h.hcp), noCard = !map.card;
+    const noCard = !map.card || map.card.by === 'GolfCourseAPI', noIndex = noCard || map.holes.every(h => !h.hcp);
     map.holes.forEach((h, i) => {
       if (noIndex) { h.hcp = src.hcp[i]; changed++; }
       if (src.hcpW && !h.hcpW) h.hcpW = src.hcpW[i];
@@ -138,7 +168,7 @@ export async function nightly({ store, ask: ask0, budget = 30, now = Date.now(),
       if (!found && !q.query && short && short !== q.name.toLowerCase() && used + 2 <= budget) { used++; found = pickCourse((await ask(`/v1/search?search_query=${encodeURIComponent(short)}`)).courses, q); }
       if (!found) { queue[key] = { ...q, retry: now + 30 * 864e5, tries: (q.tries || 0) + 1 }; done.push([key, q.tries ? 'not found again' : 'not found']); await store.put('queue', queue); await step?.(used, done.at(-1)); continue; }
       used++; const c = (await ask(`/v1/courses/${found.id}`)); const course = c.course || c, tees = teesFrom(course);
-      const l = course.location || {}; await store.put(`c:${key}`, { v: 2, at: now, id: found.id, name: `${course.club_name} / ${course.course_name}`, lat: l.latitude ?? null, lon: l.longitude ?? null, address: l.address || null, city: l.city || null, state: l.state || null, card: course.scorecard_url || null, tees });
+      const l = course.location || {}; await store.put(`c:${key}`, { v: 3, at: now, id: found.id, name: `${course.club_name} / ${course.course_name}`, lat: l.latitude ?? null, lon: l.longitude ?? null, address: l.address || null, city: l.city || null, state: l.state || null, card: course.scorecard_url || null, tees });
       delete queue[key]; done.push([key, `${tees.length} rated tees${q.gca ? ', checked again' : ''}`]); await store.put('queue', queue); await step?.(used, done.at(-1));
     } catch (e) { if (e.status === 429) { await step?.(used, null); break; } if (e.status === 404 && q.gca) { delete queue[key]; done.push([key, 'gone from their list, kept ours']); await store.put('queue', queue); await step?.(used, done.at(-1)); continue; } queue[key] = { ...q, retry: now + 864e5 }; done.push([key, e.message]); await store.put('queue', queue); await step?.(used, done.at(-1)); }
   }
@@ -157,7 +187,7 @@ export async function feedQueue({ store, list, take, now = Date.now() }) {
   const order = list.filter(c => c?.id && c.name && !NOT_A_COURSE.test(c.name)).sort((a, b) => (b.holes > 0) - (a.holes > 0) || String(a.id).localeCompare(String(b.id)));
   while (added < take - ready && at < order.length) {
     const c = order[at++], k = keyOf(c); if (queue[k]) continue;
-    const had = await store.get(`c:${k}`); if (had && !(now - (had.at || 0) > STALE && had.id)) continue; // stored and fresh: nothing to do
+    const had = await store.get(`c:${k}`); if (had && !((now - (had.at || 0) > STALE || (had.v || 0) < 3) && had.id)) continue; // stored and fresh: nothing to do
     queue[k] = { id: c.id, name: c.name, region: c.region || '', state: stateOf(c.region), lat: c.lat, lon: c.lon, want: 0, at: now, ...(had ? { gca: had.id } : {}) }; added++;
   }
   if (at >= order.length) { at = list.length; await store.put('lap', now); }

@@ -7,7 +7,7 @@ import { apns } from './push.mjs';
 import { findAnywhere } from './find-map.mjs';
 import inside from './inside.json' with { type: 'json' };
 import popular from './popular.json' with { type: 'json' };
-import { nightly, keyOf, words, stateOf, feedQueue } from '../shared/ratings.mjs';
+import { nightly, keyOf, words, stateOf, feedQueue, mend } from '../shared/ratings.mjs';
 import { unpack } from '../shared/courses.mjs';
 import { createGolfers, GOLFER_PATHS } from './golfers.mjs';
 import { inParts } from './ranges.mjs';
@@ -54,15 +54,18 @@ export class Ratings extends DurableObject {
     console.log('ratings run', JSON.stringify({ used: done.used, paused: done.paused, fed, spent: spent + done.used, rated, done: done.done.slice(0, 5) })); return { ...done, spent: spent + done.used, rated };
   }
   // How far along: courses stored, how many were asked for today. No course data, only counts.
+  // Courses their list didn't turn up, to see which ones they truly lack and which our matching missed. Only public course names.
+  async missed() { const q = (await this.ctx.storage.get('queue')) || {}; const list = Object.entries(q).filter(([, v]) => v.tries > 0).map(([k, v]) => ({ key: k, name: v.name, region: v.region || '', tries: v.tries })); return { count: list.length, courses: list.slice(0, 400) }; }
   async progress() { const db = this.ctx.storage; return { rated: (await db.get('rated')) || 0, missed: (await db.get('missed')) || 0, refreshed: (await db.get('refreshed')) || 0, waiting: Object.keys((await db.get('queue')) || {}).length, today: (await db.get(`spent:${new Date().toISOString().slice(0, 10)}`)) || 0, cursor: (await db.get('cursor')) || 0, list: this.all?.length || null, key: !!this.env.GOLFCOURSEAPI_KEY }; }
   // One course for the app: by its id, or a stored course with the same name within 4 km. Unknown courses join the queue.
   async fetch(req) {
-    const u = new URL(req.url); if (u.pathname.endsWith('/run')) return Response.json(await this.run()); if (u.pathname.endsWith('/progress')) return Response.json(await this.progress());
+    const u = new URL(req.url); if (u.pathname.endsWith('/run')) return Response.json(await this.run()); if (u.pathname.endsWith('/progress')) return Response.json(await this.progress()); if (u.pathname.endsWith('/missed')) return Response.json(await this.missed());
     await this.seed(); const id = u.searchParams.get('c'), name = (u.searchParams.get('name') || '').slice(0, 120), region = (u.searchParams.get('region') || '').slice(0, 80), lat = +u.searchParams.get('lat'), lon = +u.searchParams.get('lon');
     let hit = await this.ctx.storage.get(`c:${id}`);
     if (!hit && Number.isFinite(lat) && Number.isFinite(lon) && name) { const w = words(name); for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) for (const k of (await this.ctx.storage.get(this.cell(lat + dy, lon + dx))) || []) { const c = await this.ctx.storage.get(`c:${k}`), cw = words(c?.name); if (c && w.filter(x => cw.includes(x)).length >= Math.min(2, w.length) && Math.hypot((c.lat - lat) * 111, (c.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) < 4) hit = c; } }
     const cache = { 'Cache-Control': 'private, max-age=86400' };
-    if (hit) return Response.json({ tees: hit.tees, at: hit.at, from: 'GolfCourseAPI', ...(hit.city ? { place: { address: hit.address, city: hit.city, state: hit.state } } : {}) }, { headers: cache });
+    if (hit && (hit.v || 0) < 3 && hit.id) { const queue = (await this.ctx.storage.get('queue')) || {}; const key = Object.keys(queue).includes(id) ? id : (await this.ctx.storage.get(`c:${id}`)) ? id : null; if (key && !queue[key]) { queue[key] = { id: key, name: hit.name, region, state: stateOf(region), lat: hit.lat, lon: hit.lon, want: 5, at: Date.now(), gca: hit.id }; await this.ctx.storage.put('queue', queue); } }
+    if (hit) return Response.json({ tees: mend(hit.tees, hit.v), at: hit.at, from: 'GolfCourseAPI', ...(hit.city ? { place: { address: hit.address, city: hit.city, state: hit.state } } : {}) }, { headers: cache });
     if (name && Number.isFinite(lat)) { const queue = (await this.ctx.storage.get('queue')) || {}, q = queue[id] || { id, name, region, state: stateOf(region), lat, lon, want: 0, at: Date.now() }; q.want = (q.want || 0) + 1; if (!q.retry || q.want % 10 === 0) delete q.retry; queue[id] = q; await this.ctx.storage.put('queue', queue); }
     return Response.json({ tees: [], queued: true }, { headers: { 'Cache-Control': 'private, max-age=3600' } });
   }
@@ -85,7 +88,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url); if (url.pathname.startsWith('/film/')) return inParts(req, () => { const h = new Headers(req.headers); h.delete('range'); return env.ASSETS.fetch(new Request(req.url, { method: req.method, headers: h })); }); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (GOLFER_PATHS.test(url.pathname)) { if (!env.GOLFERS) return problem(404, 'Not found.'); const headers = new Headers(req.headers); headers.set('x-ff-ip', req.headers.get('cf-connecting-ip') || 'x'); return env.GOLFERS.get(env.GOLFERS.idFromName('golfers')).fetch(new Request(url, { method: req.method, headers, body: ['GET', 'HEAD', 'DELETE'].includes(req.method) ? null : await req.text() })); }
-    if (url.pathname === '/api/ratings/progress') return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url));
+    if (url.pathname === '/api/ratings/progress' || url.pathname === '/api/ratings/missed') return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url));
     if (url.pathname === '/api/ratings') { const c = url.searchParams.get('c') || ''; if (req.method !== 'GET' || !/^[\w-]{1,40}$/.test(c)) return problem(400, 'Which course?'); return env.RATINGS.get(env.RATINGS.idFromName('ratings')).fetch(new Request(url)); }
     try {
       // Which course is this about? Logins and the contact form belong to the front desk.
