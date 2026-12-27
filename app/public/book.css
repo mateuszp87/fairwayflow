@@ -2225,3 +2225,26 @@ html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on .tx .nm{color:#8fd3ab}
 :is(.golfer,#_) .sc3-key .sc3-rt{margin:0 2px 0 0;font-family:var(--sans);font-size:11.5px}
 :is(.golfer,#_) .sc3-wrap{flex:0 1 auto}
 :is(.golfer,#_) .sc3 .tx .nm{white-space:normal;overflow:visible;text-overflow:clip}
+/* Scorecard v3, roomier: four holes across, bigger numbers, taller rows; it scrolls instead of squeezing */
+:is(.golfer,#_) .sc3 .pin{width:122px;min-width:122px;max-width:122px;padding:0 10px 0 16px}
+:is(.golfer,#_) .sc3 .all{width:70px;min-width:70px;padding:0 14px 0 8px}
+:is(.golfer,#_) .sc3-wrap{scroll-padding-left:122px;scroll-padding-right:70px}
+:is(.golfer,#_) .sc3 td,:is(.golfer,#_) .sc3 thead th:not(.pin):not(.all),:is(.golfer,#_) .sc3 td.sum,:is(.golfer,#_) .sc3 thead th.sum{width:clamp(50px,calc((100vw - 192px) / 4),72px);min-width:clamp(50px,calc((100vw - 192px) / 4),72px)}
+:is(.golfer,#_) .sc3 tbody>tr>*{height:72px}
+:is(.golfer,#_) .sc3 tbody td{font:600 18px/1 var(--num);letter-spacing:-.015em}
+:is(.golfer,#_) .sc3 tbody td.sum{font:700 16px/1 var(--num);letter-spacing:-.03em}
+:is(.golfer,#_) .sc3 tbody td.all{font:800 16.5px/1 var(--num);letter-spacing:-.02em}
+:is(.golfer,#_) .sc3 thead tr:first-child th{padding-top:12px;padding-bottom:12px}
+:is(.golfer,#_) .sc3 .k1,:is(.golfer,#_) .sc3 .k2,:is(.golfer,#_) .sc3 .k3{height:25px;line-height:25px}
+:is(.golfer,#_) .sc3 thead .k1{font:750 19px/25px var(--num)}
+:is(.golfer,#_) .sc3 thead .k2{font:650 15.5px/25px var(--num)}
+:is(.golfer,#_) .sc3 thead .k3{font:550 13px/25px var(--num)}
+:is(.golfer,#_) .sc3 thead .pin .k1{font:650 14px/25px var(--sans)}
+:is(.golfer,#_) .sc3 thead .pin .k2{font:550 13.5px/25px var(--sans)}
+:is(.golfer,#_) .sc3 thead .pin .k3{font:500 13px/25px var(--sans)}
+:is(.golfer,#_) .sc3 thead .sum .k1,:is(.golfer,#_) .sc3 thead .all .k1{font:650 13.5px/25px var(--sans)}
+:is(.golfer,#_) .sc3 .tx{gap:7px}
+:is(.golfer,#_) .sc3 .tx .nm{font:650 16px/20px var(--sans)}
+:is(.golfer,#_) .sc3-rt{padding:3px 8px;font-size:13px}
+:is(.golfer,#_) .sc3-none{font:500 12.5px/1.3 var(--sans);color:var(--soft)}
+:is(.golfer,#_) .sc3-wrap{padding-bottom:24px}

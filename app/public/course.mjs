@@ -51,10 +51,9 @@ function Scorecard({ map, T, setT, onClose, onHole }) {
         ${cols.map((c, k) => (c.hole ? html`<th key=${k} scope="col"><button aria-label=${`Hole ${c.hole}, par ${c.par}. Walk it.`} onClick=${() => onHole(c.hole)}><span class="k1">${c.hole}</span><span class="k2">${c.par}</span>${anyHcp && html`<span class="k3">${hcpOf(c) || ''}</span>`}</button></th>` : html`<th key=${k} class="sum" scope="col"><span class="k1">${c[0]}</span><span class="k2">${par(c[1])}</span>${anyHcp && html`<span class="k3"></span>`}</th>`))}
         <th class="all" scope="col"><span class="k1">Total</span><span class="k2">${par(hs)}</span>${anyHcp && html`<span class="k3"></span>`}</th></tr></thead>
       <tbody class=${dots ? 'sc3-dots' : ''}>${list.map(t => html`<tr key=${t.name} class=${t.name === picked ? 'on' : ''} onClick=${() => setT(t.name)}><th class="pin" scope="row"><span class="tee">${dots && html`<span class="sc3-dot"><${Marker} tee=${t}/></span>`}<span class="tx"><span class="nm">${name(t)}</span>
-          ${t[who] ? html`<span class=${`sc3-rt ${t.mine?.[who] ? 'mine' : ''}`} aria-label=${`Course Rating ${t[who][0].toFixed(1)}, Slope ${t[who][1]}`}>${t[who][0].toFixed(1)}<i>/</i><b>${t[who][1]}</b></span>` : html`<button class="sc-add" onClick=${e => { e.stopPropagation(); setAdd(t); }}>Add rating</button>`}</span></span></th>
+          ${t[who] ? html`<span class=${`sc3-rt ${t.mine?.[who] ? 'mine' : ''}`} aria-label=${`Course Rating ${t[who][0].toFixed(1)}, Slope ${t[who][1]}`}>${t[who][0].toFixed(1)}<i>/</i><b>${t[who][1]}</b></span>` : html`<span class="sc3-none">Not rated yet</span>`}</span></span></th>
         ${cols.map((c, k) => (c.hole ? html`<td key=${k}>${far(t.yards[c.hole - 1])}</td>` : html`<td key=${k} class="sum">${far(yd(t, c[1])).toLocaleString('en-US')}</td>`))}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}</td></tr>`)}</tbody>
     </table></div>
-    <p class="sc3-key"><span class="sc3-rt">Rating<i>/</i><b>Slope</b></span>under each tee<span class="sc3-tap">Tap a hole to walk it</span></p>
     ${add && html`<${AddRate} map=${map} tee=${add} onClose=${() => setAdd(null)} onSaved=${() => setAdd(null)}/>`}</${Over}>`;
 }
 // Copy a tee's rating and slope off the paper card. Numbers outside what the USGA uses are caught before they are saved.
