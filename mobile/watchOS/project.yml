@@ -13,14 +13,31 @@ targets:
     platform: watchOS
     deploymentTarget: '10.0'
     sources: [Sources]
+    dependencies:
+      - target: FairwayFlowShortcut
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fairwayflow.app.watchkitapp
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Watch-Info.plist
         INFOPLIST_KEY_WKApplication: YES
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.fairwayflow.app
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
         INFOPLIST_KEY_CFBundleDisplayName: Fairway Flow
+        TARGETED_DEVICE_FAMILY: '4'
+  FairwayFlowShortcut:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: '10.0'
+    sources: [Widgets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fairwayflow.app.watchkitapp.shortcut
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Widget-Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: '4'
 schemes:
   FairwayFlowWatch:

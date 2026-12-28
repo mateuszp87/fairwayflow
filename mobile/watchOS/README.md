@@ -19,7 +19,7 @@ Actions require a reachable phone, a recent snapshot, and a matching round and h
 
 Neither watch code nor the iPhone WatchConnectivity bridge has been tested on real Apple devices in this Cloud workspace. CI compilation is a build check, not device validation. Test fresh install/pairing, no Watch installed, round start/end, both directions of score edits, viewing a different phone hole, duplicate/stale commands, disconnect/reconnect, small/large cases, VoiceOver, large text, battery use and range recovery.
 
-The current snapshot publisher runs while the golfer UI is mounted, including a foreground heartbeat. iOS may suspend web-view JavaScript in the background. Continuous locked-phone yardages and background delivery are **not guaranteed by this implementation**; validate and extend the native location-to-watch path before claiming pocket operation. No independent Watch GPS session, complications, Smart Stack widget, HealthKit workout, watch food checkout or watch App Store release is included here.
+The current snapshot publisher runs while the golfer UI is mounted, including a foreground heartbeat. iOS may suspend web-view JavaScript in the background. Continuous locked-phone yardages and background delivery are **not guaranteed by this implementation**; validate and extend the native location-to-watch path before claiming pocket operation. No independent Watch GPS session, HealthKit workout, watch food checkout or watch App Store release is included here. The bundled WidgetKit extension is a launch shortcut, not a live yardage complication.
 
 
 ## Guided hole scoring and recording
@@ -37,4 +37,17 @@ The browser watch Play screen uses large yardages, front/back distances and pace
 
 The watch always shows distance to the pin. Moving or resetting the phone’s planning target leaves the watch yardage and its pin plays-like value unchanged. Front/back distances remain available; on the green, the readout uses feet (or metres). Phone target coordinates and distances are not sent through the companion snapshot, and older target fields are ignored by the browser and native watch UI.
 
-Pace separates **Estimated time left** (a duration, from the phone’s round clock) from **Finish between** (clock times with AM/PM). The display states whether the clock times use the course or phone time zone. A single finish estimate is labelled **Estimated finish**. Missing timing is shown as Updating rather than zero. The browser demo’s status clock follows the simulated round time, so it agrees with the remaining duration. The native SwiftUI app uses the same target and pace fields; older snapshots can omit the new optional fields.
+Pace separates **Estimated time left** (a duration, from the phone’s round clock) from **Finish between** (clock times with AM/PM). The display states whether the clock times use the course or phone time zone. A single finish estimate is labelled **Estimated finish**. Missing timing is shown as Updating rather than zero. The browser demo’s status clock follows the simulated round time, so it agrees with the remaining duration. The native SwiftUI app uses the same pin and pace fields; older snapshots can omit the new optional fields.
+
+
+## Confidence, course requests and quick return
+
+The phone sends a location **fix timestamp** separately from the snapshot heartbeat, plus the source and reported accuracy, never coordinates. Play shows Live GPS only for a fix at most 30 seconds old with accuracy within 25 metres. Older fixes say Last GPS with age; coarse fixes, manual positions, simulated positions, tee estimates and finding-location states have separate labels. The browser and native view age this indication even while the phone heartbeat continues. This describes fix freshness, not guaranteed distance accuracy or background reliability.
+
+The phone’s existing next-tee detection (good fix, sustained presence, only the next hole) now publishes a confirmation prompt to the watch. Confirm moves to that tee; Not yet dismisses the phone prompt too. No automatic hole advance or skipped-hole jump is added. An unsaved-score warning remains visible. Native prompts give one gentle haptic per new detection. The interactive website has a labelled next-tee simulation that enters the same phone prompt state.
+
+More offers We’re waiting and Need assistance, with confirmation, a hole number, and acknowledgement from the existing course reporting API. Only golfers joined to a course can send. A reported wait is staff context; it neither accuses another group nor overrides measured pace. Repeated open reports are deduplicated by the existing engine. No request is silently queued or shown as sent on failure. The website’s sample pro-shop inbox is simulated and contacts nobody.
+
+Optional scoring pages have a small top-right Skip control. Unknown stats remain null; they do not become zero. Save score only is visible near the top of the initial score page, leading to review before save.
+
+FairwayFlowShortcut is a separate WidgetKit target embedded in the Watch app in both Xcode projects. Add its circular, rectangular or inline complication to a compatible face, or use the rectangular widget in Smart Stack. It opens fairwayflow://play and selects the active Play page; it contains no live round data or background location work. With no round, it opens the start-on-phone screen. Verify installation, widget gallery discovery, deep links and return behavior on a paired device before release. The website offers a labelled watch-face shortcut simulation.

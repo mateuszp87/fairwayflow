@@ -17,6 +17,7 @@ const OUTCOME = 20; // minutes after a staff action when we measure if it worked
 
 export const REPORTS = {
   slow: 'Slow group ahead',
+  waiting: 'Our group is waiting',
   hand: 'We need a hand',
   gear: 'Cart or bag problem',
   course: 'Something on the course needs fixing',

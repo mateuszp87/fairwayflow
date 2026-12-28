@@ -8,7 +8,7 @@ import { dial } from '../shared/phone.mjs';
 import { useCourse } from './course.mjs';
 import { useSaved } from './offline.mjs';
 const Icon = ({ name }) => html`<span class="ic" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: icon(name) }}/>`;
-export const REPORTS = [['hand', 'We need a hand', 'hand-helping'], ['slow', 'Slow group ahead', 'hourglass'], ['gear', 'Cart or bag problem', 'triangle-alert'], ['course', 'Something on the course needs fixing', 'flag']];
+export const REPORTS = [['waiting', 'Our group is waiting', 'hourglass'], ['hand', 'We need a hand', 'hand-helping'], ['slow', 'Slow group ahead', 'hourglass'], ['gear', 'Cart or bag problem', 'triangle-alert'], ['course', 'Something on the course needs fixing', 'flag']];
 // The installed app has no website around it to go back to.
 const site = () => (globalThis.FF_NATIVE || navigator.standalone || globalThis.matchMedia?.('(display-mode: standalone)').matches ? null : globalThis.FF_STATIC?.base || '/');
 const listed = items => items.map(i => `${i.n} ${i.name}`).join(', ');

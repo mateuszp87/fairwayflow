@@ -49,6 +49,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000001 /* FairwayFlowWatchApp.swift */,
+                F20000000000000000000001 /* FairwayFlowShortcut.swift */,
                 F1000000000000000000000F /* Watch assets */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
@@ -60,6 +61,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				F10000000000000000000002 /* FairwayFlowWatch.app */,
+                F20000000000000000000002 /* FairwayFlowShortcut.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -140,6 +142,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				F10000000000000000000009 /* FairwayFlowWatch */,
+                F20000000000000000000009 /* FairwayFlowShortcut */,
 			);
 		};
 /* End PBXProject section */
@@ -387,11 +390,11 @@ F10000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 214748
 F10000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 F10000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (F10000000000000000000010, ); runOnlyForDeploymentPostprocessing = 0; };
 F10000000000000000000008 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (F10000000000000000000004, ); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0; };
-F10000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = F1000000000000000000000E; buildPhases = (F10000000000000000000005, F10000000000000000000006, F10000000000000000000007, ); buildRules = (); dependencies = (); name = FairwayFlowWatch; productName = FairwayFlowWatch; productReference = F10000000000000000000002; productType = "com.apple.product-type.application"; };
+F10000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = F1000000000000000000000E; buildPhases = (F10000000000000000000005, F10000000000000000000006, F10000000000000000000007, F20000000000000000000008, ); buildRules = (); dependencies = (F2000000000000000000000B, ); name = FairwayFlowWatch; productName = FairwayFlowWatch; productReference = F10000000000000000000002; productType = "com.apple.product-type.application"; };
 F1000000000000000000000A = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = F10000000000000000000009; remoteInfo = FairwayFlowWatch; };
 F1000000000000000000000B = {isa = PBXTargetDependency; target = F10000000000000000000009; targetProxy = F1000000000000000000000A; };
 F1000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES;
-INFOPLIST_KEY_CFBundleDisplayName = "Fairway Flow"; INFOPLIST_KEY_WKApplication = YES;
+INFOPLIST_FILE = "../../watchOS/Watch-Info.plist"; INFOPLIST_KEY_CFBundleDisplayName = "Fairway Flow"; INFOPLIST_KEY_WKApplication = YES;
 INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.fairwayflow.app;
 INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
 MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.fairwayflow.app.watchkitapp;
@@ -399,7 +402,7 @@ PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = YES;
 SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0;
 TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
 F1000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES;
-INFOPLIST_KEY_CFBundleDisplayName = "Fairway Flow"; INFOPLIST_KEY_WKApplication = YES;
+INFOPLIST_FILE = "../../watchOS/Watch-Info.plist"; INFOPLIST_KEY_CFBundleDisplayName = "Fairway Flow"; INFOPLIST_KEY_WKApplication = YES;
 INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.fairwayflow.app;
 INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
 MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.fairwayflow.app.watchkitapp;
@@ -407,6 +410,22 @@ PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = YES;
 SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0;
 TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Release; };
 F1000000000000000000000E = {isa = XCConfigurationList; buildConfigurations = (F1000000000000000000000C, F1000000000000000000000D, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+
+/* Fairway Flow watch-face / Smart Stack launch shortcut */
+F20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../watchOS/Widgets/FairwayFlowShortcut.swift"; sourceTree = "<group>"; };
+F20000000000000000000002 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FairwayFlowShortcut.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+F20000000000000000000003 = {isa = PBXBuildFile; fileRef = F20000000000000000000001; };
+F20000000000000000000004 = {isa = PBXBuildFile; fileRef = F20000000000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+F20000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (F20000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
+F20000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+F20000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+F20000000000000000000008 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (F20000000000000000000004, ); name = "Embed Watch Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+F20000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = F2000000000000000000000E; buildPhases = (F20000000000000000000005, F20000000000000000000006, F20000000000000000000007, ); buildRules = (); dependencies = (); name = FairwayFlowShortcut; productName = FairwayFlowShortcut; productReference = F20000000000000000000002; productType = "com.apple.product-type.app-extension"; };
+F2000000000000000000000A = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = F20000000000000000000009; remoteInfo = FairwayFlowShortcut; };
+F2000000000000000000000B = {isa = PBXTargetDependency; target = F20000000000000000000009; targetProxy = F2000000000000000000000A; };
+F2000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = "../../watchOS/Widget-Info.plist"; INFOPLIST_KEY_CFBundleDisplayName = "Fairway Flow"; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.fairwayflow.app.watchkitapp.shortcut; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Debug; };
+F2000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = "../../watchOS/Widget-Info.plist"; INFOPLIST_KEY_CFBundleDisplayName = "Fairway Flow"; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.fairwayflow.app.watchkitapp.shortcut; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Release; };
+F2000000000000000000000E = {isa = XCConfigurationList; buildConfigurations = (F2000000000000000000000C, F2000000000000000000000D, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 	};
 	rootObject = 504EC2FC1FED79650016851F /* Project object */;
 }

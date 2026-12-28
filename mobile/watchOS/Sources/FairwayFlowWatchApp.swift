@@ -5,11 +5,13 @@ import WatchKit
 struct WatchScore: Decodable, Equatable { var strokes: [Int?]; var putts: Int?; var chips: Int?; var fairway: String?; var green: String?; var own: Int? { strokes.first.flatMap { $0 } } }
 struct WatchMessage: Decodable, Identifiable { var id: Int; var text: String }
 struct WatchWait: Decodable { var hole: Int; var wait: Int }
+struct WatchLocation: Decodable { var kind: String; var fixAt: Double?; var accuracy: Double? }
 struct RoundSnapshot: Decodable {
     var roundId: String; var course: String; var hole: Int; var par: Int
     var active: Bool; var finished: Bool; var units: String
     var wind: String?; var source: String?; var front: Int?; var middle: Int?; var back: Int?; var playsLike: Int?
     var onGreen: Bool?; var greenFeet: Int?; var greenMetres: Double?
+    var location: WatchLocation?; var nextHolePrompt: Int?; var courseConnected: Bool?
     var remaining: Int?; var timeZoneLabel: String?
     var waiting: Int; var finish: Double?; var finishLow: Double?; var finishHigh: Double?; var tz: String?
     var behind: Int; var elapsed: Int; var shots: Int; var scores: [String: WatchScore]
@@ -37,6 +39,7 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
                 self.celebration = cheer
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.celebration?.id == cheer.id { self.celebration = nil } }
             }
+            if decoded.nextHolePrompt != nil && (self.round?.roundId != decoded.roundId || self.round?.nextHolePrompt != decoded.nextHolePrompt) { WKInterfaceDevice.current().play(.click) }
             self.round = decoded
         }
     }
@@ -54,7 +57,7 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
             DispatchQueue.main.async {
                 self.busy = false
                 let accepted = result["accepted"] as? Bool == true
-                self.notice = accepted ? "Updated on your iPhone." : "Not saved. Open your iPhone to check."
+                self.notice = accepted ? (type == "report" ? "Sent to course staff. Response time varies." : "Updated on your iPhone.") : "Not saved. Open your iPhone to check."
                 WKInterfaceDevice.current().play(accepted ? .success : .failure)
                 self.refresh()
             }
@@ -74,6 +77,8 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
 struct WatchHome: View {
     @EnvironmentObject var model: WatchRound
     @State private var next = false
+    @State private var tab = 0
+    @State private var request: String?
     private let forest = Color(red: 0.106, green: 0.302, blue: 0.243)
     var body: some View {
         Group {
@@ -81,11 +86,14 @@ struct WatchHome: View {
                 if r.finished { VStack { Image(systemName: "flag.checkered"); Text("Round complete").font(.title3.bold()); Text("Review your card on iPhone.").font(.footnote) } }
                 else if !r.active { welcome }
                 else {
-                    TabView {
+                    TabView(selection: $tab) {
                         WatchYardages(round: r).tag(0)
                         WatchScoring(round: r, model: model).tag(1)
                         WatchPaceView(round: r).tag(2)
                         List {
+                            Button("We’re waiting") { request = "waiting" }.disabled(r.courseConnected != true || !model.reachable || model.busy)
+                            Button("Need assistance") { request = "hand" }.disabled(r.courseConnected != true || !model.reachable || model.busy)
+                            if r.courseConnected != true { Text("Join a partner course on iPhone to contact staff.").font(.caption2) }
                             Button("Mark shot · \(r.shots)") { model.send("shot") }.disabled(!model.reachable || model.busy)
                             NavigationLink("Your card") { List(r.scores.keys.sorted { (Int($0) ?? 0) < (Int($1) ?? 0) }, id: \.self) { key in VStack(alignment: .leading) { Text("Hole \(key): \(r.scores[key]?.own ?? 0)"); Text("\(r.scores[key]?.putts.map(String.init) ?? "—") putts · \(r.scores[key]?.chips.map(String.init) ?? "—") chips").font(.caption2); Text("Fairway \(r.scores[key]?.fairway ?? "—") · GIR \(r.scores[key]?.green == "hit" ? "Yes" : r.scores[key]?.green == nil ? "—" : "No")").font(.caption2) } } }
                             NavigationLink("Messages · \(r.messages.count)") { List { if r.messages.isEmpty { Text("No course messages.") }; ForEach(r.messages) { Text($0.text) } } }
@@ -108,6 +116,26 @@ struct WatchHome: View {
             }.padding(.horizontal, 4)
         }
         .onAppear { model.refresh() }
+        .onOpenURL { url in if url.scheme == "fairwayflow" { tab = 0; model.refresh() } }
+        .sheet(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) {
+            ScrollView { VStack(spacing: 8) {
+                Text(request == "waiting" ? "Tell staff you’re waiting?" : "Request assistance?").font(.headline)
+                Text("Staff receive your hole number. Response time varies.").font(.caption2)
+                Text(request == "waiting" ? "This reports a wait, not a slow group." : "For emergencies, call emergency services.").font(.caption2)
+                Button("Send to course") { if let request { model.send("report", fields: ["kind": request]) }; request = nil }.disabled(model.busy || !model.reachable)
+                Button("Cancel") { request = nil }
+            } }
+        }
+        .sheet(isPresented: Binding(get: { model.round?.nextHolePrompt != nil && request == nil }, set: { if !$0 { model.send("dismiss-next") } })) {
+            if let r = model.round, let hole = r.nextHolePrompt {
+                VStack(spacing: 8) {
+                    Text("At hole \(hole)?").font(.headline)
+                    Text(r.scores[String(r.hole)] == nil ? "Hole \(r.hole) has no saved score." : "Your previous score is saved.").font(.caption2)
+                    Button("Yes, hole \(hole)") { model.send("next", fields: ["to": hole]) }.disabled(model.busy || !model.reachable)
+                    Button("Not yet") { model.send("dismiss-next") }.disabled(model.busy || !model.reachable)
+                }
+            }
+        }
         .overlay { if let cheer = model.celebration { WatchBirdie(cheer: cheer) { model.celebration = nil } } }
         .background(Color.black)
         .navigationTitle("Fairway Flow")
@@ -156,27 +184,24 @@ struct WatchScoring: View {
                         Text("On your iPhone.").font(.caption)
                         Button("Edit this hole") { saved = false; step = 0 }
                     } else {
-                        HStack { Button { step = max(0, step - 1) } label: { Image(systemName: "chevron.left") }.disabled(step == 0); Spacer(); Text("\(step + 1) of \(steps.count)").font(.caption2) }
+                        HStack { Button { step = max(0, step - 1) } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain).frame(minWidth: 36, minHeight: 36).disabled(step == 0); Spacer(); Text("\(step + 1) of \(steps.count)").font(.caption2); Spacer(); if page != "Score" && page != "Review" { Button("Skip") { switch page { case "Fairway": fairway = nil; case "Green": green = nil; case "Chips": chips = nil; case "Putts": putts = nil; default: break }; advance() }.buttonStyle(.plain).font(.caption2).frame(minWidth: 40, minHeight: 36) } }
                         Text(page == "Green" ? "Green in regulation?" : page == "Fairway" ? "Fairway hit?" : page == "Score" ? "Your score" : page == "Review" ? "Review hole \(round.hole)" : page).font(.headline).multilineTextAlignment(.center)
                         if page == "Score" {
+                            Button("Save score only · \(strokes)") { step = steps.count - 1 }.font(.caption)
                             Stepper("\(strokes) strokes", value: $strokes, in: 1...99)
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]) { ForEach(max(1, round.par - 2)...max(1, round.par - 2) + 5, id: \.self) { n in Button(String(n)) { strokes = n; advance() }.frame(minHeight: 38) } }
                             Button("Use \(strokes) strokes") { advance() }.tint(Color(red: 0.106, green: 0.302, blue: 0.243))
-                            Button("Save score only") { step = steps.count - 1 }.font(.caption2)
                         } else if page == "Fairway" {
                             WatchFairwayPicker(value: fairway) { fairway = $0; advance() }
-                            skip { fairway = nil }
                         } else if page == "Green" {
                             Text("On in \(round.par - 2) shots or fewer.").font(.caption2)
                             Button("Yes, in regulation") { green = "hit"; advance() }
                             Button("No, missed green") { green = "miss"; advance() }
-                            skip { green = nil }
                         } else if page == "Chips" || page == "Putts" {
                             let isChips = page == "Chips"
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) { ForEach(0...3, id: \.self) { n in Button("\(n) \(isChips ? "chips" : "putts")") { if isChips { chips = n } else { putts = n }; advance() }.disabled(n > strokes).frame(minHeight: 40) } }
                             Stepper(value: Binding(get: { (isChips ? chips : putts) ?? 0 }, set: { if isChips { chips = $0 } else { putts = $0 } }), in: 0...min(10, strokes)) { Text("\((isChips ? chips : putts) ?? 0)") }
                             Button("Use this count") { if isChips { chips = chips ?? 0 } else { putts = putts ?? 0 }; advance() }
-                            skip { if isChips { chips = nil } else { putts = nil } }
                         } else {
                             review("Score", String(strokes), 0)
                             if round.par > 3 { review("Fairway", display(fairway), 1) }
@@ -202,7 +227,6 @@ struct WatchScoring: View {
             pendingSave = false; load()
         }
     }
-    private func skip(_ action: @escaping () -> Void) -> some View { Button("Skip this detail") { action(); advance() }.font(.caption2) }
     private func review(_ label: String, _ value: String, _ index: Int) -> some View { Button { step = index } label: { HStack { Text(label); Spacer(); Text(value).foregroundStyle(.secondary) } }.font(.caption) }
 }
 struct WatchCelebration { let id = UUID(); var strokes: Int; var par: Int; var hole: Int
@@ -262,6 +286,7 @@ struct WatchYardages: View {
         ScrollView {
             VStack(spacing: 9) {
                 Text("Hole \(round.hole) · Par \(round.par)").font(.caption).foregroundStyle(.secondary)
+                WatchLocationStatus(location: round.location)
                 Text("\(round.source == "Tee estimate" && !green ? "Pin from tee" : "To the pin") · \(units)").font(.caption2)
                 Text(distance).font(.system(size: 64, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
                 if green { Text("On the green").font(.caption2) }
@@ -299,6 +324,31 @@ struct WatchPaceView: View {
                 ForEach(round.upcoming, id: \.hole) { h in HStack { Text("Hole \(h.hole)"); Spacer(); Text(h.wait > 0 ? "\(h.wait) min wait" : "No wait expected") }.font(.caption2) }
                 Text("Estimates, not a clear-to-hit signal.").font(.caption2).foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+
+struct WatchLocationStatus: View {
+    var location: WatchLocation?
+    private func label(_ now: Date) -> String {
+        guard let l = location else { return "Location unconfirmed" }
+        switch l.kind {
+        case "simulated": return "Demo position"
+        case "manual": return "Manual position"
+        case "tee": return "From tee · no GPS"
+        case "updating": return "Finding location…"
+        default:
+            guard let at = l.fixAt else { return "Location unconfirmed" }
+            let age = max(0, Int(now.timeIntervalSince1970 - at / 1000))
+            if age > 30 { return "Last GPS · \(age < 60 ? "\(age)s" : "\(age / 60)m") ago" }
+            return (l.accuracy ?? 0) > 25 ? "Approximate GPS" : "Live GPS"
+        }
+    }
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Text(label(context.date)).font(.caption2).foregroundStyle(.secondary)
+                .accessibilityLabel("Location status: \(label(context.date))")
         }
     }
 }

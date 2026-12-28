@@ -15,3 +15,18 @@ export function watchYardage(s) {
   units:s.onGreen?(s.units==='metres'?'m':'ft'):s.units==='metres'?'m':'yd',
   playsLike:s.onGreen?null:s.playsLike};
 }
+
+// A fresh companion heartbeat is not a fresh location fix. Never infer one from the other.
+export function watchLocation(s, now = Date.now()) {
+ const l=s.location;
+ if(!l) return {label:'Location unconfirmed',tone:'old'};
+ if(l.kind==='simulated') return {label:'Demo position',tone:'demo'};
+ if(l.kind==='manual') return {label:'Manual position',tone:'manual'};
+ if(l.kind==='tee') return {label:'From tee · no GPS',tone:'old'};
+ if(l.kind==='updating') return {label:'Finding location…',tone:'old'};
+ const age=Number.isFinite(l.fixAt)?Math.max(0,Math.floor((now-l.fixAt)/1000)):null;
+ if(age===null) return {label:'Location unconfirmed',tone:'old'};
+ if(age>30) return {label:`Last GPS · ${age<60?`${age}s`:`${Math.floor(age/60)}m`} ago`,tone:'old'};
+ if(l.accuracy>25) return {label:'Approximate GPS',tone:'old'};
+ return {label:'Live GPS',tone:'live'};
+}
