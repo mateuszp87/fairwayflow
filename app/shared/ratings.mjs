@@ -100,10 +100,10 @@ export function fillCourse(map, rated) {
   // eighteen) gets the nine once, its stroke index re-ranked 1 to 9, and each nine's own rating, which is the real nine-hole one.
   const n = map.holes.length, fit = r => {
     const c = r.card; if (!c?.yards?.length || !c.par?.length) return null; const ok = c.yards.every(y => y > 0 && y < 750) && c.par.every(p => p >= 3 && p <= 6) && sane(r, c);
-    if (ok && c.yards.length === n && c.par.length === n) return { yards: c.yards.slice(), par: c.par.slice(), hcp: c.hcp?.length === n ? c.hcp.slice() : null, hcpW: c.hcpWomen?.length === n ? c.hcpWomen.slice() : null, men: r.men || null, women: r.women || null };
+    if (ok && c.yards.length === n && c.par.length === n) return { yards: c.yards.slice(), par: c.par.slice(), parW: c.parWomen?.length === n ? c.parWomen.slice() : null, hcp: c.hcp?.length === n ? c.hcp.slice() : null, hcpW: c.hcpWomen?.length === n ? c.hcpWomen.slice() : null, men: r.men || null, women: r.women || null };
     if (ok && n === 9 && c.yards.length === 18 && c.yards.slice(0, 9).join() === c.yards.slice(9).join() && c.par.slice(0, 9).join() === c.par.slice(9).join()) {
       const rank = h => (h?.length === 18 ? h.slice(0, 9).map(x => h.slice(0, 9).filter(y => y < x).length + 1) : null), nine = w => (r.nines?.[w]?.[0]?.[0] && r.nines[w][0][1] ? r.nines[w][0] : null);
-      return { yards: c.yards.slice(0, 9), par: c.par.slice(0, 9), hcp: rank(c.hcp), hcpW: rank(c.hcpWomen), men: nine('men'), women: nine('women'), nineOfTwo: true };
+      return { yards: c.yards.slice(0, 9), par: c.par.slice(0, 9), parW: c.parWomen?.length === 18 ? c.parWomen.slice(0, 9) : null, hcp: rank(c.hcp), hcpW: rank(c.hcpWomen), men: nine('men'), women: nine('women'), nineOfTwo: true };
     }
     return null;
   }, total = a => a.reduce((x, y) => x + y, 0), real = rated.map(r => ({ r, f: fit(r) })).filter(x => x.f);
@@ -142,6 +142,15 @@ export function fillCourse(map, rated) {
       if (noCard && h.par !== src.par[i]) { h.par = src.par[i]; changed++; }
     });
     if (noCard && changed) map.cardFrom = 'GolfCourseAPI';
+  }
+  // Each tee's own par where it differs from the course's: men's on `par`, women's on `parW`. A women-only tee's card is the
+  // women's card. A mended old record's par may be the women's, so it is left alone until it is pulled again.
+  if (!map.card || map.card.by === 'GolfCourseAPI') for (const t of map.tees) {
+    const r = rated.find(x => String(x.name).toLowerCase() === String(t.name).toLowerCase()); if (!r || r.card?.mended) continue; const f = fit(r); if (!f) continue;
+    const base = map.holes.map(h => h.par), same = (a, b) => a.every((x, i) => x === b[i]);
+    const men = r.men || !r.women ? f.par : null, women = r.women ? (r.men ? f.parW || f.par : f.par) : null;
+    if (men && !same(men, base)) { t.par = men; changed++; } else delete t.par;
+    if (women && !same(women, men || base)) { t.parW = women; changed++; } else delete t.parW;
   }
   return changed;
 }

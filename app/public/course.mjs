@@ -38,21 +38,25 @@ function Walk({ map, T, setT, at, setAt, onClose, photo, grid, past, fixed, onGr
 // The whole paper card, made easy to read: every column header says it all (hole, par, handicap), and every row is one tee
 // with its own rating and slope beside its name. Men or women, one at a time. It scrolls sideways with names and totals pinned.
 function Scorecard({ map, T, setT, onClose, onHole }) {
-  const [add, setAdd] = useState(null), hs = map.holes, tees = longest(map.tees), par = l => sum(l.map(h => h.par)), yd = (t, l) => sum(l.map(h => t.yards[h.hole - 1]));
+  const [add, setAdd] = useState(null), hs = map.holes, tees = longest(map.tees), par = l => sum(l.map(parAt)), yd = (t, l) => sum(l.map(h => t.yards[h.hole - 1]));
   const both = tees.some(t => t.men) && tees.some(t => t.women), [who, setWho] = useState(saved.get('ff-rate') === 'women' && both ? 'women' : tees.some(t => t.men) || !tees.some(t => t.women) ? 'men' : 'women');
   const pick = w => { setWho(w); saved.set('ff-rate', w === 'women' ? 'women' : null); };
   const two = hs.length > 9, front = hs.slice(0, 9), back = hs.slice(9), cols = two ? [...front, ['Out', front], ...back, ['In', back]] : hs;
   const list = both ? tees.filter(t => t[who] || (!t.men && !t.women)) : tees, hcpOf = h => (who === 'women' && h.hcpW ? h.hcpW : h.hcp), anyHcp = hs.some(hcpOf);
+  // Par across the top is the course's (its longest men's tee), or the longest women's tee's own par when showing women's.
+  // A tee whose own par differs on a hole says so under that hole's yards, and under its totals.
+  const lead = who === 'women' && both ? list.find(t => t.women) : null, head = (lead && R.teePar(map, lead, 'women')) || hs.map(h => h.par), parAt = h => head[h.hole - 1];
+  const own = t => R.teePar(map, t, both ? who : t.men || !t.women ? 'men' : 'women'), diff = (t, l) => { const p = own(t) || hs.map(h => h.par); const a = sum(l.map(h => p[h.hole - 1])), b = sum(l.map(parAt)); return a !== b ? a : null; };
   const name = t => String(t.name).replace(/\//g, '/\u200b'), dots = list.some(t => paintOf(t)), picked = saved.get('ff-tee') ? T.name : null; // only tees the golfer chose are marked as theirs
   return html`<${Over} title="Scorecard" cls="sc-over sc3-over" onClose=${onClose}>
     <div class="sc3-top"><p>${map.name}<span>${hs.length} holes, par ${par(hs)}</span></p>${both && html`<div class="sc3-who" role="group" aria-label="Ratings and handicaps for">${[['men', 'Men'], ['women', 'Women']].map(([k, l]) => html`<button key=${k} aria-pressed=${who === k} onClick=${() => pick(k)}>${l}</button>`)}</div>`}</div>
     <div class="sc3-wrap" tabindex="0" aria-label="Scorecard, scrolls sideways"><table class=${`sc3${list.some(t => String(t.name).split(/[\s/]+/).some(w => w.length > 9)) ? ' sc3-wide' : ''}`}>
       <thead><tr><th class="pin" scope="col"><span class="k1">Hole</span><span class="k2">Par</span>${anyHcp && html`<span class="k3">Handicap</span>`}</th>
-        ${cols.map((c, k) => (c.hole ? html`<th key=${k} scope="col"><button aria-label=${`Hole ${c.hole}, par ${c.par}. Walk it.`} onClick=${() => onHole(c.hole)}><span class="k1">${c.hole}</span><span class="k2">${c.par}</span>${anyHcp && html`<span class="k3">${hcpOf(c) || ''}</span>`}</button></th>` : html`<th key=${k} class="sum" scope="col"><span class="k1">${c[0]}</span><span class="k2">${par(c[1])}</span>${anyHcp && html`<span class="k3"></span>`}</th>`))}
+        ${cols.map((c, k) => (c.hole ? html`<th key=${k} scope="col"><button aria-label=${`Hole ${c.hole}, par ${parAt(c)}. Walk it.`} onClick=${() => onHole(c.hole)}><span class="k1">${c.hole}</span><span class="k2">${parAt(c)}</span>${anyHcp && html`<span class="k3">${hcpOf(c) || ''}</span>`}</button></th>` : html`<th key=${k} class="sum" scope="col"><span class="k1">${c[0]}</span><span class="k2">${par(c[1])}</span>${anyHcp && html`<span class="k3"></span>`}</th>`))}
         <th class="all" scope="col"><span class="k1">Total</span><span class="k2">${par(hs)}</span>${anyHcp && html`<span class="k3"></span>`}</th></tr></thead>
       <tbody class=${dots ? 'sc3-dots' : ''}>${list.map(t => html`<tr key=${t.name} class=${t.name === picked ? 'on' : ''} onClick=${() => setT(t.name)}><th class="pin" scope="row"><span class="tee">${dots && html`<span class="sc3-dot"><${Marker} tee=${t}/></span>`}<span class="tx"><span class=${`nm${String(t.name).split(/[\s/]+/).some(w => w.length > 9) ? ' long' : ''}`}>${name(t)}</span>
           ${t[who] ? html`<span class=${`sc3-rt ${t.mine?.[who] ? 'mine' : ''}`} aria-label=${`Course Rating ${t[who][0].toFixed(1)}, Slope ${t[who][1]}`}>${t[who][0].toFixed(1)}<i>/</i><b>${t[who][1]}</b></span>` : html`<span class="sc3-none">${!map.card && !t.from?.card ? 'Measured from the map' : 'Not rated yet'}</span>`}</span></span></th>
-        ${cols.map((c, k) => (c.hole ? html`<td key=${k}>${far(t.yards[c.hole - 1])}</td>` : html`<td key=${k} class="sum">${far(yd(t, c[1])).toLocaleString('en-US')}</td>`))}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}</td></tr>`)}</tbody>
+        ${cols.map((c, k) => { const d = diff(t, c.hole ? [c] : c[1]); return c.hole ? html`<td key=${k}>${far(t.yards[c.hole - 1])}${d && html`<small class="sc3-p">Par ${d}</small>`}</td>` : html`<td key=${k} class="sum">${far(yd(t, c[1])).toLocaleString('en-US')}${d && html`<small class="sc3-p">Par ${d}</small>`}</td>`; })}<td class="all">${far(yd(t, hs)).toLocaleString('en-US')}${diff(t, hs) && html`<small class="sc3-p">Par ${diff(t, hs)}</small>`}</td></tr>`)}</tbody>
     </table></div>
     ${add && html`<${AddRate} map=${map} tee=${add} onClose=${() => setAdd(null)} onSaved=${() => setAdd(null)}/>`}</${Over}>`;
 }

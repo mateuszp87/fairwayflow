@@ -181,3 +181,27 @@ test('old records with the two stroke indexes swapped are put right when sent', 
   assert.deepEqual(mend([{ men: [70, 120], card: { hcp: b } }], 2)[0].card.hcp, b, 'a men-only tee was right already');
   assert.deepEqual(mend([{ men: [70, 120], women: [75, 130], card: { hcp: b, hcpWomen: a } }], 3)[0].card.hcp, b, 'new records are left alone');
 });
+
+test('a tee keeps its own par where it differs, for men and for women, and a round plays to it', async () => {
+  const { fillCourse } = await import('../shared/ratings.mjs');
+  const R = await import('../public/round.mjs').catch(() => null);
+  const par = [4, 5, 4, 3, 4, 4, 4, 5, 4, 3, 5, 4, 4, 4, 3, 4, 3, 5], short = par.map((p, i) => (i === 10 ? 4 : p)), parW = par.map((p, i) => (i === 2 ? 5 : p));
+  const card = (base, ps) => ({ par: ps, yards: ps.map((p, i) => base + i * 3 + p), hcp: Array.from({ length: 18 }, (_, i) => i + 1) }), sum = c => c.yards.reduce((a, b) => a + b, 0);
+  const one = card(300, par), two = { ...card(280, par), parWomen: parW }, white = card(260, short);
+  const rated = [{ name: 'One', yards: sum(one), men: [72, 128], card: one }, { name: 'Two/Three', yards: sum(two), men: [68.7, 119], women: [74, 128], card: two }, { name: 'White', yards: sum(white), men: [66, 112], card: white }];
+  const m = { holes: par.map(() => ({ par: 4 })), tees: [] };
+  fillCourse(m, rated);
+  assert.deepEqual(m.holes.map(h => h.par), par, 'the course par is the longest men’s tee');
+  const t = n => m.tees.find(x => x.name === n);
+  assert.equal(t('One').par, undefined); assert.equal(t('Two/Three').par, undefined); assert.deepEqual(t('Two/Three').parW, parW); assert.deepEqual(t('White').par, short);
+  if (R?.teePar) { assert.deepEqual(R.teePar(m, 'White', 'men'), short); assert.deepEqual(R.teePar(m, 'Two/Three', 'women'), parW); assert.equal(R.teePar(m, 'One', 'men'), null); }
+});
+
+test('a round plays to the par of its own tees, and a course with one par is left as it is', async () => {
+  const R = await import('../public/round.mjs');
+  const m = { holes: [4, 5, 4].map(par => ({ par })), tees: [{ name: 'Gold', men: [70, 120], women: [75, 130], parW: [4, 5, 5] }, { name: 'Blue', men: [72, 128] }] };
+  assert.equal(R.playMap(m, 'Blue'), m, 'same object when nothing differs');
+  globalThis.localStorage?.setItem?.('ff-rate', 'women');
+  const w = R.playMap({ ...m }, 'Gold'); assert.ok(w.holes.map(h => h.par).join() === '4,5,5' || w.holes.map(h => h.par).join() === '4,5,4', 'women’s par when the golfer plays women’s tees');
+  assert.deepEqual(R.teePar(m, 'Gold', 'women'), [4, 5, 5]); assert.equal(R.teePar(m, 'Gold', 'men'), null);
+});

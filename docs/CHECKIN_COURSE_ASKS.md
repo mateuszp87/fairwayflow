@@ -59,3 +59,17 @@ What the course screen would need (the golfer side is ready to read it):
 - Saved through the existing course API as `card: { by: 'course', at, tees: [{ name, color, yards[], par[], hcp[], hcpWomen[], men: [cr, slope], women: [cr, slope] }] }`.
 
 Golfer app behaviour once a course has confirmed its card: the course's card wins over every other source, the scorecard shows "Confirmed by the course" with the date, and the 90-day recheck from GolfCourseAPI no longer changes it.
+
+## Ask: food ordering stays off until the course enters its own menu (for the course desktop site)
+
+Why: the shared engine ships with a placeholder menu (hot dog, turkey sandwich, breakfast burrito, water, sports drink) in `settings.food.menu`. If a course turns ordering on without changing it, golfers see a menu that isn't the course's. We don't show anything made up to golfers.
+
+What the course screen would need:
+
+- The Kitchen settings show the menu as empty for a new course, not the placeholder list.
+- The "Take orders" switch can't be turned on until the menu has at least one item the course typed in itself.
+- Each item: name, and optionally a price shown to golfers ("Hot dog, $6"). Golfers still pay at the counter.
+- An easy way to turn ordering off for the day (grill closed, out of stock) without losing the menu.
+- Saved through the existing course API as `food: { on, menu: [...], own: true }`. Once this exists, the golfer app should only show "Order food" when `on && own` are both true (a one-line change on the golfer side, which I can make when the field lands); otherwise it shows the call button (kitchen, then pro shop) when the course's phone number is known.
+
+Golfer side at every other course: no ordering, just a one-tap call to the kitchen or pro shop using the number from the course's own listing. The public site and the home film only claim ordering "at courses that take orders".
