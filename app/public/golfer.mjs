@@ -258,7 +258,7 @@ export function Golfer({ joinCode = null, locateNow = false, api, map, dayKey: s
   return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} snapshot=${{
       roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(),
       onGreen: watchGreen.on, greenFeet: Math.round(dist(watchYou, watchFlag) * 3.28084), greenMetres: +dist(watchYou, watchFlag).toFixed(1), front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : hole === watchHole && drag ? 'Manual position' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
-      target: watchTarget, remaining: clock?.left ?? null,
+      roundTime: view?.now || Date.now(), target: watchTarget, remaining: clock?.left ?? null,
       finish: clock?.finish || null, finishLow: me?.finish?.[0] || null, finishHigh: me?.finish?.[1] || null, tz: view?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, timeZoneLabel: view?.tz ? 'Course local time' : 'Phone local time',
       behind: Math.round(clock?.behind || 0), elapsed: me?.elapsed ?? clock?.played ?? 0, scores: r?.scores || {}, shots: R.shotsOf(r, watchHole).length,
       messages: (view?.messages || []).map(m => ({ id: m.id, text: m.text })),
