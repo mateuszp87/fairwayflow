@@ -23,6 +23,7 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
     @Published var reachable = false
     @Published var busy = false
     @Published var notice = ""
+    @Published var openPlay = UUID()
     @Published var celebration: WatchCelebration?
     private let session = WCSession.default
     override init() {
@@ -72,7 +73,11 @@ final class WatchRound: NSObject, ObservableObject, WCSessionDelegate {
 
 @main struct FairwayFlowWatchApp: App {
     @StateObject private var model = WatchRound()
-    var body: some Scene { WindowGroup { NavigationStack { WatchHome().environmentObject(model) } } }
+    @State private var path = NavigationPath()
+    var body: some Scene { WindowGroup {
+        NavigationStack(path: $path) { WatchHome().environmentObject(model) }
+            .onOpenURL { url in if url.scheme == "fairwayflow" { path = NavigationPath(); model.openPlay = UUID(); model.refresh() } }
+    } }
 }
 struct WatchHome: View {
     @EnvironmentObject var model: WatchRound
@@ -116,7 +121,7 @@ struct WatchHome: View {
             }.padding(.horizontal, 4)
         }
         .onAppear { model.refresh() }
-        .onOpenURL { url in if url.scheme == "fairwayflow" { tab = 0; model.refresh() } }
+        .onChange(of: model.openPlay) { _, _ in tab = 0 }
         .sheet(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) {
             ScrollView { VStack(spacing: 8) {
                 Text(request == "waiting" ? "Tell staff you’re waiting?" : "Request assistance?").font(.headline)
