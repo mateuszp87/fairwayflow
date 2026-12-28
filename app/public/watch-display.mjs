@@ -8,10 +8,10 @@ export function watchPace(s) {
   remaining:Number.isFinite(s.remaining)&&s.remaining>=0?duration(Math.round(s.remaining)):'Updating',
   zone:s.timeZoneLabel||'Local time' };
 }
+// The watch always measures to the pin, even with an older snapshot containing a target.
 export function watchYardage(s) {
- const target=s.target&&Number.isFinite(s.target.distance)?s.target:null;
- return {target:!!target,label:target?'Phone target':s.source==='Tee estimate'?'Tee estimate':s.onGreen?'To pin':'Pin',
-  value:target?target.distance:s.onGreen?(s.units==='metres'?s.greenMetres:s.greenFeet):s.middle,
-  units:!target&&s.onGreen?(s.units==='metres'?'m':'ft'):s.units==='metres'?'m':'yd',
-  playsLike:target?target.playsLike:s.onGreen?null:s.playsLike};
+ return {label:s.onGreen?'To pin':s.source==='Tee estimate'?'Pin from tee':'Pin',
+  value:s.onGreen?(s.units==='metres'?s.greenMetres:s.greenFeet):s.middle,
+  units:s.onGreen?(s.units==='metres'?'m':'ft'):s.units==='metres'?'m':'yd',
+  playsLike:s.onGreen?null:s.playsLike};
 }

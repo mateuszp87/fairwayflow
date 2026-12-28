@@ -61,10 +61,11 @@ test('watch pace separates remaining duration from finish clock times with AM an
 test('a single finish estimate and zero minutes remaining are not presented as a range or unknown',()=>{
  const p=watchPace({finish:Date.UTC(2026,5,13,20,30),tz:'America/Los_Angeles',remaining:0});assert.equal(p.remaining,'0m');assert.equal(p.range,false);assert.match(p.low,/1:30\sPM/);
 });
-test('phone target takes precedence over pin or green distance without treating a zero target as absent',()=>{
- const s={middle:363,playsLike:338,units:'yards',source:'Phone location',onGreen:true,greenFeet:20,target:{distance:155,playsLike:150}};
- assert.deepEqual(watchYardage(s),{target:true,label:'Phone target',value:155,units:'yd',playsLike:150});assert.equal(watchYardage({...s,target:{distance:0,playsLike:null}}).value,0);
- assert.equal(watchYardage({...s,target:null}).value,20);assert.equal(watchYardage({...s,target:null}).units,'ft');
- assert.equal(watchYardage({...s,target:null,onGreen:false}).value,363);
- assert.equal(watchYardage({...s,units:'metres'}).units,'m');
+test('watch stays on pin distance and its plays-like value regardless of phone targets',()=>{
+ const s={middle:363,playsLike:338,units:'yards',source:'Phone location',onGreen:false,greenFeet:20};
+ const expected={label:'Pin',value:363,units:'yd',playsLike:338};
+ for(const target of [null,{distance:155,playsLike:150},{distance:0,playsLike:0}])assert.deepEqual(watchYardage({...s,target}),expected);
+ assert.deepEqual(watchYardage({...s,onGreen:true,target:{distance:155}}),{label:'To pin',value:20,units:'ft',playsLike:null});
+ assert.equal(watchYardage({...s,units:'metres',middle:332,target:{distance:150}}).value,332);
+ assert.equal(watchYardage({...s,source:'Tee estimate'}).label,'Pin from tee');
 });

@@ -33,8 +33,8 @@ The silent `/watch/` video records the actual browser Golfer and Watch component
 The browser watch Play screen uses large yardages, front/back distances and pace, without a map or hole overview. The phone keeps the course map. Fairway scoring arranges Left, Hit, Right and Short around a simple target, matching the phone’s directional input without showing a miniature course. Browser and native watch choices save the same fairway direction into the phone scorecard. The watch celebration uses the complete Hill artwork with `meet` fitting rather than cropping the SVG. Native device behaviour still requires the acceptance checks above.
 
 
-## Target and pace display
+## Pin distance and pace display
 
-When a golfer moves the phone target on the active hole, the watch’s main yardage switches to **Phone target**, including its plays-like value. Pin distance remains separately labelled. Resetting the phone target restores the normal pin/front/back view; viewing another hole on the phone does not publish that hole’s target as the watch’s active target. Only distances travel through the companion snapshot, not target coordinates.
+The watch always shows distance to the pin. Moving or resetting the phone’s planning target leaves the watch yardage and its pin plays-like value unchanged. Front/back distances remain available; on the green, the readout uses feet (or metres). Phone target coordinates and distances are not sent through the companion snapshot, and older target fields are ignored by the browser and native watch UI.
 
 Pace separates **Estimated time left** (a duration, from the phone’s round clock) from **Finish between** (clock times with AM/PM). The display states whether the clock times use the course or phone time zone. A single finish estimate is labelled **Estimated finish**. Missing timing is shown as Updating rather than zero. The browser demo’s status clock follows the simulated round time, so it agrees with the remaining duration. The native SwiftUI app uses the same target and pace fields; older snapshots can omit the new optional fields.
