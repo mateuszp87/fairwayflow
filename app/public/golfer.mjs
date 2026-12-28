@@ -47,7 +47,7 @@ export const Icon = ({ name }) => html`<span class="ic" dangerouslySetInnerHTML=
 const unit = () => (R.units() === 'metres' ? 'metres' : 'yards');
 
 // `first` is a round to open with, `memory` keeps it out of the golfer's real history, and `preview` shows the app inside a web page.
-export function Golfer({ joinCode = null, locateNow = false, api, map: course, dayKey: scanned, startJoin = false, canLocate = true, first = null, memory = false, start = 'hole', onHome, tabs = true, goLive = null, onMove, hello = '', link: linkTo, onCard = null, onWhich = null, quiet = false, outNow = null, shelve = null, scoreModal = true, companion = globalThis.FF_NATIVE?.companion || null }) {
+export function Golfer({ joinCode = null, locateNow = false, api, map: course, dayKey: scanned, startJoin = false, canLocate = true, first = null, memory = false, start = 'hole', onHome, tabs = true, goLive = null, onMove, hello = '', link: linkTo, onCard = null, onWhich = null, quiet = false, outNow = null, shelve = null, scoreModal = true, companion = globalThis.FF_NATIVE?.companion || null, previewTee = null }) {
   const link = api || SOLO, [again, setAgain] = useState(0), [view, linked] = useLive(link, again), [say, toast] = useToast(), [dayKey, setDayKey] = useState(scanned);
   const [r, put, finish] = R.useRound(first && first.course === course.id ? first : null, memory, course);
   // Some courses set a different par from some tees (a par 5 from the forward tees, say). Everything in a round reads its par
@@ -147,6 +147,8 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   useEffect(() => { const o = onSince.current; if (o.hole !== hole) Object.assign(o, { hole, at: 0, done: false }); if (!(playing && live && to.on && gps.accuracy <= 10)) { o.at = 0; return; } if (!o.at) o.at = Date.now(); if (!o.done && !open && Date.now() - o.at > (globalThis.FF_ON_MS ?? 10_000)) { o.done = true; setOpen({ is: 'green' }); } });
   const chipAt = !to.on && dist(you, flag) * 1.09361 <= 30 ? (d => (d > 17 ? [flag[0] + ((you[0] - flag[0]) * 17) / d, flag[1] + ((you[1] - flag[1]) * 17) / d] : you))(dist(you, flag)) : null;
   const read = to.on && gg ? (l => l && { line: l, words: puttWords(l) })(putt(gg, you, flag)) : null;
+  useEffect(() => { if (memory && previewTee?.hole === next && next !== 19) setMoved(previewTee.hole); }, [previewTee]);
+
   // Everyone else on the course. No names or tee times. Groups that share their location are placed closely, the rest roughly.
   const actors = useRef([]); actors.current = [...(me && view.others ? view.others.map(g => { const o = map.holes[g.hole - 1]; const at = beside(o.path, lengthOf(o.path) * g.frac, g.side), out = started && cur === hole && g.hole === hole ? dist(you, at) : 0, front = out > 45 && Math.hypot(you[0] - flag[0], you[1] - flag[1]) > Math.hypot(at[0] - flag[0], at[1] - flag[1]);
     return { id: g.key, hole: g.hole, at, kind: g.ahead ? 'ahead' : 'other', strong: g.ahead, badge: g.badge, fresh: g.fresh, size2: g.size, gap: g.gap, frac: g.frac, tee: g.tee, ...(front ? { size: g.size || 1, sure: g.sure, kind: 'front', label: g.ahead ? 'Group ahead' : 'Another group', note: g.sure ? `About ${near5(out)} ${unit()}` : 'Rough spot', strong: true } : { label: g.ahead ? 'Group ahead' : '' }) }; }) : [])];
@@ -261,6 +263,7 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} snapshot=${{
       roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(),
       onGreen: watchGreen.on, greenFeet: Math.round(dist(watchYou, watchFlag) * 3.28084), greenMetres: +dist(watchYou, watchFlag).toFixed(1), front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : hole === watchHole && drag ? 'Manual position' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
+      location: { kind: gps.point && !gps.far ? 'gps' : memory && watchLive ? 'simulated' : hole === watchHole && drag ? 'manual' : gps.on && !gps.far ? 'updating' : 'tee', fixAt: gps.point && !gps.far ? gps.at : null, accuracy: gps.accuracy ?? null }, nextHolePrompt: moved === next && next !== 19 ? moved : null, courseConnected: !!me,
       roundTime: view?.now || Date.now(), remaining: clock?.left ?? null,
       finish: clock?.finish || null, finishLow: me?.finish?.[0] || null, finishHigh: me?.finish?.[1] || null, tz: view?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, timeZoneLabel: view?.tz ? 'Course local time' : 'Phone local time',
       behind: Math.round(clock?.behind || 0), elapsed: me?.elapsed ?? clock?.played ?? 0, scores: r?.scores || {}, shots: R.shotsOf(r, watchHole).length,
@@ -276,7 +279,9 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
         const kept = memory ? score : persisted?.course === map.id && persisted?.id === r?.id ? persisted.scores?.[watchHole] : null;
         return !!kept && ['strokes', 'putts', 'chips', 'fairway', 'green'].every(k => JSON.stringify(kept[k]) === JSON.stringify(score[k]));
       }
-      if (action.type === 'next' && playing && !over) { moveOn(after(cur)); return true; }
+      if (action.type === 'dismiss-next') { setMoved(null); return true; }
+      if (action.type === 'next' && playing && !over) { if (action.to && (action.to !== moved || action.to !== next)) return false; setMoved(null); moveOn(after(cur)); return true; }
+      if (action.type === 'report' && me && playing && started && !over && ['waiting','hand'].includes(action.kind)) return act('report', { kind: action.kind, hole: watchHole }, 'Sent to the course.');
       if (action.type === 'shot') { if (hole !== watchHole || !live || dist(lastBall, live) < 8) return false; markBall(live); return true; }
       if (action.type === 'clubhouse') { setTab('course'); setSide(true); return true; }
       return false;
@@ -488,7 +493,7 @@ const PinNote = ({ pin, areas, flag, onSpot, onCourse, onMove }) => {
 // The scorecard mark for a score: circles under par, squares over it.
 const markOf = (n, par) => { const d = n - par; return n === 1 ? 'ace' : d <= -3 ? 'albatross' : d === -2 ? 'eagle' : d === -1 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'double'; };
 // Some go quiet when the signal drops instead of saying so. After half a minute of nothing, ask outright.
-const browserWatch = (onPlace, onError) => { let last = Date.now(); const heard = p => { last = Date.now(); onPlace(p.coords); }, how = { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 }, id = navigator.geolocation.watchPosition(heard, onError, how), timer = setInterval(() => { if (Date.now() - last > 30_000 && document.visibilityState === 'visible') navigator.geolocation.getCurrentPosition(heard, onError, { ...how, maximumAge: 0, timeout: 9_000 }); }, 10_000); return () => { clearInterval(timer); navigator.geolocation.clearWatch(id); }; };
+const browserWatch = (onPlace, onError) => { let last = Date.now(); const heard = p => { last = Date.now(); onPlace({ latitude:p.coords.latitude, longitude:p.coords.longitude, accuracy:p.coords.accuracy, time:p.timestamp }); }, how = { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 }, id = navigator.geolocation.watchPosition(heard, onError, how), timer = setInterval(() => { if (Date.now() - last > 30_000 && document.visibilityState === 'visible') navigator.geolocation.getCurrentPosition(heard, onError, { ...how, maximumAge: 0, timeout: 9_000 }); }, 10_000); return () => { clearInterval(timer); navigator.geolocation.clearWatch(id); }; };
 // Coordinates stay on the phone. It works out the hole and, for a course they have joined, sends that and roughly where on it they are.
 function useGps({ map, holes, cur, onTee, on, say, api, joined, round = false }) {
   const stay = useRef({ h: 0, at: 0 });
@@ -503,7 +508,7 @@ function useGps({ map, holes, cur, onTee, on, say, api, joined, round = false })
       const L = live.current, point = toMap(map, place.latitude, place.longitude), far = point[0] < -700 || point[1] < -700 || point[0] > map.w + 700 || point[1] > map.h + 700;
       // Ten minutes away from the course during a round means they have gone, so the phone stops watching and says so.
       if (far && L.round) { away.current ||= Date.now(); if (Date.now() - away.current > (globalThis.FF_AWAY_MS ?? 10 * 60_000)) { away.current = 0; stop(); set(s => ({ ...s, left: true })); return; } } else away.current = 0;
-      set(s => ({ ...s, on: true, point, far, accuracy: place.accuracy, at: Date.now(), weak: false })); if (far || place.accuracy > 35) return;
+      set(s => ({ ...s, on: true, point, far, accuracy: place.accuracy, at: Number.isFinite(place.time) ? Math.min(Date.now(), place.time) : Date.now(), weak: false })); if (far || place.accuracy > 35) return;
       // On the next tee, sure of it: a good fix (about 15 yards or better), within about 25 yards of that tee, well away from the green just played, and still there 20 seconds later. Then it only asks.
       let best = null; const lastGreen = L.cur && map.holes[L.cur - 1] ? cupOf(map.holes[L.cur - 1]) : null, byGreen = lastGreen && Math.hypot(lastGreen[0] - point[0], lastGreen[1] - point[1]) < 40;
       if (place.accuracy <= 14 && !byGreen) for (const h of L.holes) { const p = map.holes[h - 1].path[0], d = Math.hypot(p[0] - point[0], p[1] - point[1]); if (d < 23 && (!best || d < best.d)) best = { d, h }; }

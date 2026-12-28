@@ -7,10 +7,10 @@ const {mkdirSync,writeFileSync}=require('node:fs');const {join,resolve}=require(
  try {
   const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,recordVideo:{dir:work,size:{width:1440,height:900}}}),recordedAt=Date.now(),p=await context.newPage(),errors=[],cues=[];
   p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(`${process.env.WATCH_PREVIEW_URL||'http://localhost:3019/watch/'}?watch-film=1`);const w=p.getByRole('group',{name:'Recorded Apple Watch preview'}),phone=p.locator('.w-film-phone');await w.locator('.w-distance b').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(2600);
+  await p.goto(`${process.env.WATCH_PREVIEW_URL||'http://localhost:3019/watch/'}?watch-film=1`,{waitUntil:'domcontentloaded'});const w=p.getByRole('group',{name:'Recorded Apple Watch preview'}),phone=p.locator('.w-film-phone');await w.locator('.w-distance b').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(2600);
   const trimStart=(Date.now()-recordedAt)/1000;
   const cue=text=>cues.push({at:Math.max(0,(Date.now()-recordedAt)/1000-trimStart),text});
-  const sync=async()=>{const data=await p.evaluate(()=>({phone:document.querySelector('.w-film-phone .y-fmb .m b')?.textContent,watch:document.querySelector('.w-distance b')?.textContent,front:document.querySelector('.w-film-phone .y-fmb .fb b')?.textContent,watchFront:document.querySelector('.w-number-edges div b')?.textContent}));assert.ok(data.phone);assert.equal(data.phone,data.watch);assert.equal(data.front,data.watchFront);console.log('Matched phone/watch',data);};
+  const sync=async()=>{await p.waitForFunction(()=>{const q=s=>document.querySelector(s)?.textContent;return q('.w-film-phone .y-fmb .m b')&&q('.w-film-phone .y-fmb .m b')===q('.w-distance b')&&q('.w-film-phone .y-fmb .fb b')===q('.w-number-edges div b');});const data=await p.evaluate(()=>({phone:document.querySelector('.w-film-phone .y-fmb .m b')?.textContent,watch:document.querySelector('.w-distance b')?.textContent,front:document.querySelector('.w-film-phone .y-fmb .fb b')?.textContent,watchFront:document.querySelector('.w-number-edges div b')?.textContent}));assert.ok(data.phone);assert.equal(data.phone,data.watch);assert.equal(data.front,data.watchFront);console.log('Matched phone/watch',data);};
   await sync();await p.screenshot({path:join(work,'poster.png')});
   await p.addStyleTag({content:'.w-film-tap{position:fixed;z-index:100;width:26px;height:26px;border:2px solid var(--paper);background:var(--forest);opacity:0;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}.w-film-tap.on{animation:film-tap .5s ease-out}@keyframes film-tap{0%{opacity:.7;scale:.7}100%{opacity:0;scale:1.8}}'});
   await p.evaluate(()=>{const d=document.createElement('div');d.className='w-film-tap';document.body.append(d);});
@@ -29,16 +29,16 @@ const {mkdirSync,writeFileSync}=require('node:fs');const {join,resolve}=require(
   // End on the same settled state as the opening, so the autoplay loop joins cleanly.
   cue('Ready for another round.');await scene('reset');await hold(3500);await sync();
   if(errors.length)throw Error(errors.join('\n'));
-  await context.close();const raw=await p.video().path(),movie=join(out,'watch-pin-pace.mp4');
+  await context.close();const raw=await p.video().path(),movie=join(out,'watch-round-tools.mp4');
   const loopAt=cues.at(-1).at, fade=0.8;
   // Dissolve directly from the saved card to the exact settled opening frame.
   const filter=`[0:v]fps=30,scale=in_range=full:out_range=tv,format=yuv420p,settb=AVTB[v];[1:v]fps=30,scale=1440:900:in_range=full:out_range=tv,format=yuv420p,settb=AVTB[p];[v][p]xfade=transition=fade:duration=${fade}:offset=${loopAt-fade},format=yuv420p[out]`;
   execFileSync('ffmpeg',['-y','-ss',String(trimStart),'-t',String(loopAt),'-i',raw,'-loop','1','-t','1.2','-i',join(work,'poster.png'),'-filter_complex',filter,'-map','[out]','-t',String(loopAt+0.4),'-an','-c:v','libx264','-preset','slow','-crf','18','-movflags','+faststart',movie],{stdio:'ignore'});
   cues.at(-1).at=loopAt-fade;
-  execFileSync('ffmpeg',['-y','-i',join(work,'poster.png'),'-frames:v','1','-quality','88',join(out,'watch-pin-pace-poster.webp')],{stdio:'ignore'});
+  execFileSync('ffmpeg',['-y','-i',join(work,'poster.png'),'-frames:v','1','-quality','88',join(out,'watch-round-tools-poster.webp')],{stdio:'ignore'});
   const duration=+execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',movie],{encoding:'utf8'}).trim();
   const stamp=s=>{const ms=Math.round(s*1000);return `${String(Math.floor(ms/60000)).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;};
-  cues[0].at=0;writeFileSync(join(out,'watch-pin-pace.vtt'),'WEBVTT\n\n'+cues.map((c,i)=>`${stamp(c.at)} --> ${stamp(Math.min(duration,cues[i+1]?.at??duration))}\n${c.text}\n`).join('\n'));
+  cues[0].at=0;writeFileSync(join(out,'watch-round-tools.vtt'),'WEBVTT\n\n'+cues.map((c,i)=>`${stamp(c.at)} --> ${stamp(Math.min(duration,cues[i+1]?.at??duration))}\n${c.text}\n`).join('\n'));
   console.log(`Recorded ${movie} (${duration}s)`);
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

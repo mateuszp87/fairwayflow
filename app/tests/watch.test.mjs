@@ -69,3 +69,23 @@ test('watch stays on pin distance and its plays-like value regardless of phone t
  assert.equal(watchYardage({...s,units:'metres',middle:332,target:{distance:150}}).value,332);
  assert.equal(watchYardage({...s,source:'Tee estimate'}).label,'Pin from tee');
 });
+
+import { watchLocation } from '../public/watch-display.mjs';
+test('fresh companion heartbeats cannot turn stale GPS into Live GPS',()=>{
+ const now=1_000_000,s={updatedAt:now,location:{kind:'gps',fixAt:now-61_000,accuracy:5}};
+ assert.deepEqual(watchLocation(s,now),{label:'Last GPS · 1m ago',tone:'old'});
+ assert.equal(watchLocation({...s,updatedAt:now+10000},now+10000).tone,'old');
+ assert.equal(watchLocation({...s,location:{...s.location,fixAt:now-5000}},now).label,'Live GPS');
+ assert.equal(watchLocation({...s,location:{...s.location,fixAt:now,accuracy:40}},now).label,'Approximate GPS');
+ assert.equal(watchLocation({...s,location:{kind:'gps'}},now).label,'Location unconfirmed');
+ for(const [kind,label] of [['tee','From tee · no GPS'],['manual','Manual position'],['simulated','Demo position'],['updating','Finding location…']])assert.equal(watchLocation({location:{kind}},now).label,label);
+ assert.equal(watchLocation({},now).label,'Location unconfirmed');
+});
+test('companion waits for the phone report acknowledgement, including a rejection',async()=>{
+ const link=companionLink();let ack;
+ link.listen(()=>new Promise(resolve=>ack=resolve));const pending=link.command({type:'report',kind:'waiting'});
+ let settled=false;pending.then(()=>settled=true);await Promise.resolve();assert.equal(settled,false);
+ ack(false);assert.equal(await pending,false);
+ link.listen(async()=>true);assert.equal(await link.command({type:'report',kind:'hand'}),true);
+ link.connect(false);assert.equal(link.command({type:'report',kind:'hand'}),false);
+});

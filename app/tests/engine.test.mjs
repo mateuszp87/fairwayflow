@@ -257,3 +257,13 @@ test('a group that steps onto a tee is told when somebody is still out on the ho
     for (const g of day.groups) for (const p of g.pings || []) if (p.at === t && p.kind.startsWith('hidden')) { told++; const hole = +p.kind.split('-')[1]; if (!on.some(x => x.id !== g.id && x.hole === hole && !x.finished && x.frac >= 0.2)) wrong++; assert.match(p.text, /landing area|near the green/); assert.doesNotMatch(p.title + p.text, /clear|safe/i); } }
   assert.ok(told > 5, `told ${told} times`); assert.equal(wrong, 0);
 });
+
+test('a reported wait reaches staff without changing measured pace or blaming another group',()=>{
+ const day=sheet(2);E.checkIn(day,day.groups[0].id,1,T0);E.checkIn(day,day.groups[1].id,1,T0+10*MIN);
+ const now=T0+15*MIN,before=E.analyse(course,day,now).map(g=>({id:g.id,status:g.status,finish:g.finish}));
+ E.report(day,day.groups[1].id,'waiting',now,1);E.report(day,day.groups[1].id,'waiting',now+MIN,1);
+ assert.equal(day.reports.length,1,'repeated taps are deduplicated');
+ const todo=E.staffView(course,day,now).todo.find(t=>t.report===day.reports[0].id);
+ assert.ok(todo);assert.match(todo.title,/Our group is waiting/);assert.equal(todo.group,day.groups[1].id);
+ assert.deepEqual(E.analyse(course,day,now).map(g=>({id:g.id,status:g.status,finish:g.finish})),before);
+});
