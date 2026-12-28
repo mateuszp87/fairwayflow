@@ -16,14 +16,14 @@ export function thin(poly, max) {
 // One course for the watch. Distances on the watch use the same flat course coordinates as the phone,
 // with the origin so the watch can turn its own GPS fix into them.
 // helpers: teeSpots(h) -> [{ name, at }], cup(h) -> [x, y] (today's pin), hazards(h, from) -> [{ k, shapes }]
-export function coursePack(map, { tee, units = 'yards', phone = null, teeSpots, cup, hazards }) {
+export function coursePack(map, { tee, units = 'yards', phone = null, teeSpots, cup, hazards, rate = () => null }) {
   if (!map?.origin || !map.holes?.length) return null;
   const o = map.origin;
   return {
     v: 1, id: String(map.id), name: map.name, region: map.region || '', phone: phone || null, units,
     origin: { lat: o.lat, lon: o.lon, mx: o.mx, my: o.my, pad: o.pad },
     tee: tee?.name || map.tees?.[0]?.name || '',
-    tees: (map.tees || []).map(t => ({ name: t.name, yards: (t.yards || []).map(y => Math.round(y || 0)) })),
+    tees: (map.tees || []).map(t => { const r = rate(t); return { name: t.name, yards: (t.yards || []).map(y => Math.round(y || 0)), ...(Array.isArray(r) && r.length >= 2 ? { cr: r[0], slope: r[1] } : {}) }; }),
     holes: map.holes.map((H, i) => {
       const h = i + 1, spots = teeSpots(h) || [], mine = spots.find(s => s.name === tee?.name) || spots[0], from = mine?.at || H.path?.[0];
       const trouble = (hazards(h, from) || []).flatMap(z => (z.shapes || []).slice(0, 2).map(p => ({ k: z.k === 'water' ? 'water' : 'sand', p: thin(p, 12) }))).filter(z => z.p.length >= 3).slice(0, 6);
@@ -53,6 +53,10 @@ export function takeQueued(r, map, items, { startOf = () => null, addBall = null
     } else if (item.kind === 'shot' && addBall && Array.isArray(item.to) && item.to.length === 2 && item.to.every(Number.isFinite)) {
       const list = shots[h] || (r.shots?.[h] || []).filter(q => q.to), from = startOf(h);
       if (from && !list.some(q => q.at && q.to && q.to[0] === item.to[0] && q.to[1] === item.to[1])) shots[h] = addBall(list, from, item.to);
+      out.done.push(item.id);
+    } else if (item.kind === 'unshot' && Array.isArray(item.to)) {
+      const list = shots[h] || (r.shots?.[h] || []).filter(q => q.to), i = list.findLastIndex(q => q.to && q.to[0] === item.to[0] && q.to[1] === item.to[1]);
+      if (i >= 0) shots[h] = list.filter((_, j) => j !== i).map((q, j, l) => (j && l[j - 1].to ? { ...q, at: l[j - 1].to } : j === 0 ? { ...q, at: startOf(h) || q.at } : q));
       out.done.push(item.id);
     } else if (item.kind === 'hole') {
       if (h >= 1 && h <= map.holes.length) out.hole = h;

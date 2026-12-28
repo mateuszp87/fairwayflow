@@ -194,7 +194,7 @@ function App() {
   // A round started on the watch opens here as the open round, with the watch's own id, then its scores come in.
   useEffect(() => {
     const W = globalThis.FF_NATIVE?.companion; if (!W?.library) return;
-    const packs = kept().slice(0, 4).map(c => R.read(`ff-map-${c.id}`, null)).filter(Boolean).map(m => { const last = R.pastRounds().find(x => x.course === m.id)?.tee, tee = m.tees?.find(t => t.name === last) || m.tees?.[Math.floor(((m.tees?.length || 1) - 1) / 2)]; try { return coursePack(m, { tee, units: R.units() === 'metres' ? 'metres' : 'yards', phone: m.info?.phone || null, teeSpots: h => teeSpots(m, h), cup: h => cupOf(m.holes[h - 1]), hazards: (h, from) => R.hazards(m, m.holes[h - 1], from) }); } catch { return null; } }).filter(Boolean);
+    const packs = kept().slice(0, 4).map(c => R.read(`ff-map-${c.id}`, null)).filter(Boolean).map(m => { const last = R.pastRounds().find(x => x.course === m.id)?.tee, tee = m.tees?.find(t => t.name === last) || m.tees?.[Math.floor(((m.tees?.length || 1) - 1) / 2)]; try { return coursePack(m, { tee, units: R.units() === 'metres' ? 'metres' : 'yards', phone: m.info?.phone || null, teeSpots: h => teeSpots(m, h), cup: h => cupOf(m.holes[h - 1]), hazards: (h, from) => R.hazards(m, m.holes[h - 1], from), rate: R.rateOf }); } catch { return null; } }).filter(Boolean);
     if (packs.length) W.library(packs);
     let on = true;
     const take = async () => {

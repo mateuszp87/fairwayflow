@@ -134,7 +134,7 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   const live = gps.point && !gps.far ? gps.point : onHoleNow?.at || null, you = live || drag || teeSpot, pin = pinFor(hole, H, flags, view), flag = pinAt(H, pin);
   // The watch works on its own from this: the course, today's pins, the tees and the trouble on each hole.
   const pinKey = JSON.stringify([flags, view?.pins, view?.pinsCrowd, view?.today]);
-  const watchPack = useMemo(() => companion && !memory ? coursePack(map, { tee, units: unit(), phone, teeSpots: h => teeSpots(map, h, fixed), cup: h => pinAt(map.holes[h - 1], pinFor(h, map.holes[h - 1], flags, view)), hazards: (h, from) => R.hazards(map, map.holes[h - 1], from) }) : null, [companion, map, tee.name, phone, fixed, pinKey]);
+  const watchPack = useMemo(() => companion && !memory ? coursePack(map, { tee, units: unit(), phone, teeSpots: h => teeSpots(map, h, fixed), cup: h => pinAt(map.holes[h - 1], pinFor(h, map.holes[h - 1], flags, view)), hazards: (h, from) => R.hazards(map, map.holes[h - 1], from), rate: R.rateOf }) : null, [companion, map, tee.name, phone, fixed, pinKey]);
   // What was entered on the watch while this phone was asleep: newest edit of each hole wins.
   const fresh = useRef(null); fresh.current = { r, playing, started, over, cur, moveOn, put };
   useEffect(() => {

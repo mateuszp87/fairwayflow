@@ -9,7 +9,7 @@ import { coursePack, takeQueued, thin, watchRound } from '../public/watch-pack.m
 
 const map = JSON.parse(fs.readFileSync(new URL('../public/maps/pine-ridge.json', import.meta.url)));
 const tee = map.tees[2];
-const pack = coursePack(map, { tee, phone: '(541) 747-9811', teeSpots: h => teeSpots(map, h), cup: h => cupOf(map.holes[h - 1]), hazards: (h, from) => R.hazards(map, map.holes[h - 1], from) });
+const pack = coursePack(map, { tee, phone: '(541) 747-9811', teeSpots: h => teeSpots(map, h), cup: h => cupOf(map.holes[h - 1]), hazards: (h, from) => R.hazards(map, map.holes[h - 1], from), rate: t => t.name === tee.name ? [68.7, 119] : null });
 
 test('watch pack: every hole with a green, a pin, the tees and the trouble, small enough to send', () => {
   assert.equal(pack.holes.length, map.holes.length);
@@ -71,4 +71,25 @@ test('a round started on the watch keeps the watch id and tee', () => {
   const round = watchRound(R.newRound, map, { roundId: '1735400000123', tee: tee.name, at: 1735400000123 });
   assert.equal(round.id, 1735400000123); assert.equal(round.tee, tee.name); assert.equal(round.began, 1735400000123); assert.equal(round.hole, 1);
   assert.equal(watchRound(R.newRound, map, { roundId: 'nope' }), null);
+});
+
+test('watch pack carries the rating and slope for tees that have one', () => {
+  const t = pack.tees.find(x => x.name === tee.name);
+  assert.equal(t.cr, 68.7); assert.equal(t.slope, 119);
+  assert.equal(pack.tees.find(x => x.name !== tee.name).cr, undefined);
+});
+
+test('watch scores can carry sand saves and penalties, never more than the strokes', () => {
+  const r = { id: 3, scores: {} };
+  const ok = takeQueued(r, map, [{ id: 'k', kind: 'score', roundId: '3', hole: 1, strokes: 6, putts: 2, chips: 1, sand: 1, pen: 1, skipped: ['fairway', 'green'], at: 5 }]);
+  assert.equal(ok.scores[1].sand, 1); assert.equal(ok.scores[1].pen, 1);
+  const bad = takeQueued(r, map, [{ id: 'z', kind: 'score', roundId: '3', hole: 1, strokes: 3, putts: 2, sand: 1, pen: 1, at: 5 }]);
+  assert.deepEqual(bad.scores, {});
+});
+
+test('undo on the watch takes the last marked shot back off the hole', () => {
+  const from = teeSpots(map, 1)[0].at, a = [from[0] + 100, from[1]], b = [from[0] + 180, from[1]];
+  const r = { id: 4, scores: {}, shots: { 1: [{ at: from, to: a }, { at: a, to: b }] } };
+  const out = takeQueued(r, map, [{ id: 'u', kind: 'unshot', roundId: '4', hole: 1, to: b, at: 9 }], { startOf: () => from });
+  assert.equal(out.shots[1].length, 1); assert.deepEqual(out.shots[1][0].to, a);
 });
