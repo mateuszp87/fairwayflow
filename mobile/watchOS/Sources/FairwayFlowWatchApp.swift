@@ -747,7 +747,7 @@ struct WatchCard: View {
                     Text("\(h.hole)").frame(width: 22, alignment: .leading).foregroundStyle(.secondary)
                     Text("Par \(h.par)").font(.caption2).foregroundStyle(.secondary)
                     Spacer()
-                    if players.count > 1, let others = model.snapshot?.scores[String(h.hole)]?.strokes.dropFirst() {
+                    if players.count > 1, let others = model.snapshot?.scores[String(h.hole)]?.strokes?.dropFirst() {
                         ForEach(Array(others.enumerated()), id: \.offset) { _, s in Text(s.map { String($0) } ?? "·").font(.caption2).frame(width: 18) }
                     }
                     Text(scores[String(h.hole)].map { "\($0.strokes)" } ?? "–").font(.body.bold()).frame(width: 26)
