@@ -79,6 +79,10 @@ export function aim(hole, from, clubs = bag(), like = null) {
 export const seqOf = r => Array.from({ length: r.plan }, (_, k) => ((r.start - 1 + k) % r.size) + 1);
 export const newRound = (map, { plan, start = 1, tee, players = ['You'], type = 'casual', game = 'strokes', net = false, hcps = [], links = [], ride = 'cart' } = {}) => ({ type, game, net, hcps, ...(links.some(Boolean) ? { links } : {}), ride, id: Date.now(), course: map.id, name: map.name, region: map.region, size: map.holes.length, plan: Math.min(map.holes.length, plan || map.holes.length), start, tee: tee || map.tees[Math.floor((map.tees.length - 1) / 2)].name, players, scores: {}, at: null, hole: start, began: null, marks: {}, done: null });
 export const parOf = (map, hole) => map.holes[hole - 1].par;
+// A tee's own par, for men or women, where it differs from the course's. Null when it is the course's par.
+export const teePar = (map, tee, who = saved.get('ff-rate') === 'women' ? 'women' : 'men') => { const t = typeof tee === 'string' ? map.tees?.find(x => x.name === tee) : tee; if (!t) return null; const p = who === 'women' && !t.men ? t.parW || t.par : who === 'women' && t.women ? t.parW || t.par : t.par; return p?.length === map.holes.length && p.every(x => x >= 3 && x <= 6) ? p : null; };
+// The course as one golfer plays it: each hole's par from their tees. The same object when nothing differs.
+export function playMap(map, tee) { const p = map && tee ? teePar(map, tee) : null; if (!p || p.every((x, i) => x === map.holes[i].par)) return map; return { ...map, holes: map.holes.map((h, i) => ({ ...h, par: p[i] })) }; }
 export function totals(map, r, who = 0, holes = seqOf(r)) {
   const in_ = holes.filter(h => r.scores[h]?.strokes?.[who]), strokes = in_.reduce((n, h) => n + r.scores[h].strokes[who], 0), par = in_.reduce((n, h) => n + parOf(map, h), 0);
   return { holes: in_.length, strokes, par, to: strokes - par };

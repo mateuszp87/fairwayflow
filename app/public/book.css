@@ -2279,3 +2279,6 @@ html[data-theme=dark] :is(.golfer,#_) .sc3 tbody tr.on .tx .nm{color:#8fd3ab}
 }
 :is(.golfer,#_) .sc3-wrap:has(.sc3-wide){scroll-padding-left:140px}
 @media (max-width:389px){:is(.golfer,#_) .sc3-wrap:has(.sc3-wide){scroll-padding-left:128px}}
+/* A tee whose own par differs on a hole: a small tag under the yards, so the row says what that tee plays to */
+:is(.golfer,#_) .sc3 td .sc3-p{display:block;width:max-content;margin:5px auto 0;padding:1px 5px;border-radius:5px;box-shadow:inset 0 0 0 1px #b9cdbf;color:#1b4d3e;font:650 10.5px/1.3 var(--sans);letter-spacing:0}
+html[data-theme=dark] :is(.golfer,#_) .sc3 td .sc3-p{box-shadow:inset 0 0 0 1px #3d5a49;color:#8fd3ab}
