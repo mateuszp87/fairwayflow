@@ -4,11 +4,14 @@ import WatchKit
 
 struct WatchScore: Decodable, Equatable { var strokes: [Int?]; var putts: Int?; var chips: Int?; var fairway: String?; var green: String?; var own: Int? { strokes.first.flatMap { $0 } } }
 struct WatchMessage: Decodable, Identifiable { var id: Int; var text: String }
+struct WatchTarget: Decodable { var distance: Int; var playsLike: Int?; var toPin: Int? }
 struct WatchWait: Decodable { var hole: Int; var wait: Int }
 struct RoundSnapshot: Decodable {
     var roundId: String; var course: String; var hole: Int; var par: Int
     var active: Bool; var finished: Bool; var units: String
     var wind: String?; var source: String?; var front: Int?; var middle: Int?; var back: Int?; var playsLike: Int?
+    var target: WatchTarget?; var onGreen: Bool?; var greenFeet: Int?; var greenMetres: Double?
+    var remaining: Int?; var timeZoneLabel: String?
     var waiting: Int; var finish: Double?; var finishLow: Double?; var finishHigh: Double?; var tz: String?
     var behind: Int; var elapsed: Int; var shots: Int; var scores: [String: WatchScore]
     var messages: [WatchMessage]; var upcoming: [WatchWait]; var updatedAt: Double
@@ -73,11 +76,6 @@ struct WatchHome: View {
     @EnvironmentObject var model: WatchRound
     @State private var next = false
     private let forest = Color(red: 0.106, green: 0.302, blue: 0.243)
-    private func clock(_ value: Double?, _ tz: String?) -> String {
-        guard let value else { return "—" }
-        let f = DateFormatter(); f.timeZone = TimeZone(identifier: tz ?? "America/Los_Angeles"); f.dateFormat = "h:mm"
-        return f.string(from: Date(timeIntervalSince1970: value / 1000))
-    }
     var body: some View {
         Group {
             if let r = model.round {
@@ -85,28 +83,9 @@ struct WatchHome: View {
                 else if !r.active { welcome }
                 else {
                     TabView {
-                        ScrollView {
-                            VStack(spacing: 10) {
-                                Text("Hole \(r.hole) · Par \(r.par)").font(.caption).foregroundStyle(.secondary)
-                                Text("\(r.source == "Tee estimate" ? "Tee estimate" : "To the pin") · \(r.units == "metres" ? "m" : "yd")").font(.caption2)
-                                Text(r.middle.map(String.init) ?? "—").font(.system(size: 64, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
-                                HStack { yard("Front", r.front); Spacer(); yard("Back", r.back) }
-                                if let like = r.playsLike { Text("Plays like \(like)").font(.caption2).foregroundStyle(.secondary) }
-                                if let wind = r.wind { Text(wind).font(.caption2).foregroundStyle(.secondary) }
-                                Text(r.waiting >= 2 ? "Waiting · \(r.waiting) min" : "Check Pace for your finish").font(.caption2)
-                            }
-                        }.tag(0)
+                        WatchYardages(round: r).tag(0)
                         WatchScoring(round: r, model: model).tag(1)
-                        ScrollView {
-                            VStack(spacing: 12) {
-                                Text("Expected finish").font(.caption)
-                                Text("\(clock(r.finishLow ?? r.finish, r.tz)) – \(clock(r.finishHigh ?? r.finish, r.tz))").font(.title3.bold())
-                                Text(r.waiting >= 2 ? "Waiting \(r.waiting) min" : r.behind >= 5 ? "\(r.behind) min behind" : "On pace").font(.headline)
-                                if r.waiting >= 2 { Text("Waiting is separate from your playing pace.").font(.caption2) }
-                                ForEach(r.upcoming, id: \.hole) { h in HStack { Text("Hole \(h.hole)"); Spacer(); Text(h.wait > 0 ? "\(h.wait) min wait" : "No wait expected") }.font(.caption2) }
-                                Text("Estimates, not a clear-to-hit signal.").font(.caption2).foregroundStyle(.secondary)
-                            }
-                        }.tag(2)
+                        WatchPaceView(round: r).tag(2)
                         List {
                             Button("Mark shot · \(r.shots)") { model.send("shot") }.disabled(!model.reachable || model.busy)
                             NavigationLink("Your card") { List(r.scores.keys.sorted { (Int($0) ?? 0) < (Int($1) ?? 0) }, id: \.self) { key in VStack(alignment: .leading) { Text("Hole \(key): \(r.scores[key]?.own ?? 0)"); Text("\(r.scores[key]?.putts.map(String.init) ?? "—") putts · \(r.scores[key]?.chips.map(String.init) ?? "—") chips").font(.caption2); Text("Fairway \(r.scores[key]?.fairway ?? "—") · GIR \(r.scores[key]?.green == "hit" ? "Yes" : r.scores[key]?.green == nil ? "—" : "No")").font(.caption2) } } }
@@ -135,7 +114,7 @@ struct WatchHome: View {
         .navigationTitle("Fairway Flow")
     }
     private var welcome: some View { VStack(spacing: 12) { Image(systemName: "flag.fill").foregroundStyle(forest); Text("Ready when you are.").font(.title3.bold()); Text("Start your round on iPhone.").font(.footnote).multilineTextAlignment(.center); Button("Reconnect") { model.refresh() } } }
-    private func yard(_ name: String, _ value: Int?) -> some View { VStack { Text(name).font(.caption2).foregroundStyle(.secondary); Text(value.map(String.init) ?? "—").font(.title3.bold()) } }
+
 }
 
 struct WatchScoring: View {
@@ -268,5 +247,61 @@ struct WatchFairwayPicker: View {
     private func pick(_ key: String, _ label: String, _ symbol: String, _ name: String) -> some View {
         Button { choose(key) } label: { VStack(spacing: 3) { Image(systemName: symbol); Text(label).font(.caption2) }.frame(maxWidth: .infinity, minHeight: 40) }
         .accessibilityLabel(name).tint(value == key ? green : Color.gray.opacity(0.3))
+    }
+}
+
+
+struct WatchYardages: View {
+    let round: RoundSnapshot
+    private var green: Bool { round.target == nil && round.onGreen == true }
+    private var units: String { round.units == "metres" ? "m" : green ? "ft" : "yd" }
+    private var distance: String {
+        if let target = round.target { return String(target.distance) }
+        if green { return round.units == "metres" ? round.greenMetres.map { String(format: "%.1f", $0) } ?? "—" : round.greenFeet.map(String.init) ?? "—" }
+        return round.middle.map(String.init) ?? "—"
+    }
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 9) {
+                Text("Hole \(round.hole) · Par \(round.par)").font(.caption).foregroundStyle(.secondary)
+                Text("\(round.target != nil ? "Phone target" : round.source == "Tee estimate" ? "Tee estimate" : "To the pin") · \(units)").font(.caption2)
+                Text(distance).font(.system(size: 64, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
+                if round.target != nil { Text("Pin \(round.middle.map(String.init) ?? "—") \(round.units == "metres" ? "m" : "yd")").font(.headline) }
+                else if green { Text("On the green").font(.caption2) }
+                else { HStack { yard("Front", round.front); Spacer(); yard("Back", round.back) } }
+                if let like = round.target != nil ? round.target?.playsLike : green ? nil : round.playsLike { Text("Plays like \(like)").font(.caption2).foregroundStyle(.secondary) }
+                if let wind = round.wind { Text(wind).font(.caption2).foregroundStyle(.secondary) }
+                Text(round.waiting >= 2 ? "Waiting · \(round.waiting) min" : "Check Pace for your finish").font(.caption2)
+            }
+        }
+    }
+    private func yard(_ label: String, _ n: Int?) -> some View { VStack { Text(label).font(.caption2).foregroundStyle(.secondary); Text(n.map(String.init) ?? "—").font(.title3.bold()) } }
+}
+struct WatchPaceView: View {
+    let round: RoundSnapshot
+    private func clock(_ value: Double?) -> String {
+        guard let value else { return "Updating" }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: round.tz ?? TimeZone.current.identifier); f.dateFormat = "h:mm a"
+        return f.string(from: Date(timeIntervalSince1970: value / 1000))
+    }
+    private func duration(_ value: Int?) -> String { guard let n = value, n >= 0 else { return "Updating" }; return n >= 60 ? "\(n / 60)h\(n % 60 == 0 ? "" : " \(n % 60)m")" : "\(n)m" }
+    var body: some View {
+        let low = round.finishLow ?? round.finish, high = round.finishHigh ?? round.finish
+        ScrollView {
+            VStack(spacing: 9) {
+                Text("Estimated time left").font(.caption2).foregroundStyle(.secondary)
+                Text(duration(round.remaining)).font(.system(size: 32, weight: .bold, design: .rounded))
+                VStack(spacing: 4) {
+                    Text(low != high ? "Finish between" : "Estimated finish").font(.caption2).foregroundStyle(.secondary)
+                    Text(clock(low)).font(.title3.bold())
+                    if low != high { Text("and \(clock(high))").font(.headline) }
+                    Text(round.timeZoneLabel ?? "Local time").font(.caption2).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity).padding(8).background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                Text(round.waiting >= 2 ? "Waiting \(round.waiting) min" : round.behind >= 5 ? "\(round.behind) min behind" : "On pace").font(.headline)
+                Text(round.waiting >= 2 ? "Waiting is separate from your playing pace." : "\(duration(round.elapsed)) played so far").font(.caption2)
+                ForEach(round.upcoming, id: \.hole) { h in HStack { Text("Hole \(h.hole)"); Spacer(); Text(h.wait > 0 ? "\(h.wait) min wait" : "No wait expected") }.font(.caption2) }
+                Text("Estimates, not a clear-to-hit signal.").font(.caption2).foregroundStyle(.secondary)
+            }
+        }
     }
 }
