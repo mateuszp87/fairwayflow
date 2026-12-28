@@ -8,7 +8,7 @@ import { beside } from '../shared/walk.mjs';
 import { lengthOf } from './map.mjs';
 const scenes = {
  tee: ['At the tee.', 'The same hole. The same yardages.', 0],
- target: ['Move your target.', 'The distance follows on your watch.', 0],
+ target: ['Plan on your phone.', 'Your watch keeps the pin distance in view.', 0],
  fairway: ['Walk up. Glance down.', 'Both screens follow your position.', 0.58],
  green: ['Your next shot, together.', 'Check the pin, your pace and the holes ahead.', 0.88],
  scoring: ['Finish the hole.', 'Score, fairway, green, chips and putts.', 0.88],

@@ -4,13 +4,12 @@ import WatchKit
 
 struct WatchScore: Decodable, Equatable { var strokes: [Int?]; var putts: Int?; var chips: Int?; var fairway: String?; var green: String?; var own: Int? { strokes.first.flatMap { $0 } } }
 struct WatchMessage: Decodable, Identifiable { var id: Int; var text: String }
-struct WatchTarget: Decodable { var distance: Int; var playsLike: Int?; var toPin: Int? }
 struct WatchWait: Decodable { var hole: Int; var wait: Int }
 struct RoundSnapshot: Decodable {
     var roundId: String; var course: String; var hole: Int; var par: Int
     var active: Bool; var finished: Bool; var units: String
     var wind: String?; var source: String?; var front: Int?; var middle: Int?; var back: Int?; var playsLike: Int?
-    var target: WatchTarget?; var onGreen: Bool?; var greenFeet: Int?; var greenMetres: Double?
+    var onGreen: Bool?; var greenFeet: Int?; var greenMetres: Double?
     var remaining: Int?; var timeZoneLabel: String?
     var waiting: Int; var finish: Double?; var finishLow: Double?; var finishHigh: Double?; var tz: String?
     var behind: Int; var elapsed: Int; var shots: Int; var scores: [String: WatchScore]
@@ -253,10 +252,9 @@ struct WatchFairwayPicker: View {
 
 struct WatchYardages: View {
     let round: RoundSnapshot
-    private var green: Bool { round.target == nil && round.onGreen == true }
+    private var green: Bool { round.onGreen == true }
     private var units: String { round.units == "metres" ? "m" : green ? "ft" : "yd" }
     private var distance: String {
-        if let target = round.target { return String(target.distance) }
         if green { return round.units == "metres" ? round.greenMetres.map { String(format: "%.1f", $0) } ?? "—" : round.greenFeet.map(String.init) ?? "—" }
         return round.middle.map(String.init) ?? "—"
     }
@@ -264,12 +262,11 @@ struct WatchYardages: View {
         ScrollView {
             VStack(spacing: 9) {
                 Text("Hole \(round.hole) · Par \(round.par)").font(.caption).foregroundStyle(.secondary)
-                Text("\(round.target != nil ? "Phone target" : round.source == "Tee estimate" ? "Tee estimate" : "To the pin") · \(units)").font(.caption2)
+                Text("\(round.source == "Tee estimate" && !green ? "Pin from tee" : "To the pin") · \(units)").font(.caption2)
                 Text(distance).font(.system(size: 64, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
-                if round.target != nil { Text("Pin \(round.middle.map(String.init) ?? "—") \(round.units == "metres" ? "m" : "yd")").font(.headline) }
-                else if green { Text("On the green").font(.caption2) }
+                if green { Text("On the green").font(.caption2) }
                 else { HStack { yard("Front", round.front); Spacer(); yard("Back", round.back) } }
-                if let like = round.target != nil ? round.target?.playsLike : green ? nil : round.playsLike { Text("Plays like \(like)").font(.caption2).foregroundStyle(.secondary) }
+                if let like = green ? nil : round.playsLike { Text("Plays like \(like)").font(.caption2).foregroundStyle(.secondary) }
                 if let wind = round.wind { Text(wind).font(.caption2).foregroundStyle(.secondary) }
                 Text(round.waiting >= 2 ? "Waiting · \(round.waiting) min" : "Check Pace for your finish").font(.caption2)
             }
