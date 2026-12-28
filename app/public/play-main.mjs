@@ -6,6 +6,7 @@ import { httpApi, duration, saved, Sheet } from './ui.mjs';
 import { Golfer, Icon, TABS } from './golfer.mjs';
 import { You } from './you.mjs';
 import { loadCourse } from '../shared/osm.mjs';
+import { sunset } from '../shared/club.mjs';
 import { searchCourses, coursesNear, allCourses, listAt } from '../shared/courses.mjs';
 import { quick, tileAt, inReach } from '../shared/aerial.mjs';
 import { findCard, withCard } from '../shared/scorecard.mjs';
@@ -77,13 +78,6 @@ function Wide() {
   const grid = g.current?.course().value || null; return html`<div class="h-page" aria-hidden="true">${m && html`<${GolfMap} map=${m} hole=${6} photo=${false} grid=${grid} you=${m.holes[5].path[0]} target=${R.aim(m.holes[5], m.holes[5].path[0])} show=${y => R.show(y / 1.09361)} lamp=${false} touch=${false} credit=${false} pad=${{ top: 60, bottom: 60, left: 90, right: 90 }}/>`}</div>`;
 }
 const wideNow = () => matchMedia('(min-width:900px)').matches;
-// The time the sun sets today where the golfer is (NOAA's short method, good to a minute or two).
-function sunset(lat, lon, d = new Date()) {
-  const r = Math.PI / 180, day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), g = (2 * Math.PI / 365) * (day - 1);
-  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)), dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g);
-  const c = (Math.cos(90.833 * r) / (Math.cos(lat * r) * Math.cos(dec))) - Math.tan(lat * r) * Math.tan(dec); if (Math.abs(c) > 1) return null;
-  const mins = 720 - 4 * (lon - Math.acos(c) / r) - eq, out = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); out.setUTCMinutes(mins); return out;
-}
 const clock = t => t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
 // A wide look at a course from above, for the card at the top of the home screen: six photo tiles around its middle.
 function Above({ c }) {

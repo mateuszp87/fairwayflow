@@ -109,6 +109,7 @@ test('club phone, website, hours and access come from the course outline, checke
   const { clubInfo } = await import('../shared/osm.mjs');
   const els = [{ type: 'node', id: 1, lat: 0, lon: 0 }, { type: 'node', id: 2, lat: 0, lon: 1 }, { type: 'node', id: 3, lat: 1, lon: 1 }, { type: 'node', id: 4, lat: 1, lon: 0 },
     { type: 'way', id: 9, nodes: [1, 2, 3, 4, 1], tags: { leisure: 'golf_course', name: 'Oak Hills', phone: '+1 541-555-0100', website: 'oakhills.example.com', opening_hours: 'Mo-Su 07:00-19:00', access: 'yes' } }];
-  assert.deepEqual(clubInfo(els, 'Oak Hills', [0.5, 0.5]), { phone: '+1 541-555-0100', web: 'https://oakhills.example.com', hours: 'Mo-Su 07:00-19:00', who: 'public' });
+  assert.deepEqual(clubInfo(els, 'Oak Hills', [0.5, 0.5]), { phone: '+1 541-555-0100', web: 'https://oakhills.example.com', hours: 'Mo-Su 07:00-19:00', oh: 'Mo-Su 07:00-19:00', who: 'public' });
+  els[4].tags.opening_hours = 'Mo 10:00-19:00; Tu-Su 07:00-19:00'; assert.equal(clubInfo(els, 'Oak Hills', [0.5, 0.5]).oh, 'Mo 10:00-19:00; Tu-Su 07:00-19:00', 'every rule is kept');
   els[4].tags.phone = 'call the shop'; els[4].tags.website = 'javascript:alert(1)'; assert.equal(clubInfo(els, 'Oak Hills', [0.5, 0.5]).phone, undefined, 'not a number'); assert.equal(clubInfo(els, 'Oak Hills', [0.5, 0.5]).web, undefined, 'not a web address');
 });

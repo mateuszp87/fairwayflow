@@ -35,9 +35,10 @@ export function clubInfo(elements, name, tee) {
   const t = c.tags, pick = (...k) => k.map(x => t[x]).find(v => typeof v === 'string' && v.trim())?.trim().split(';')[0].trim();
   let phone = pick('phone', 'contact:phone'); if (phone && !/^\+?[\d\s().-]{7,20}$/.test(phone)) phone = null;
   let web = pick('website', 'contact:website', 'url'); if (web && !/^https?:\/\//i.test(web)) web = /^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(web) ? `https://${web}` : null; if (web && !/^https?:\/\/[^\s"<>]+$/i.test(web)) web = null;
-  const hours = pick('opening_hours'), access = pick('access'), fee = pick('fee'), holes = +pick('golf:holes', 'holes') || null;
+  // Opening hours keep every rule: "Mo 10:00-19:00; Tu-Su 07:00-19:00" is one value, so it is not cut at the first ';'.
+  const hours = typeof t.opening_hours === 'string' ? t.opening_hours.trim() : null, access = pick('access'), fee = pick('fee'), holes = +pick('golf:holes', 'holes') || null;
   const who = access === 'private' || access === 'members' || (access === 'customers' && fee === 'no') ? 'private' : access === 'yes' || access === 'public' || fee === 'yes' ? 'public' : null;
-  const out = { ...(phone ? { phone } : {}), ...(web ? { web: web.slice(0, 200) } : {}), ...(hours && hours.length < 160 ? { hours } : {}), ...(who ? { who } : {}), ...(holes ? { holes } : {}) };
+  const out = { ...(phone ? { phone } : {}), ...(web ? { web: web.slice(0, 200) } : {}), ...(hours && hours.length < 160 ? { hours, oh: hours } : {}), ...(who ? { who } : {}), ...(holes ? { holes } : {}) };
   return Object.keys(out).length ? out : null;
 }
 
