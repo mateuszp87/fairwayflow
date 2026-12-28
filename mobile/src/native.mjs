@@ -41,18 +41,25 @@ globalThis.FF_NATIVE = {
   },
 };
 
-// Foreground phone/watch companion. Snapshot delivery is best effort; watch writes
-// require an immediate acknowledgement, never a silent offline score queue.
+// Phone and Apple Watch. The watch works on its own from the course pack; what it records while this
+// phone is asleep waits in a queue on the phone until the app opens, then the newest edit of each hole wins.
 if (Capacitor.getPlatform() === 'ios') {
   const Watch = registerPlugin('WatchCompanion');
-  let receiveCommand = null;
+  let receiveCommand = null; const waiting = new Set();
   Watch.addListener('command', async event => {
     let accepted = false;
     try { accepted = !!(receiveCommand && await receiveCommand(event.action)); } catch { /* not saved */ }
     Watch.reply({ id: event.id, accepted }).catch(() => {});
   }).catch(() => {});
+  Watch.addListener('queued', () => waiting.forEach(f => f())).catch(() => {});
   globalThis.FF_NATIVE.companion = {
     publish(snapshot) { Watch.publish({ snapshot: { ...snapshot, updatedAt: Date.now() } }).catch(() => {}); },
     listen(handler) { receiveCommand = handler; return () => { if (receiveCommand === handler) receiveCommand = null; }; },
+    course(pack) { Watch.course({ pack }).catch(() => {}); },
+    library(packs) { Watch.library({ packs }).catch(() => {}); },
+    startWatch() { Watch.startWatch().catch(() => {}); },
+    async pending() { const out = await Watch.pending().catch(() => null); return Array.isArray(out?.items) ? out.items : []; },
+    ack(ids) { return Watch.ack({ ids }); },
+    queued(f) { waiting.add(f); return () => waiting.delete(f); },
   };
 }

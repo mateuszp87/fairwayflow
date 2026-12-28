@@ -3,6 +3,7 @@
 import { Shared } from './checkin.mjs';
 import { WatchLink } from './watch-link.mjs';
 import { watchScore } from './watch-score.mjs';
+import { coursePack, takeQueued } from './watch-pack.mjs';
 import { html, useState, useEffect, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { LocHelp } from './loc.mjs';
@@ -119,7 +120,7 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   const teeOff = () => moveOn(me ? me.start : r.start);
   const after = h => seq[seq.indexOf(h) + 1] || 19, ahead = h => seq.indexOf(h) >= seq.indexOf(cur);
   // A score belongs to the hole on the screen. Scoring the hole they are on, or one further along, is what moves the round on. Nothing else does.
-  const saveScore = (h, s, go) => { put(x => ({ ...(x || R.newRound(map)), scores: { ...(x?.scores || {}), [h]: s } })); if (!memory && r) { if (feet && (r.shots?.[h] || []).length && !saved.get('ff-home-ft')) saved.set('ff-home-ft', String(feet)); /* real distances carry the altitude they were hit at */ R.keepShots(map, r, h); } setShooting(false); setMoved(null); const par = map.holes[h - 1].par; if (go && s.strokes[0]) globalThis.FF_NATIVE?.buzz?.(s.strokes[0] < par ? 'win' : 'tap');
+  const saveScore = (h, s, go, at = Date.now()) => { put(x => ({ ...(x || R.newRound(map)), scores: { ...(x?.scores || {}), [h]: { ...s, at } } })); /* when it changed, so the watch and phone agree on the newest edit */ if (!memory && r) { if (feet && (r.shots?.[h] || []).length && !saved.get('ff-home-ft')) saved.set('ff-home-ft', String(feet)); /* real distances carry the altitude they were hit at */ R.keepShots(map, r, h); } setShooting(false); setMoved(null); const par = map.holes[h - 1].par; if (go && s.strokes[0]) globalThis.FF_NATIVE?.buzz?.(s.strokes[0] < par ? 'win' : 'tap');
       if (go && s.strokes[0] < par && !matchMedia('(prefers-reduced-motion: reduce)').matches) { setCheer({ n: s.strokes[0], par, h, first: !Object.entries(r?.scores || {}).some(([k, x]) => +k !== h && x.strokes?.[0] < map.holes[k - 1].par) }); setTimeout(() => setCheer(null), s.strokes[0] === 1 || s.strokes[0] <= par - 2 ? 3200 : 2400); } else if (go && s.strokes[0]) { setChip({ n: s.strokes[0], par, h, at: Date.now() }); setTimeout(() => setChip(c => (c && Date.now() - c.at >= 1500 ? null : c)), 1600); } if (go) return moveOn(after(h)); setOpen(null); if (h !== cur) setLook('auto'); }; // a hole filled in late: save it, then back to where they are
   const scoreIt = (h, pre) => { if (!r && !me) return setOpen({ is: 'setup' }); setOpen({ is: 'score', hole: h, go: playing && h === cur, jump: playing && started && h !== cur && ahead(h), pre }); };
   const [gps, setGps, findAgain, hushGps] = useGps({ map, holes: next && next !== 19 ? [next] : [] /* only ever the next hole in order */, cur: started ? cur : null, api, joined: !!me, on: playing || saved.get('ff-location') === 'on', round: playing, say, onTee: h => { if (h === cur && started) return; if (!started) return me ? moveOn(h, 'gps') : undefined; setMoved(h); tellPhone({ id: `moved-${h}`, title: `Are you on hole ${h} now?`, text: r?.scores[cur] ? 'Tap to move to it.' : `Hole ${cur} has no score yet.` }); } });
@@ -131,6 +132,25 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   const tee = (memory ? [...map.tees].sort((a, b) => b.yards[0] - a.yards[0])[0] : map.tees.find(x => x.name === r?.tee)) || map.tees[Math.floor((map.tees.length - 1) / 2)]; // the pretend group plays the back tees
   const onHoleNow = where && where.hole === hole ? where : null, [fixed, setFixed] = useState(() => R.read(`ff-tees-${map.id}`, {})), spots = useMemo(() => teeSpots(map, hole, fixed), [map, map.tees, hole, fixed]), teeSpot = (spots.find(x => x.name === tee.name) || spots[0]).at;
   const live = gps.point && !gps.far ? gps.point : onHoleNow?.at || null, you = live || drag || teeSpot, pin = pinFor(hole, H, flags, view), flag = pinAt(H, pin);
+  // The watch works on its own from this: the course, today's pins, the tees and the trouble on each hole.
+  const pinKey = JSON.stringify([flags, view?.pins, view?.pinsCrowd, view?.today]);
+  const watchPack = useMemo(() => companion && !memory ? coursePack(map, { tee, units: unit(), phone, teeSpots: h => teeSpots(map, h, fixed), cup: h => pinAt(map.holes[h - 1], pinFor(h, map.holes[h - 1], flags, view)), hazards: (h, from) => R.hazards(map, map.holes[h - 1], from) }) : null, [companion, map, tee.name, phone, fixed, pinKey]);
+  // What was entered on the watch while this phone was asleep: newest edit of each hole wins.
+  const fresh = useRef(null); fresh.current = { r, playing, started, over, cur, moveOn, put };
+  useEffect(() => {
+    if (!companion?.pending || memory) return;
+    let on = true;
+    const take = async () => {
+      const items = await companion.pending().catch(() => []), f = fresh.current; if (!on || !f.r || !items.length) return;
+      const startOf = h => { const sp = teeSpots(map, h, fixed); return (sp.find(x => x.name === tee.name) || sp[0])?.at || map.holes[h - 1]?.path?.[0]; };
+      const got = takeQueued(f.r, map, items, { startOf, addBall: R.addBall });
+      if (Object.keys(got.scores).length || Object.keys(got.shots).length) f.put(x => x && String(x.id) === String(f.r.id) ? { ...x, scores: { ...(x.scores || {}), ...got.scores }, shots: { ...(x.shots || {}), ...got.shots } } : x);
+      if (got.hole && f.playing && f.started && !f.over && got.hole !== f.cur) f.moveOn(got.hole, 'watch');
+      if (got.done.length) companion.ack(got.done).catch(() => {});
+    };
+    take(); const stop = companion.queued?.(take);
+    return () => { on = false; stop?.(); };
+  }, [companion, map.id, r?.id]);
   // Hills, wind and cold change how far a shot plays. Off for tournaments, where the rules do not allow it.
   const strict = saved.get('ff-strict') === 'yes', hills = strict ? null : ground.course().value, air = strict ? null : api?.air ? api.air() || null : ground.air().value, feet = hills ? Math.round(heightAt(hills, map.holes[0].path[0]) * 3.28084) : 0, higher = feet - (+saved.get('ff-home-ft') || 0), like = hills ? (a, b) => plays(dist(a, b), heightAt(hills, b) - heightAt(hills, a), air, headingOf(a, b), higher) : null;
   const aimAt = target || R.aim(H, you, undefined, like), to = R.toGreen(H, you), from = live ? 'From you' : drag ? 'From the dot' : `${tee.name} tee`;
@@ -260,7 +280,8 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   const watchYou = companion ? watchLive || (hole === watchHole ? drag : null) || (teeSpots(map, watchHole, fixed).find(x => x.name === tee.name) || { at: watchH.path[0] }).at : you;
   const watchFlag = companion ? pinAt(watchH, pinFor(watchHole, watchH, flags, view)) : flag, watchGreen = companion ? R.toGreen(watchH, watchYou) : to;
   const watchLike = companion ? like?.(watchYou, watchFlag) : null;
-  return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} snapshot=${{
+  return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} pack=${watchPack} snapshot=${{
+      courseId: String(map.id), players: r?.players || ['You'], tee: tee.name, start: r?.start || 1, plan: r?.plan || map.holes.length,
       roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(),
       onGreen: watchGreen.on, greenFeet: Math.round(dist(watchYou, watchFlag) * 3.28084), greenMetres: +dist(watchYou, watchFlag).toFixed(1), front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : hole === watchHole && drag ? 'Manual position' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
       location: { kind: gps.point && !gps.far ? 'gps' : memory && watchLive ? 'simulated' : hole === watchHole && drag ? 'manual' : gps.on && !gps.far ? 'updating' : 'tee', fixAt: gps.point && !gps.far ? gps.at : null, accuracy: gps.accuracy ?? null }, nextHolePrompt: moved === next && next !== 19 ? moved : null, courseConnected: !!me,

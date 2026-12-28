@@ -1,10 +1,15 @@
-// Optional local companion link. It is only mounted by the watch preview.
+// Optional local companion link: the iPhone app's Apple Watch bridge, or the website's watch preview.
 import { useEffect, useRef } from './vendor/preact.js';
-export function WatchLink({ companion, snapshot, command }) {
-  const current = useRef(command), latest = useRef(snapshot); current.current = command; latest.current = snapshot;
+export function WatchLink({ companion, snapshot, command, pack = null }) {
+  const current = useRef(command), latest = useRef(snapshot), opened = useRef(null); current.current = command; latest.current = snapshot;
   useEffect(() => companion.listen(action => current.current(action)), [companion]);
   useEffect(() => { companion.publish(snapshot); }, [companion, JSON.stringify(snapshot)]);
   useEffect(() => { const timer = setInterval(() => companion.publish(latest.current), 10000); return () => clearInterval(timer); }, [companion]);
+  // The course goes to the watch once, and again only when something on it changes (a pin, the tees).
+  const packed = pack ? JSON.stringify(pack) : null;
+  useEffect(() => { if (packed && companion.course) companion.course(pack); }, [companion, packed]);
+  // Starting a round on the phone opens the watch app, the way Apple's golf workout does it.
+  useEffect(() => { if (snapshot.active && !snapshot.finished && companion.startWatch && opened.current !== snapshot.roundId) { opened.current = snapshot.roundId; companion.startWatch(); } }, [companion, snapshot.active, snapshot.finished, snapshot.roundId]);
   return null;
 }
 export function companionLink() {

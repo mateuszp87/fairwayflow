@@ -26,6 +26,10 @@
 	<string>Shows yards to the green and where you are on the hole. Your group shows as a dot on the hole you are playing, so others and the course can see the pace. It is never shared off the course.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Keeps your group checked in at each tee while your phone is locked or in your pocket. It only runs during a round you started, and you can turn it off at any time.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Opens Fairway Flow on your Apple Watch for a golf workout when you start a round.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Your Apple Watch saves your round as a golf workout in the Health app.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
