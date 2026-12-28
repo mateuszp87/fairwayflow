@@ -51,3 +51,20 @@ test('watch hero is muted, loops and pauses offscreen without losing manual paus
 test('watch hero respects reduced motion and stops when the tab is hidden',()=>{
  const h=videoHarness(true);h.visible(true);assert.equal(h.video.plays,0);assert.equal(h.video.autoplay,false);h.media.matches=false;h.media.dispatchEvent(new Event('change'));assert.equal(h.video.paused,false);h.page.hidden=true;h.page.dispatchEvent(new Event('visibilitychange'));assert.equal(h.video.paused,true);h.page.hidden=false;h.page.dispatchEvent(new Event('visibilitychange'));assert.equal(h.video.paused,false);h.stop();const calls=h.video.plays;h.page.dispatchEvent(new Event('visibilitychange'));assert.equal(h.video.plays,calls);
 });
+
+import { watchPace, watchYardage } from '../public/watch-display.mjs';
+test('watch pace separates remaining duration from finish clock times with AM and PM',()=>{
+ const s={finishLow:Date.UTC(2026,5,13,18,55),finishHigh:Date.UTC(2026,5,13,19,10),tz:'America/Los_Angeles',remaining:80,timeZoneLabel:'Course local time'};
+ const p=watchPace(s);assert.equal(p.remaining,'1h 20m');assert.match(p.low,/11:55\sAM/);assert.match(p.high,/12:10\sPM/);assert.equal(p.range,true);assert.equal(p.zone,'Course local time');
+ assert.deepEqual(watchPace({...s,remaining:null,finishLow:null,finishHigh:null}),{low:'Updating',high:'Updating',range:false,remaining:'Updating',zone:'Course local time'});
+});
+test('a single finish estimate and zero minutes remaining are not presented as a range or unknown',()=>{
+ const p=watchPace({finish:Date.UTC(2026,5,13,20,30),tz:'America/Los_Angeles',remaining:0});assert.equal(p.remaining,'0m');assert.equal(p.range,false);assert.match(p.low,/1:30\sPM/);
+});
+test('phone target takes precedence over pin or green distance without treating a zero target as absent',()=>{
+ const s={middle:363,playsLike:338,units:'yards',source:'Phone location',onGreen:true,greenFeet:20,target:{distance:155,playsLike:150}};
+ assert.deepEqual(watchYardage(s),{target:true,label:'Phone target',value:155,units:'yd',playsLike:150});assert.equal(watchYardage({...s,target:{distance:0,playsLike:null}}).value,0);
+ assert.equal(watchYardage({...s,target:null}).value,20);assert.equal(watchYardage({...s,target:null}).units,'ft');
+ assert.equal(watchYardage({...s,target:null,onGreen:false}).value,363);
+ assert.equal(watchYardage({...s,units:'metres'}).units,'m');
+});
