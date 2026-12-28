@@ -65,3 +65,9 @@ test('a card for another course at the same club is not used', async () => {
   assert.equal(otherCourse('Pine Ridge Golf Club', 'Pine Ridge Golf Course'), false, 'no telling words on either side');
   assert.equal(otherCourse('Torrey Pines South', 'Torrey Pines Golf Course'), false, 'only one side names a course');
 });
+
+test('a tee shot that runs through the fairway counts as a long miss', () => {
+  const r = { ...R.newRound(map), scores: { 1: { strokes: [5], fairway: 'long' }, 3: { strokes: [4], fairway: 'hit' }, 5: { strokes: [5], fairway: 'short' } } };
+  const s = R.stats(map, r);
+  assert.equal(s.fairMiss.long, 1); assert.equal(s.fairMiss.short, 1); assert.deepEqual(s.fairways, [1, 3]);
+});
