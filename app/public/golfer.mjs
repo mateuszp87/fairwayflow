@@ -283,7 +283,7 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
     }}/>`}${index}
     ${(tab === 'hole' || wide) && holeScreen}
     ${r && (open?.is === 'recap' || (over && r.done && !r.recapSeen && !memory)) && html`<${Recap} map=${map} r=${r} mins=${mins} photo=${photo} onShare=${share} onClose=${() => { const first = !r.recapSeen; setOpen(null); put(x => x && ({ ...x, recapSeen: true })); if (first) setTab('card'); }}/>`}
-    ${showPage && html`<section class="g-page" key=${page === 'course' && out ? 'club' : page}><${Screen} ...${body} ...${page === 'card' && !me && together.cards ? { me: { together: true }, view: { ...(view || {}), cards: together.cards, invite: together.grp.code } } : {}} scoreIt=${scoreIt} fixed=${fixed} actors=${actors} tone=${tone} title=${title} text=${text} mins=${mins} mainButton=${mainButton} share=${share} rate=${cardOver}/></section>`}
+    ${showPage && html`<section class="g-page" key=${page === 'course' && out ? 'club' : page}><${Screen} ...${body} clock=${clock} ...${page === 'card' && !me && together.cards ? { me: { together: true }, view: { ...(view || {}), cards: together.cards, invite: together.grp.code } } : {}} scoreIt=${scoreIt} fixed=${fixed} actors=${actors} tone=${tone} title=${title} text=${text} mins=${mins} mainButton=${mainButton} share=${share} rate=${cardOver}/></section>`}
     ${tabs && html`<nav class="g-tabs" aria-label="App">${TABS.map(x => (out && x[0] === 'course' ? CLUB : x)).map(([k, label, pic]) => html`<button key=${k} data-k=${k} aria-current=${(showPage ? page : 'hole') === k ? 'page' : null} onClick=${() => openTab(k)}><${Icon} name=${pic}/><span>${label}</span>${k === 'course' && out && (view?.messages?.length || (view?.food?.order?.state === 'ready' && !over)) ? html`<i aria-label="New from the course"></i>` : ''}</button>`)}</nav>`}
     ${moved && started && !over && moved !== cur && html`<div class="g-ask"><p><b>On the ${ordinal(moved)} tee?</b>${r?.scores[cur] ? 'We only move on when you say so.' : `Hole ${cur} has no score yet.`}</p><div><button class="quiet" onClick=${() => setMoved(null)}>Not yet</button>${!r?.scores[cur] && html`<button class="quiet" onClick=${() => { setMoved(null); setLook('auto'); scoreIt(cur); }}>Score ${cur}</button>`}<button class="main" onClick=${() => { const h = moved; setMoved(null); moveOn(h, 'gps'); }}>Go to ${moved}</button></div></div>`}
     ${r && !me && (open?.is === 'grp' || (open?.is === 'invite' && !view?.invite)) && html`<${GroupSheet} map=${map} r=${r} put=${put} say=${say} onClose=${() => setOpen(null)}/>`}
@@ -389,8 +389,9 @@ function Before({ tee, map, view, r, t, setOpen, started, over, setLook, setTab,
 // ---------- Sheets ----------
 // A number to ring. Looked up once for a course, then kept on the phone, because the turn is often where the signal is worst.
 function usePhone(map, memory) {
-  const key = `ff-phone-${map.id}`, had = memory ? null : R.read(key, null), [n, set] = useState(had?.n || null);
-  useEffect(() => { if (memory || !map.origin || map.mine || (had && Date.now() - had.at < 14 * 864e5)) return; let on = true; findPhone(map).then(x => { R.write(key, { n: x || had?.n || null, at: Date.now() }); if (on && x) set(x); }).catch(() => {}); return () => { on = false; }; }, [map.id]);
+  // The course's own outline comes first: it is the club's listing. Otherwise we look the number up.
+  const own = map.info?.phone || null, key = `ff-phone-${map.id}`, had = memory || own ? null : R.read(key, null), [n, set] = useState(own || had?.n || null);
+  useEffect(() => { if (own) return set(own); if (memory || !map.origin || map.mine || (had && Date.now() - had.at < 14 * 864e5)) return; let on = true; findPhone(map).then(x => { R.write(key, { n: x || had?.n || null, at: Date.now() }); if (on && x) set(x); }).catch(() => {}); return () => { on = false; }; }, [map.id]);
   return n;
 }
 // Golfers on the hole see mistakes first. With a server it goes straight to us. On the plain website it opens an email.
