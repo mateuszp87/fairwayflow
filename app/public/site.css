@@ -613,3 +613,4 @@ form input:not([type=checkbox]):not([type=radio]):not([type=hidden]){min-height:
 .w-screen .w-quick-score{width:100%;min-height:36px;color:var(--leaf);background:transparent;border:1px solid var(--glass-line);font-size:11px;margin:0 0 8px}
 
 .w-screen .w-next-prompt{padding:10px;gap:4px}.w-screen .w-confirm{overflow-y:auto;justify-content:flex-start;padding-bottom:22px}.w-confirm .w-note{flex-shrink:0}
+.w-screen .w-confirm,.w-screen .w-next-prompt{background:var(--ground);color:var(--text-ink)}.w-screen .w-confirm p,.w-screen .w-next-prompt p{color:var(--muted)}.w-screen .w-next-prompt>button:not(.w-primary){background:var(--card);color:var(--text-ink);border:1px solid var(--rule)}
