@@ -618,6 +618,8 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
             // On the stack itself, so screens pushed onto it (the tee picker, stats) get them too.
             // On the root view only, starting a round from the tee picker crashed.
             NavigationStack(path: $path) { WatchHome() }
+                // A new round (or none) starts the stack again, so the tee picker closes and the hole opens.
+                .id(model.round?.roundId ?? "none")
                 .environmentObject(model).environmentObject(model.locator)
                 .onOpenURL { url in if url.scheme == "fairwayflow" { path = NavigationPath(); model.openPlay = UUID(); model.refresh() } }
         }
