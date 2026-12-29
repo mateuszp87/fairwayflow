@@ -615,7 +615,10 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     @State private var path = NavigationPath()
     var body: some Scene {
         WindowGroup {
-            NavigationStack(path: $path) { WatchHome().environmentObject(model).environmentObject(model.locator) }
+            // On the stack itself, so screens pushed onto it (the tee picker, stats) get them too.
+            // On the root view only, starting a round from the tee picker crashed.
+            NavigationStack(path: $path) { WatchHome() }
+                .environmentObject(model).environmentObject(model.locator)
                 .onOpenURL { url in if url.scheme == "fairwayflow" { path = NavigationPath(); model.openPlay = UUID(); model.refresh() } }
         }
     }
