@@ -16,7 +16,7 @@ export function thin(poly, max) {
 // One course for the watch. Distances on the watch use the same flat course coordinates as the phone,
 // with the origin so the watch can turn its own GPS fix into them.
 // helpers: teeSpots(h) -> [{ name, at }], cup(h) -> [x, y] (today's pin), hazards(h, from) -> [{ k, shapes }]
-export function coursePack(map, { tee, units = 'yards', phone = null, teeSpots, cup, hazards, rate = () => null }) {
+export function coursePack(map, { tee, units = 'yards', phone = null, teeSpots, cup, hazards, rate = () => null, pinFrom = () => null }) {
   if (!map?.origin || !map.holes?.length) return null;
   const o = map.origin;
   return {
@@ -27,7 +27,7 @@ export function coursePack(map, { tee, units = 'yards', phone = null, teeSpots, 
     holes: map.holes.map((H, i) => {
       const h = i + 1, spots = teeSpots(h) || [], mine = spots.find(s => s.name === tee?.name) || spots[0], from = mine?.at || H.path?.[0];
       const trouble = (hazards(h, from) || []).flatMap(z => (z.shapes || []).slice(0, 2).map(p => ({ k: z.k === 'water' ? 'water' : 'sand', p: thin(p, 12) }))).filter(z => z.p.length >= 3).slice(0, 6);
-      return { hole: h, par: H.par, si: H.si || H.hcp || null, cup: pt(cup(h)), green: thin(H.green, 24), boxes: spots.map(s => ({ name: s.name, at: pt(s.at) })), hazards: trouble };
+      return { hole: h, par: H.par, si: H.si || H.hcp || null, cup: pt(cup(h)), pin: pinFrom(h) || null, green: thin(H.green, 24), boxes: spots.map(s => ({ name: s.name, at: pt(s.at) })), hazards: trouble };
     }),
   };
 }
@@ -74,4 +74,31 @@ export function watchRound(newRound, map, item) {
   const tee = map.tees?.find(t => t.name === item.tee)?.name;
   const start = Math.min(Math.max(1, Number(item.start) || 1), map.holes.length);
   return { ...newRound(map, { tee, start, plan: map.holes.length }), id, began: at, marks: { [start]: at }, hole: start, from: 'watch' };
+}
+
+// The slope of each green, for the putt read on the watch. These are the same smoothed heights the
+// phone reads putts from (only greens where the survey is fine enough), so both give the same read.
+// Heights go as whole millimetres from the middle of each green: 72 x 72 numbers, about 10 KB a green.
+export function groundPack(id, greens) {
+  const list = (greens || []).filter(Boolean); if (!list.length) return null;
+  const { step, w, h } = list[0], n = w * h, out = new Int16Array(n * greens.length), heads = [];
+  greens.forEach((g, i) => {
+    if (!g || g.w !== w || g.h !== h || g.step !== step) { heads.push(null); return; }
+    const mid = g.z[Math.floor(h / 2) * w + Math.floor(w / 2)];
+    heads.push([r3(g.x0), r3(g.y0), r3(mid)]);
+    for (let k = 0; k < n; k++) out[i * n + k] = Math.max(-32767, Math.min(32767, Math.round((g.z[k] - mid) * 1000)));
+  });
+  return { v: 1, id: String(id), step, w, h, greens: heads, data: b64(new Uint8Array(out.buffer)) };
+}
+const r3 = n => Math.round(n * 1000) / 1000;
+function b64(bytes) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
+  let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// Reads it back, the way the watch does. Used by the tests to check nothing is lost on the way.
+export function groundUnpack(p) {
+  const bytes = typeof Buffer !== 'undefined' ? Buffer.from(p.data, 'base64') : Uint8Array.from(atob(p.data), c => c.charCodeAt(0));
+  const v = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2), n = p.w * p.h;
+  return p.greens.map((g, i) => g && { x0: g[0], y0: g[1], step: p.step, w: p.w, h: p.h, z: Float32Array.from(v.subarray(i * n, (i + 1) * n), x => g[2] + x / 1000) });
 }

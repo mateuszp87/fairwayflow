@@ -41,8 +41,23 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: '4'
+  FairwayFlowWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    deploymentTarget: '10.0'
+    sources: [UITests]
+    dependencies:
+      - target: FairwayFlowWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.drewmanley.fairwayflow.watchkitapp.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FairwayFlowWatch
 schemes:
   FairwayFlowWatch:
     build:
       targets:
         FairwayFlowWatch: all
+    test:
+      targets:
+        - FairwayFlowWatchUITests

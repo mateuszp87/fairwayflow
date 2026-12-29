@@ -31,6 +31,7 @@ public class WatchCompanionPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegat
         CAPPluginMethod(name: "reply", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "course", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "library", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ground", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startWatch", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pending", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise)
@@ -73,6 +74,24 @@ public class WatchCompanionPlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegat
                 WCSession.default.transferUserInfo(["library": data])
                 UserDefaults.standard.set(mark, forKey: self.libraryKey)
             }
+            call.resolve()
+        }
+    }
+    // The slope of each green, for the watch's putt read: about 250 KB a course, so it goes as a file,
+    // once per course (sent again only if it changes).
+    @objc func ground(_ call: CAPPluginCall) {
+        guard let value = call.getObject("pack"), let id = value["id"] as? String, let data = try? JSONSerialization.data(withJSONObject: value) else { call.reject("Invalid ground"); return }
+        DispatchQueue.main.async {
+            let mark = String(data.reduce(UInt64(14695981039346656037)) { ($0 ^ UInt64($1)) &* 1099511628211 }) + ":" + String(data.count)
+            let key = "ff.watch.ground.\(id)"
+            guard self.ready, UserDefaults.standard.string(forKey: key) != mark else { call.resolve(); return }
+            let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            let url = dir.appendingPathComponent("ground-\(id).json")
+            do {
+                try data.write(to: url, options: .atomic)
+                WCSession.default.transferFile(url, metadata: ["ground": id])
+                UserDefaults.standard.set(mark, forKey: key)
+            } catch {}
             call.resolve()
         }
     }

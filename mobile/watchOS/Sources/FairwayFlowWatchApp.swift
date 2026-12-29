@@ -4,6 +4,7 @@ import WatchKit
 import CoreLocation
 import HealthKit
 import WidgetKit
+import UIKit
 
 // Fairway Flow on Apple Watch.
 // The watch plays the round on its own: its own GPS for yards, the course sent from the iPhone, scores and
@@ -22,7 +23,7 @@ struct WatchLocation: Decodable { var kind: String; var fixAt: Double?; var accu
 struct RoundSnapshot: Decodable {
     var roundId: String; var course: String; var hole: Int; var par: Int
     var active: Bool; var finished: Bool; var units: String
-    var courseId: String?; var players: [String]?; var tee: String?; var start: Int?; var plan: Int?
+    var courseId: String?; var players: [String]?; var tee: String?; var start: Int?; var plan: Int?; var strict: Bool?
     var wind: String?; var source: String?; var front: Int?; var middle: Int?; var back: Int?; var playsLike: Int?
     var onGreen: Bool?; var location: WatchLocation?; var nextHolePrompt: Int?; var courseConnected: Bool?
     var remaining: Int?; var timeZoneLabel: String?
@@ -35,7 +36,7 @@ struct PackOrigin: Codable { var lat: Double; var lon: Double; var mx: Double; v
 struct PackTee: Codable, Hashable { var name: String; var yards: [Int]; var cr: Double?; var slope: Int? }
 struct PackBox: Codable { var name: String; var at: [Double] }
 struct PackHazard: Codable { var k: String; var p: [[Double]] }
-struct PackHole: Codable { var hole: Int; var par: Int; var si: Int?; var cup: [Double]; var green: [[Double]]; var boxes: [PackBox]; var hazards: [PackHazard] }
+struct PackHole: Codable { var hole: Int; var par: Int; var si: Int?; var cup: [Double]; var pin: String?; var green: [[Double]]; var boxes: [PackBox]; var hazards: [PackHazard] }
 struct CoursePack: Codable, Identifiable {
     var id: String; var name: String; var region: String?; var phone: String?; var units: String
     var origin: PackOrigin; var tee: String; var tees: [PackTee]; var holes: [PackHole]
@@ -55,6 +56,7 @@ struct LocalRound: Codable {
     var roundId: String; var courseId: String; var tee: String; var hole: Int; var holeAt: Double
     var startedAt: Double; var scores: [String: LocalScore]; var shots: [String: [[Double]]]
     var finished: Bool; var fromWatch: Bool; var start: Int?
+    var rules: Bool?  // a rules round: yards only, no slope, plays-like or putt reads
 }
 
 let forest = Color(red: 0.106, green: 0.302, blue: 0.243)
@@ -109,6 +111,114 @@ enum Course {
     static func unit(_ units: String) -> String { units == "metres" ? "m" : "yd" }
 }
 
+// MARK: - The slope of each green and the putt read, the same maths as the phone (shared/ground.mjs)
+
+// Sent by the phone once a course: each green's smoothed heights, whole millimetres from its middle.
+struct GroundPack: Codable { var v: Int?; var id: String; var step: Double; var w: Int; var h: Int; var greens: [[Double]?]; var data: String }
+struct GreenGrid {
+    let x0: Double, y0: Double, step: Double, w: Int, h: Int, z: [Double]
+    func height(_ p: [Double]) -> Double {
+        let fx = max(0, min(Double(w) - 1.001, (p[0] - x0) / step - 0.5)), fy = max(0, min(Double(h) - 1.001, (p[1] - y0) / step - 0.5))
+        let x = Int(fx.rounded(.down)), y = Int(fy.rounded(.down)), u = fx - Double(x), v = fy - Double(y), i = y * w + x
+        return (z[i] * (1 - u) + z[i + 1] * u) * (1 - v) + (z[i + w] * (1 - u) + z[i + w + 1] * u) * v
+    }
+    // Rise per metre across and down the map. It points uphill.
+    func tilt(_ p: [Double]) -> (Double, Double) {
+        let e = step
+        return ((height([p[0] + e, p[1]]) - height([p[0] - e, p[1]])) / (2 * e), (height([p[0], p[1] + e]) - height([p[0], p[1] - e])) / (2 * e))
+    }
+    // Hole number to its green. Holes without good survey data have none, and get no read.
+    static func list(_ g: GroundPack) -> [Int: GreenGrid] {
+        guard let data = Data(base64Encoded: g.data) else { return [:] }
+        let n = g.w * g.h
+        let values: [Int16] = data.withUnsafeBytes { raw in (0..<(data.count / 2)).map { Int16(littleEndian: raw.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self)) } }
+        var out: [Int: GreenGrid] = [:]
+        for (i, head) in g.greens.enumerated() {
+            guard let head, head.count >= 3, (i + 1) * n <= values.count else { continue }
+            out[i + 1] = GreenGrid(x0: head[0], y0: head[1], step: g.step, w: g.w, h: g.h, z: values[(i * n)..<((i + 1) * n)].map { head[2] + Double($0) / 1000 })
+        }
+        return out
+    }
+}
+struct PuttRead: Equatable { var feet: Double; var rise: Double; var aim: Double?; var line: [[Double]]; var steep: Bool }
+enum Putt {
+    static let G = 9.81
+    // Roll a ball over the green at an everyday speed, then change the aim until it drops.
+    static func read(_ g: GreenGrid, ball: [Double], cup: [Double], stimp: Double = 9.5) -> PuttRead? {
+        let slow = (1.83 * 1.83) / (2 * stimp * 0.3048), d = hypot(cup[0] - ball[0], cup[1] - ball[1]), way = atan2(cup[1] - ball[1], cup[0] - ball[0]), rise = g.height(cup) - g.height(ball)
+        if d < 0.3 { return nil }
+        let pass = (2 * slow * 0.4).squareRoot(), ux = cos(way), uy = sin(way)
+        struct Roll { var there: Bool; var off: Double; var v: Double; var line: [[Double]] }
+        func roll(_ turn: Double, _ speed: Double) -> Roll {
+            var x = ball[0], y = ball[1], vx = cos(way + turn) * speed, vy = sin(way + turn) * speed, was = 0.0, side = 0.0
+            var line: [[Double]] = [[x, y]]; let dt = 0.02
+            for i in 0..<900 {
+                let (tx, ty) = g.tilt([x, y]), v = hypot(vx, vy)
+                if v < 0.05 && i > 0 { break }
+                vx -= (tx * G * 5) / 7 * dt + (vx / v) * slow * dt; vy -= (ty * G * 5) / 7 * dt + (vy / v) * slow * dt
+                x += vx * dt; y += vy * dt
+                let along = (x - ball[0]) * ux + (y - ball[1]) * uy, off = (y - ball[1]) * ux - (x - ball[0]) * uy
+                if i % 3 == 0 { line.append([x, y]) }
+                if along >= d { let gap = along - was, k = (d - was) / (gap == 0 ? 1 : gap); line.append(cup); return Roll(there: true, off: side + (off - side) * k, v: hypot(vx, vy), line: line) }
+                was = along; side = off
+            }
+            return Roll(there: false, off: side, v: 0, line: line)
+        }
+        struct Try { var turn: Double; var speed: Double; var off: Double; var miss: Double; var line: [[Double]] }
+        // For each line, the softest hit that still gets there with a little left.
+        func softest(_ turn: Double) -> Try? {
+            var lo = 0.0, hi = (2 * slow * d).squareRoot() + 0.5, r = roll(turn, hi), i = 0
+            while i < 7 && !(r.there && r.v >= pass) { lo = hi; hi *= 1.3; r = roll(turn, hi); i += 1 }
+            if !r.there { return nil }
+            for _ in 0..<9 { let mid = (lo + hi) / 2, t = roll(turn, mid); if t.there && t.v >= pass { hi = mid; r = t } else { lo = mid } }
+            return Try(turn: turn, speed: hi, off: r.off, miss: abs(r.off), line: r.line)
+        }
+        var best: Try?, turn = 0.0, last: Try?
+        for _ in 0..<14 {
+            guard let r = softest(turn) else { break }
+            if best == nil || r.miss < best!.miss { best = r }
+            if r.miss < 0.03 { break }
+            let slope = last != nil && abs(r.turn - last!.turn) > 1e-4 ? (r.off - last!.off) / (r.turn - last!.turn) : d
+            last = r
+            turn -= max(-0.3, min(0.3, r.off / (slope > d * 0.3 ? slope : d)))
+            if abs(turn) > 1.2 { break }
+        }
+        guard let b = best, b.miss <= 0.4 else { return PuttRead(feet: d * 3.28084, rise: rise, aim: nil, line: [ball, cup], steep: true) }
+        let aim = tan(b.turn) * d // metres right of the hole, minus for left
+        return PuttRead(feet: d * 3.28084, rise: rise, aim: aim, line: b.line, steep: abs(aim) > 2.4)
+    }
+    // In words a person would use. Never more exact than the survey is.
+    static func words(_ p: PuttRead) -> (hill: String, brk: String?, line: String) {
+        let inch = Int((abs(p.rise) * 39.37).rounded())
+        var tall = String(format: "%.1f", Double(inch) / 12); if tall.hasSuffix(".0") { tall.removeLast(2) }
+        let hill = inch < 2 ? "Flat" : "\(p.rise > 0 ? "Uphill" : "Downhill") \(inch < 12 ? "\(inch) in" : "\(tall) ft")"
+        guard !p.steep, let aim = p.aim else { return (hill, nil, "A lot of break here") }
+        let ft = abs(aim) * 3.28084, way = aim > 0 ? "right" : "left"
+        if ft < 0.35 { return (hill, nil, "Nearly straight") }
+        let much = ft < 0.75 ? "half a foot" : ft < 1.25 ? "a foot" : ft < 1.75 ? "a foot and a half" : "\(Int(ft.rounded())) feet"
+        return (hill, aim > 0 ? "Breaks right to left" : "Breaks left to right", "Aim \(much) \(way)")
+    }
+}
+// Where today's pin came from, in the phone's words (docs/PINS.md).
+func pinWords(_ src: String?) -> String {
+    switch src {
+    case "course": return "Pin set by the course today"
+    case "crowd": return "Pin placed by golfers today"
+    case "yours": return "Your pin"
+    case "old": return "Pin from an earlier day"
+    default: return "No pin set today"
+    }
+}
+
+// MARK: - Demo mode, for the simulator recording only (launched with FF_DEMO=1)
+// The real app with a real course (Pine Ridge) and no phone: GPS moves through set spots on the course
+// each time the recording asks for the next one, so every screen can be shown and checked.
+enum Demo {
+    static let on = ProcessInfo.processInfo.environment["FF_DEMO"] == "1" || ProcessInfo.processInfo.arguments.contains("-ffDemo")
+    struct Course: Codable { var pack: CoursePack; var ground: GroundPack?; var spots: [[Double]] }
+    static func load() -> Course? { NSDataAsset(name: "DemoCourse").flatMap { try? JSONDecoder().decode(Course.self, from: $0.data) } }
+}
+
 // MARK: - GPS on the watch
 
 final class Locator: NSObject, ObservableObject, CLLocationManagerDelegate {
@@ -123,6 +233,7 @@ final class Locator: NSObject, ObservableObject, CLLocationManagerDelegate {
         manager.distanceFilter = 2
     }
     func start() {
+        if Demo.on { return }
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .denied, .restricted: off = true
@@ -150,6 +261,7 @@ final class Workout: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiv
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     func start() {
+        if Demo.on { return }
         guard HKHealthStore.isHealthDataAvailable(), session == nil else { return }
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned), HKQuantityType(.distanceWalkingRunning)]
         let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
@@ -212,9 +324,19 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     private var askedFor: Int?
     private var lastWidget: (hole: Int, yards: Int, at: Date)?
     private var outbox: [Data] = []
+    private var grids: (id: String, list: [Int: GreenGrid])?
+    private var demoGround: GroundPack?
+    private var demoSpots: [[Double]] = []
+    private var demoAt = 0
 
     override init() {
         super.init()
+        if Demo.on, let d = Demo.load() {
+            pack = d.pack; library = [d.pack]; demoGround = d.ground; demoSpots = d.spots
+            for key in ["ff.round", "ff.outbox"] { defaults.removeObject(forKey: key) }
+            demoAt = -1; demoNext()
+            return
+        }
         round = load("ff.round"); pack = load("ff.pack"); library = load("ff.library") ?? []
         outbox = defaults.array(forKey: "ff.outbox") as? [Data] ?? []
         if WCSession.isSupported() { session.delegate = self; session.activate() }
@@ -238,6 +360,32 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         let tee = round?.tee ?? course?.tee
         guard let box = h.boxes.first(where: { $0.name == tee }) ?? h.boxes.first else { return nil }
         return (box.at, false)
+    }
+    // A rules round (handicap rounds, events): yards only. Set on the watch at the start, or by the
+    // phone's tournament mode.
+    var strict: Bool {
+        if let r = round, let rules = r.rules { return rules }
+        if let s = snapshot, s.roundId == round?.roundId { return s.strict ?? false }
+        return false
+    }
+    // The slope of a green, if this course came with it.
+    private func groundURL(_ id: String) -> URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("ground-\(id).json") }
+    func grid(_ n: Int) -> GreenGrid? {
+        guard let c = course else { return nil }
+        if grids?.id != c.id {
+            let stored = (try? Data(contentsOf: groundURL(c.id))).flatMap { try? JSONDecoder().decode(GroundPack.self, from: $0) }
+            let g = demoGround?.id == c.id ? demoGround : stored
+            grids = (c.id, g.map(GreenGrid.list) ?? [:])
+        }
+        return grids?.list[n]
+    }
+    // Demo only: walk to the next set spot on the course.
+    func demoNext() {
+        guard Demo.on, let c = course ?? pack, !demoSpots.isEmpty else { return }
+        demoAt = (demoAt + 1) % demoSpots.count
+        let p = demoSpots[demoAt], o = c.origin
+        let at = CLLocationCoordinate2D(latitude: o.lat - (p[1] - o.pad) / o.my, longitude: o.lon + (p[0] - o.pad) / o.mx)
+        locator.fix = CLLocation(coordinate: at, altitude: 0, horizontalAccuracy: 5, verticalAccuracy: 5, timestamp: Date())
     }
     // A fresh phone reading of the same hole, for what the phone alone knows (plays like, wind).
     var phoneNow: RoundSnapshot? {
@@ -360,12 +508,12 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         WKInterfaceDevice.current().play(.click)
         return start.map { Course.dist($0, p) }
     }
-    func start(course c: CoursePack, tee: String) {
+    func start(course c: CoursePack, tee: String, rules: Bool = false) {
         let at = nowMs()
         pack = c; keep(c, "ff.pack")
-        round = LocalRound(roundId: String(Int64(at)), courseId: c.id, tee: tee, hole: 1, holeAt: at, startedAt: at, scores: [:], shots: [:], finished: false, fromWatch: true, start: 1)
+        round = LocalRound(roundId: String(Int64(at)), courseId: c.id, tee: tee, hole: 1, holeAt: at, startedAt: at, scores: [:], shots: [:], finished: false, fromWatch: true, start: 1, rules: rules)
         saveRound(); viewing = nil; askedFor = nil
-        queue("start", hole: 1, ["course": c.id, "tee": tee, "start": 1])
+        queue("start", hole: 1, ["course": c.id, "tee": tee, "start": 1, "rules": rules])
         locator.start(); workout.start()
         notice = "Round started. Your iPhone opens it next time you look at it."
     }
@@ -435,6 +583,14 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     func sessionReachabilityDidChange(_ session: WCSession) { refresh(); countWaiting() }
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         receive(snapshot: applicationContext["snapshot"], course: applicationContext["course"])
+    }
+    // The slope of each green, sent once a course as a file. Moved before this returns, as the system asks.
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let id = file.metadata?["ground"] as? String else { return }
+        let to = groundURL(id)
+        try? FileManager.default.removeItem(at: to)
+        try? FileManager.default.moveItem(at: file.fileURL, to: to)
+        DispatchQueue.main.async { if self.grids?.id == id { self.grids = nil }; self.objectWillChange.send() }
     }
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let data = userInfo["library"] as? Data, let list = try? JSONDecoder().decode([CoursePack].self, from: data) else { return }
@@ -531,6 +687,9 @@ struct WatchHome: View {
         }
         .sheet(isPresented: Binding(get: { model.nextAsk != nil }, set: { if !$0 { model.nextAsk = nil } })) { WatchNextAsk().environmentObject(model).environmentObject(locator) }
         .overlay { if let cheer = model.celebration { WatchBirdie(cheer: cheer) { model.celebration = nil } } }
+        .overlay(alignment: .bottomLeading) {
+            if Demo.on { Button { model.demoNext() } label: { Color.white.opacity(0.03).frame(width: 18, height: 18) }.buttonStyle(.plain).accessibilityIdentifier("demo.next").accessibilityLabel("Demo next spot") }
+        }
         .background(Color.black)
     }
 }
@@ -577,12 +736,16 @@ struct WatchCourseList: View {
 struct WatchPickTee: View {
     @EnvironmentObject var model: WatchStore
     let course: CoursePack
+    @State private var rules = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 5) {
                 Text(course.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Toggle(isOn: $rules) {
+                    VStack(alignment: .leading, spacing: 0) { Text("Rules round").font(.footnote.weight(.semibold)); Text(rules ? "Yards only, for handicap rounds" : "Slope and putt reads on").font(.caption2).foregroundStyle(.secondary) }
+                }.tint(forest).accessibilityIdentifier("rules")
                 ForEach(course.tees, id: \.name) { t in
-                    Button { model.start(course: course, tee: t.name) } label: {
+                    Button { model.start(course: course, tee: t.name, rules: rules) } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 0) { Text(t.name).font(.headline); Text("\(t.yards.reduce(0, +).formatted()) yd").font(.caption2).foregroundStyle(.secondary) }
                             Spacer()
@@ -639,7 +802,9 @@ struct WatchHolePage: View {
                 if let h = model.hole(model.shownHole), let at = model.from(model.shownHole) {
                     let g = Course.green(h, at.point), u = model.units
                     WatchHoleTitle(live: at.live)
-                    if g.on {
+                    if g.on, !model.strict, let grid = model.grid(h.hole) {
+                        WatchPuttRead(hole: h, grid: grid, gps: at.point)
+                    } else if g.on {
                         Text("\(Int((g.middle * (u == "metres" ? 1 : 3.28084)).rounded()))").font(.system(size: 76, weight: .bold, design: .rounded)).minimumScaleFactor(0.5).padding(.top, 8)
                         Text(u == "metres" ? "metres to the pin" : "feet to the pin").font(.caption).foregroundStyle(.secondary)
                     } else {
@@ -648,7 +813,7 @@ struct WatchHolePage: View {
                             .accessibilityLabel("\(Course.shown(g.middle, u)) \(u) to the pin")
                         side("Front", g.front, u)
                     }
-                    if let s = model.phoneNow, !g.on, let like = s.playsLike { Text(playsLine(like, s.wind)).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) }
+                    if let s = model.phoneNow, !g.on, !model.strict, let like = s.playsLike { Text(playsLine(like, s.wind)).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) }
                     if !at.live { Text(locator.off ? "Location is off for Fairway Flow" : "From the tee until GPS is found").font(.caption2).foregroundStyle(.orange) }
                     if !dim { ForEach(Course.trouble(h, at.point).prefix(3)) { t in
                         HStack(spacing: 6) {
@@ -685,6 +850,86 @@ struct WatchHolePage: View {
             Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
             if label == "Back" { Text(m.map { "\(Course.shown($0, u))" } ?? "—").font(.title3.weight(.semibold)) }
         }.accessibilityElement(children: .combine)
+    }
+}
+// On the green: the phone's putt read. The ball starts at your GPS spot; GPS can be a few yards off on a
+// green, so a tap on the drawing moves the ball. Off in a rules round.
+struct GreenFrame {
+    let c: [Double], fx: Double, fy: Double, scale: Double, mid: CGPoint
+    init(ball: [Double], cup: [Double], size: CGSize) {
+        let dx = cup[0] - ball[0], dy = cup[1] - ball[1], d = max(0.5, hypot(dx, dy))
+        fx = dx / d; fy = dy / d; c = [(ball[0] + cup[0]) / 2, (ball[1] + cup[1]) / 2]
+        scale = min(size.width / 10, size.height / (d + 4)); mid = CGPoint(x: size.width / 2, y: size.height / 2)
+    }
+    // Ball at the bottom, hole at the top.
+    func screen(_ p: [Double]) -> CGPoint { let x = p[0] - c[0], y = p[1] - c[1]; return CGPoint(x: mid.x + (x * -fy + y * fx) * scale, y: mid.y - (x * fx + y * fy) * scale) }
+    func course(_ s: CGPoint) -> [Double] { let a = (s.x - mid.x) / scale, b = -(s.y - mid.y) / scale; return [c[0] + a * -fy + b * fx, c[1] + a * fx + b * fy] }
+}
+struct WatchPuttRead: View {
+    @EnvironmentObject var model: WatchStore
+    let hole: PackHole; let grid: GreenGrid; let gps: [Double]
+    @State private var placed: [Double]?
+    @State private var read: PuttRead?
+    private var ball: [Double] { placed ?? gps }
+    var body: some View {
+        VStack(spacing: 2) {
+            GeometryReader { geo in
+                let f = GreenFrame(ball: ball, cup: hole.cup, size: geo.size)
+                Canvas { ctx, size in draw(ctx, f, size) }
+                    .contentShape(Rectangle())
+                    .gesture(SpatialTapGesture().onEnded { placed = f.course($0.location); WKInterfaceDevice.current().play(.click) })
+            }
+            .frame(height: 104).clipShape(RoundedRectangle(cornerRadius: 14))
+            .accessibilityElement().accessibilityLabel("The green. Tap where your ball is.").accessibilityIdentifier("green.read")
+            if let r = read {
+                let w = Putt.words(r)
+                Text("\(Int(r.feet.rounded())) ft").font(.system(size: 28, weight: .bold, design: .rounded)).accessibilityIdentifier("putt.feet")
+                Text("\(w.hill) · \(w.line)").font(.footnote.weight(.semibold)).foregroundStyle(leaf).multilineTextAlignment(.center).accessibilityIdentifier("putt.words")
+                if let b = w.brk { Text(b).font(.caption2).foregroundStyle(.secondary) }
+            } else { Text("Reading the green…").font(.caption2).foregroundStyle(.secondary) }
+            if placed != nil { Button("Use my GPS spot") { placed = nil }.font(.caption2).buttonStyle(.plain).foregroundStyle(leaf) }
+            else { Text("From your GPS spot. Tap the green to move the ball.").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            Text(pinWords(hole.pin)).font(.caption2).foregroundStyle(.secondary)
+            Text("A guide from survey data").font(.system(size: 10)).foregroundStyle(.secondary)
+        }
+        .task(id: "\(hole.hole):\(Int((ball[0] * 2).rounded())):\(Int((ball[1] * 2).rounded()))") {
+            let g = grid, b = ball, c = hole.cup
+            read = await Task.detached(priority: .userInitiated) { Putt.read(g, ball: b, cup: c) }.value
+        }
+    }
+    private func draw(_ ctx: GraphicsContext, _ f: GreenFrame, _ size: CGSize) {
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.06, green: 0.14, blue: 0.10)))
+        var green = Path(); let pts = hole.green.map(f.screen)
+        if let first = pts.first { green.move(to: first); for p in pts.dropFirst() { green.addLine(to: p) }; green.closeSubpath() }
+        // High ground lighter, low ground darker, from the survey heights.
+        var cells: [(CGRect, Double)] = [], lo = Double.infinity, hi = -Double.infinity
+        for y in stride(from: 0.0, to: size.height, by: 6) { for x in stride(from: 0.0, to: size.width, by: 6) {
+            let z = grid.height(f.course(CGPoint(x: x + 3, y: y + 3))); cells.append((CGRect(x: x, y: y, width: 6.5, height: 6.5), z)); lo = min(lo, z); hi = max(hi, z)
+        } }
+        ctx.drawLayer { layer in
+            layer.clip(to: green)
+            for (r, z) in cells { let t = hi > lo ? (z - lo) / (hi - lo) : 0.5; layer.fill(Path(r), with: .color(Color(red: 0.11 + 0.30 * t, green: 0.29 + 0.38 * t, blue: 0.20 + 0.30 * t))) }
+        }
+        ctx.stroke(green, with: .color(.white.opacity(0.45)), lineWidth: 1)
+        let b = f.screen(ball), cup = f.screen(hole.cup)
+        if let r = read, r.line.count > 1 {
+            let k = r.line[min(4, r.line.count - 1)], s1 = f.screen(k), vx = s1.x - b.x, vy = s1.y - b.y, vl = max(0.001, hypot(vx, vy)), dd = hypot(cup.x - b.x, cup.y - b.y)
+            let aim = CGPoint(x: b.x + vx / vl * dd, y: b.y + vy / vl * dd)
+            if r.aim != nil {
+                var dash = Path(); dash.move(to: b); dash.addLine(to: aim)
+                ctx.stroke(dash, with: .color(.white.opacity(0.55)), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
+                ctx.stroke(Path(ellipseIn: CGRect(x: aim.x - 3.5, y: aim.y - 3.5, width: 7, height: 7)), with: .color(.white), lineWidth: 1.3)
+            }
+            var roll = Path(); roll.move(to: f.screen(r.line[0])); for p in r.line.dropFirst() { roll.addLine(to: f.screen(p)) }
+            ctx.stroke(roll, with: .color(leaf), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+        }
+        var flag = Path(); flag.move(to: cup); flag.addLine(to: CGPoint(x: cup.x, y: cup.y - 15))
+        ctx.stroke(flag, with: .color(.white), lineWidth: 1.6)
+        var cloth = Path(); cloth.move(to: CGPoint(x: cup.x, y: cup.y - 15)); cloth.addLine(to: CGPoint(x: cup.x + 9, y: cup.y - 12)); cloth.addLine(to: CGPoint(x: cup.x, y: cup.y - 9)); cloth.closeSubpath()
+        ctx.fill(cloth, with: .color(Color(red: 1, green: 0.35, blue: 0.31)))
+        ctx.fill(Path(ellipseIn: CGRect(x: cup.x - 2.5, y: cup.y - 2.5, width: 5, height: 5)), with: .color(.white))
+        ctx.fill(Path(ellipseIn: CGRect(x: b.x - 4.5, y: b.y - 4.5, width: 9, height: 9)), with: .color(.white))
+        ctx.stroke(Path(ellipseIn: CGRect(x: b.x - 4.5, y: b.y - 4.5, width: 9, height: 9)), with: .color(.black), lineWidth: 1)
     }
 }
 struct WatchSyncTag: View {

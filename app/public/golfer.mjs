@@ -3,7 +3,7 @@
 import { Shared } from './checkin.mjs';
 import { WatchLink } from './watch-link.mjs';
 import { watchScore } from './watch-score.mjs';
-import { coursePack, takeQueued } from './watch-pack.mjs';
+import { coursePack, takeQueued, groundPack } from './watch-pack.mjs';
 import { html, useState, useEffect, useRef, useMemo } from './vendor/preact.js';
 import { icon } from './icons.mjs';
 import { LocHelp } from './loc.mjs';
@@ -134,7 +134,14 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   const live = gps.point && !gps.far ? gps.point : onHoleNow?.at || null, you = live || drag || teeSpot, pin = pinFor(hole, H, flags, view), flag = pinAt(H, pin);
   // The watch works on its own from this: the course, today's pins, the tees and the trouble on each hole.
   const pinKey = JSON.stringify([flags, view?.pins, view?.pinsCrowd, view?.today]);
-  const watchPack = useMemo(() => companion && !memory ? coursePack(map, { tee, units: unit(), phone, teeSpots: h => teeSpots(map, h, fixed), cup: h => pinAt(map.holes[h - 1], pinFor(h, map.holes[h - 1], flags, view)), hazards: (h, from) => R.hazards(map, map.holes[h - 1], from), rate: R.rateOf }) : null, [companion, map, tee.name, phone, fixed, pinKey]);
+  const watchPack = useMemo(() => companion && !memory ? coursePack(map, { tee, units: unit(), phone, teeSpots: h => teeSpots(map, h, fixed), cup: h => pinAt(map.holes[h - 1], pinFor(h, map.holes[h - 1], flags, view)), pinFrom: h => pinFor(h, map.holes[h - 1], flags, view)?.src, hazards: (h, from) => R.hazards(map, map.holes[h - 1], from), rate: R.rateOf }) : null, [companion, map, tee.name, phone, fixed, pinKey]);
+  // Each green's slope goes to the watch once a course, so it reads putts the same way this phone does.
+  useEffect(() => {
+    if (!companion?.ground || memory || !map.ground) return; let on = true;
+    Promise.all(map.holes.map(h => { const c = ground.green(h.hole, cupOf(h)); return c?.ready ? c.ready.then(v => v?.smooth || null, () => null) : Promise.resolve(c?.value?.smooth || null); }))
+      .then(gs => { const p = on && groundPack(map.id, gs); if (p) companion.ground(p); });
+    return () => { on = false; };
+  }, [companion, map.id]);
   // What was entered on the watch while this phone was asleep: newest edit of each hole wins.
   const fresh = useRef(null); fresh.current = { r, playing, started, over, cur, moveOn, put };
   useEffect(() => {
@@ -282,7 +289,7 @@ export function Golfer({ joinCode = null, locateNow = false, api, map: course, d
   const watchLike = companion ? like?.(watchYou, watchFlag) : null;
   return html`<${Root()} class="golfer ${wide ? 'a-wide' : ''} ${index ? 'a-open' : ''}" data-tab=${tab}>${companion && html`<${WatchLink} companion=${companion} pack=${watchPack} snapshot=${{
       courseId: String(map.id), players: r?.players || ['You'], tee: tee.name, start: r?.start || 1, plan: r?.plan || map.holes.length,
-      roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(),
+      roundId: String(r?.id || `${map.id}-${me?.id || 'solo'}`), course: map.name, hole: watchHole, par: watchH.par, active: playing && started, finished: over, units: unit(), strict,
       onGreen: watchGreen.on, greenFeet: Math.round(dist(watchYou, watchFlag) * 3.28084), greenMetres: +dist(watchYou, watchFlag).toFixed(1), front: watchGreen.front, middle: R.show(dist(watchYou, watchFlag)), back: watchGreen.back, playsLike: watchLike ? R.show(watchLike.metres) : null, source: watchLive ? 'Phone location' : hole === watchHole && drag ? 'Manual position' : 'Tee estimate', wind: air ? `${Math.round(air.mph)} mph ${air.side || ''}`.trim() : null, waiting: me?.waiting || 0,
       location: { kind: gps.point && !gps.far ? 'gps' : memory && watchLive ? 'simulated' : hole === watchHole && drag ? 'manual' : gps.on && !gps.far ? 'updating' : 'tee', fixAt: gps.point && !gps.far ? gps.at : null, accuracy: gps.accuracy ?? null }, nextHolePrompt: moved === next && next !== 19 ? moved : null, courseConnected: !!me,
       roundTime: view?.now || Date.now(), remaining: clock?.left ?? null,

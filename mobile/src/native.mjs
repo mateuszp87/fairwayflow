@@ -57,6 +57,7 @@ if (Capacitor.getPlatform() === 'ios') {
     listen(handler) { receiveCommand = handler; return () => { if (receiveCommand === handler) receiveCommand = null; }; },
     course(pack) { Watch.course({ pack }).catch(() => {}); },
     library(packs) { Watch.library({ packs }).catch(() => {}); },
+    ground(pack) { Watch.ground({ pack }).catch(() => {}); },
     startWatch() { Watch.startWatch().catch(() => {}); },
     async pending() { const out = await Watch.pending().catch(() => null); return Array.isArray(out?.items) ? out.items : []; },
     ack(ids) { return Watch.ack({ ids }); },
