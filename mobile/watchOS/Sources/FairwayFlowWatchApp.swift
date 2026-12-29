@@ -472,7 +472,7 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         if let pen { fields["pen"] = pen }
         fields["skipped"] = skipped
         queue("score", hole: n, fields)
-        notice = reachable ? "" : "Saved on your watch. It goes to your iPhone when they reconnect."
+        notice = reachable ? "" : "Saved on watch"
         if strokes < h.par {
             let cheer = WatchCelebration(strokes: strokes, par: h.par, hole: n); celebration = cheer
             WKInterfaceDevice.current().play(.success)
@@ -860,7 +860,7 @@ struct WatchHolePage: View {
     // The layup number: how far to hit to leave 100 to the middle of the green.
     private func layup(_ middle: Double, _ u: String) -> String? {
         let hundred = u == "metres" ? 100.0 : 91.44
-        return middle > hundred + 40 ? "\(Course.shown(middle - hundred, u))" : nil
+        return middle > hundred + 80 ? "\(Course.shown(middle - hundred, u))" : nil
     }
     private func playsLine(_ like: Int, _ wind: String?) -> String { wind.map { "Plays like \(like) · \($0)" } ?? "Plays like \(like)" }
     private func side(_ label: String, _ m: Double?, _ u: String) -> some View {
@@ -971,6 +971,7 @@ struct WatchScorePage: View {
     @State private var sand: Int?
     @State private var pen: Int?
     @State private var editing = true
+    @State private var statsOpen = false
     private var n: Int { model.shownHole }
     private var par: Int { model.hole(n)?.par ?? 4 }
     private var used: Int { (putts ?? 0) + (chips ?? 0) + (sand ?? 0) + (pen ?? 0) }
@@ -1008,7 +1009,7 @@ struct WatchScorePage: View {
                                 .accessibilityLabel("\(k) putts")
                         }
                     }
-                    NavigationLink { WatchStats(par: par, strokes: strokes, putts: putts, fairway: $fairway, green: $green, chips: $chips, sand: $sand, pen: $pen) } label: {
+                    Button { statsOpen = true } label: {
                         HStack { Text("More stats").font(.footnote); Spacer(); Text(statsLine).font(.caption2).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption2) }.padding(.vertical, 4)
                     }.buttonStyle(.plain)
                     if used > strokes { Text("Putts and shots add up to more than \(strokes).").font(.caption2).foregroundStyle(.orange) }
@@ -1021,6 +1022,7 @@ struct WatchScorePage: View {
                 WatchSyncTag()
             }
         }
+        .sheet(isPresented: $statsOpen) { WatchStats(par: par, strokes: strokes, putts: putts, fairway: $fairway, green: $green, chips: $chips, sand: $sand, pen: $pen) }
         .onAppear { load() }
         .onChange(of: n) { _, _ in load() }
         .onChange(of: model.round?.scores[String(n)]) { _, _ in if !editing { load() } }
@@ -1286,7 +1288,9 @@ struct WatchBirdie: View {
                 Text("Hole \(cheer.hole) · Par \(cheer.par) · saved").font(.caption2).foregroundStyle(.secondary)
                 Spacer()
             }.foregroundStyle(.white).padding(.top, 26)
-            VStack { HStack { Spacer(); Button(action: close) { Image(systemName: "xmark") }.buttonStyle(.plain).frame(width: 36, height: 36).accessibilityLabel("Close") }; Spacer() }
-        }.ignoresSafeArea().onAppear { WKInterfaceDevice.current().play(.success); withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) { appeared = true } }.accessibilityElement(children: .contain)
+        }
+        // No close button over the clock: it closes by itself, or with a tap anywhere.
+        .contentShape(Rectangle()).onTapGesture { close() }.accessibilityAddTraits(.isButton).accessibilityHint("Closes")
+        .ignoresSafeArea().onAppear { WKInterfaceDevice.current().play(.success); withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) { appeared = true } }.accessibilityElement(children: .contain)
     }
 }
