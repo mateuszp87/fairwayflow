@@ -28,6 +28,14 @@ final class WatchWalkthroughTests: XCTestCase {
         if reveal(e) { e.tap() } else if reveal(e, up: false) { e.tap() } else { XCTFail("Could not find: \(what)"); shot("MISSING \(what)") }
     }
     func next(_ times: Int = 1) { for _ in 0..<times { let n = app.buttons["demo.next"]; if n.waitForExistence(timeout: 3) { n.tap() } else { XCTFail("demo.next missing") }; Thread.sleep(forTimeInterval: 1.0) } }
+    // Tap, then make sure the next screen came up; the simulator sometimes drops the first tap.
+    func tapUntil(_ e: XCUIElement, shows next: XCUIElement, _ what: String) {
+        for _ in 0..<3 {
+            if reveal(e) || reveal(e, up: false) { e.tap() }
+            if next.waitForExistence(timeout: 5) { return }
+        }
+        XCTFail("No next screen after: \(what)"); shot("STUCK \(what)")
+    }
     func page() { let p = app.buttons["demo.page"]; if p.waitForExistence(timeout: 3) { p.tap() } else { XCTFail("demo.page missing") }; Thread.sleep(forTimeInterval: 1.0) }
     func back() {
         let b = app.buttons["BackButton"]
@@ -38,14 +46,15 @@ final class WatchWalkthroughTests: XCTestCase {
     func testWholeRound() {
         app.launchEnvironment["FF_DEMO"] = "1"
         app.launch()
-        shot("Home: start a round", wait: 2.5)
+        _ = app.buttons["Start round"].waitForExistence(timeout: 30)
+        shot("Home: start a round", wait: 4)
 
         // Start: tees and the rules-round switch
-        tap(app.buttons["Start round"], "Start round")
-        shot("Pick tees")
         let rules = app.switches["rules"]
+        tapUntil(app.buttons["Start round"], shows: rules, "Start round")
+        shot("Pick tees")
         if rules.waitForExistence(timeout: 3) { rules.tap(); shot("Rules round on"); rules.tap(); shot("Rules round off") } else { XCTFail("rules switch missing") }
-        tap(button("Two/Three"), "Two/Three tees")
+        tapUntil(button("Two/Three"), shows: button("Score hole 1"), "Two/Three tees")
         shot("Hole 1 from the tee", wait: 2.5)
         crown(true, 0.4); shot("Hole 1: trouble and layup")
         _ = reveal(app.buttons["Next hole"], up: false)
