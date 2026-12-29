@@ -10,7 +10,7 @@ export function watchScore(action, previous = {}, par = 4) {
     const n = action[key]; if (n !== null && (!Number.isInteger(n) || n < 0 || n > Math.min(10, action.strokes))) return null;
     out[key] = n;
   }
-  for (const [key, choices] of [['fairway', ['hit','miss','left','right','short']], ['green', ['hit','miss','left','right','short','long']]]) if (Object.hasOwn(action,key)) {
+  for (const [key, choices] of [['fairway', ['hit','miss','left','right','short','long']], ['green', ['hit','miss','left','right','short','long']]]) if (Object.hasOwn(action,key)) {
     const value = action[key]; if (value !== null && !choices.includes(value)) return null;
     out[key] = key === 'fairway' && par === 3 ? null : value;
   }

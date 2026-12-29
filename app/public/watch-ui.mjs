@@ -6,7 +6,7 @@ import { Hill } from './walkers.mjs';
 import { watchDraft, watchSteps, watchScore, scoreName } from './watch-score.mjs';
 const tabs = [['play','flag','Play'],['score','clipboard-list','Score'],['pace','clock','Pace'],['more','menu','More']];
 const Icon = ({name}) => html`<span class="ic" aria-hidden="true" dangerouslySetInnerHTML=${{__html:icon(name)}}/>`;
-const summary = (key, v) => v === null || v === undefined ? 'Skipped' : key === 'fairway' ? ({hit:'Hit',miss:'Missed',left:'Left',right:'Right',short:'Short'}[v]) : key === 'green' ? v === 'hit' ? 'Yes' : 'No' : v;
+const summary = (key, v) => v === null || v === undefined ? 'Skipped' : key === 'fairway' ? ({hit:'Hit',miss:'Missed',left:'Left',right:'Right',short:'Short',long:'Long'}[v]) : key === 'green' ? v === 'hit' ? 'Yes' : 'No' : v;
 export function Watch({ link, started, size = 'regular', film = false }) {
   const [,refresh]=useState(0),[tab,setTab]=useState('play'),[detail,setDetail]=useState(null),[draft,setDraft]=useState(()=>watchDraft(null,4)),[step,setStep]=useState(0),[note,setNote]=useState(''),[confirm,setConfirm]=useState(false),[cheer,setCheer]=useState(null),[now,setNow]=useState(Date.now()),[pending,setPending]=useState(false),[report,setReport]=useState(null),[face,setFace]=useState(false);
   const body=useRef(),previous=useRef(null),crown=useRef(null);
