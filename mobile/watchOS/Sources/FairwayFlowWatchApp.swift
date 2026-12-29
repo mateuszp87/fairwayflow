@@ -519,7 +519,7 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         saveRound(); viewing = nil; askedFor = nil
         queue("start", hole: 1, ["course": c.id, "tee": tee, "start": 1, "rules": rules])
         locator.start(); workout.start()
-        notice = "Round started. Your iPhone opens it next time you look at it."
+        notice = "Round started"
     }
     func endRound() {
         guard var r = round else { return }
