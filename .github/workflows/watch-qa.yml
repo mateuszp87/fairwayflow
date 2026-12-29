@@ -58,6 +58,7 @@ jobs:
           sleep 2; kill -INT $REC; sleep 6
           grep -E "error|failed|passed|Could not find|MISSING|XCTAssert|Test Case" qa/test-full.txt | tail -120 > qa/test-log.txt
           tail -30 qa/test-full.txt >> qa/test-log.txt
+          mkdir -p qa/crashes; find ~/Library/Logs/DiagnosticReports -name "*FairwayFlow*" -mmin -60 -exec cp {} qa/crashes/ \; 2>/dev/null; ls qa/crashes >> qa/test-log.txt
           xcrun xcresulttool export attachments --path qa/run.xcresult --output-path qa/shots >> qa/test-log.txt 2>&1 || echo "no attachments export" >> qa/test-log.txt
           ls -la qa qa/shots | head -80
           exit 0
