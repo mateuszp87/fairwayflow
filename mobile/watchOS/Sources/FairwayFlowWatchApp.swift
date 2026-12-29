@@ -478,6 +478,12 @@ func ordinal(_ n: Int) -> String { let t = n % 100; let s = (11...13).contains(t
 func toPar(_ d: Int) -> String { d == 0 ? "E" : d > 0 ? "+\(d)" : "\(d)" }
 func scoreName(_ n: Int, _ par: Int) -> String { n == 1 ? "Hole in one" : n <= par - 3 ? "Albatross" : n == par - 2 ? "Eagle" : n == par - 1 ? "Birdie" : n == par ? "Par" : n == par + 1 ? "Bogey" : n == par + 2 ? "Double bogey" : "\(toPar(n - par))" }
 
+// Double Tap (Series 9, Ultra 2 and later) presses the main button of a screen.
+struct PrimaryTap: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(watchOS 11.0, *) { content.handGestureShortcut(.primaryAction) } else { content }
+    }
+}
 struct BigButton: View {
     var title: String; var icon: String? = nil; var tint: Color = forest; var action: () -> Void
     var body: some View {
@@ -595,18 +601,19 @@ struct WatchPickTee: View {
 // MARK: Page 1: the hole
 struct WatchHoleTitle: View {
     @EnvironmentObject var model: WatchStore
+    @Environment(\.isLuminanceReduced) private var dim
     var live: Bool
     var body: some View {
         let n = model.shownHole
         HStack {
-            circle("chevron.left", "Previous hole") { model.look(-1) }
+            if dim { Color.clear.frame(width: 34, height: 34) } else { circle("chevron.left", "Previous hole") { model.look(-1) } }
             Spacer(minLength: 2)
             VStack(spacing: 0) {
                 HStack(spacing: 4) { Text("Hole \(n)").font(.headline); Circle().fill(live ? leaf : .orange).frame(width: 6, height: 6).accessibilityLabel(live ? "Watch GPS" : "No GPS yet") }
                 Text(detail(n)).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 2)
-            circle("chevron.right", "Next hole") { model.look(1) }
+            if dim { Color.clear.frame(width: 34, height: 34) } else { circle("chevron.right", "Next hole") { model.look(1) } }
         }
     }
     private func detail(_ n: Int) -> String {
@@ -625,6 +632,7 @@ struct WatchHoleTitle: View {
 struct WatchHolePage: View {
     @EnvironmentObject var model: WatchStore
     @EnvironmentObject var locator: Locator
+    @Environment(\.isLuminanceReduced) private var dim
     var body: some View {
         ScrollView {
             VStack(spacing: 4) {
@@ -642,7 +650,7 @@ struct WatchHolePage: View {
                     }
                     if let s = model.phoneNow, !g.on, let like = s.playsLike { Text(playsLine(like, s.wind)).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) }
                     if !at.live { Text(locator.off ? "Location is off for Fairway Flow" : "From the tee until GPS is found").font(.caption2).foregroundStyle(.orange) }
-                    ForEach(Course.trouble(h, at.point).prefix(3)) { t in
+                    if !dim { ForEach(Course.trouble(h, at.point).prefix(3)) { t in
                         HStack(spacing: 6) {
                             RoundedRectangle(cornerRadius: 3).fill(t.water ? water : tan).frame(width: 9, height: 9)
                             Text("\(t.water ? "Water" : "Bunker") \(t.side)").font(.caption2)
@@ -652,12 +660,23 @@ struct WatchHolePage: View {
                         .padding(.horizontal, 10).padding(.vertical, 5).background(panel, in: RoundedRectangle(cornerRadius: 12))
                         .accessibilityLabel("\(t.water ? "Water" : "Bunker") \(t.side), \(Course.shown(t.reach, u)) to reach, \(Course.shown(t.clear, u)) to clear")
                     }
-                    if !Course.trouble(h, at.point).isEmpty { Text("Reach · clear. From the map, not a promise a shot is safe.").font(.system(size: 10)).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-                    if model.viewing != nil, let r = model.round { BigButton(title: "Back to hole \(r.hole)", tint: control) { model.viewing = nil } }
+                    }
+                    if !dim, !g.on, let lay = layup(g.middle, u) {
+                        HStack { Text("Leave 100 in").font(.caption2); Spacer(); Text(lay).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(leaf) }
+                            .padding(.horizontal, 10).padding(.vertical, 5).background(panel, in: RoundedRectangle(cornerRadius: 12))
+                            .accessibilityLabel("Hit \(lay) to leave 100 \(u) to the pin")
+                    }
+                    if !dim && !Course.trouble(h, at.point).isEmpty { Text("Reach · clear. From the map, not a promise a shot is safe.").font(.system(size: 10)).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                    if !dim, model.viewing != nil, let r = model.round { BigButton(title: "Back to hole \(r.hole)", tint: control) { model.viewing = nil } }
                     WatchSyncTag()
                 }
             }
         }
+    }
+    // The layup number: how far to hit to leave 100 to the middle of the green.
+    private func layup(_ middle: Double, _ u: String) -> String? {
+        let hundred = u == "metres" ? 100.0 : 91.44
+        return middle > hundred + 40 ? "\(Course.shown(middle - hundred, u))" : nil
     }
     private func playsLine(_ like: Int, _ wind: String?) -> String { wind.map { "Plays like \(like) · \($0)" } ?? "Plays like \(like)" }
     private func side(_ label: String, _ m: Double?, _ u: String) -> some View {
@@ -672,7 +691,7 @@ struct WatchSyncTag: View {
     @EnvironmentObject var model: WatchStore
     var body: some View {
         if !model.reachable && model.waiting > 0 {
-            Text("iPhone away · \(model.waiting) to sync").font(.caption2).foregroundStyle(.orange).padding(.horizontal, 8).padding(.vertical, 3).background(Color.orange.opacity(0.15), in: Capsule())
+            Label("iPhone away · \(model.waiting) waiting", systemImage: "iphone").font(.caption2).foregroundStyle(.secondary).padding(.horizontal, 8).padding(.vertical, 3).background(Color.white.opacity(0.12), in: Capsule())
         }
     }
 }
@@ -725,12 +744,15 @@ struct WatchScorePage: View {
                                 .accessibilityLabel("\(k) putts")
                         }
                     }
-                    NavigationLink { WatchStats(par: par, fairway: $fairway, green: $green, chips: $chips, sand: $sand, pen: $pen) } label: {
+                    NavigationLink { WatchStats(par: par, strokes: strokes, putts: putts, fairway: $fairway, green: $green, chips: $chips, sand: $sand, pen: $pen) } label: {
                         HStack { Text("More stats").font(.footnote); Spacer(); Text(statsLine).font(.caption2).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption2) }.padding(.vertical, 4)
                     }.buttonStyle(.plain)
                     if used > strokes { Text("Putts and shots add up to more than \(strokes).").font(.caption2).foregroundStyle(.orange) }
-                    BigButton(title: "Save hole \(n)") { model.save(hole: n, strokes: strokes, fairway: fairway, green: green, chips: chips, putts: putts, sand: sand, pen: pen); editing = false }
-                        .disabled(used > strokes).opacity(used > strokes ? 0.5 : 1)
+                    BigButton(title: "Save hole \(n)") {
+                        model.save(hole: n, strokes: strokes, fairway: par > 3 ? fairway : nil, green: green ?? inferredGreen(strokes, putts, par), chips: chips, putts: putts, sand: sand, pen: pen)
+                        WKInterfaceDevice.current().play(.success); editing = false
+                    }
+                        .disabled(used > strokes).opacity(used > strokes ? 0.5 : 1).modifier(PrimaryTap())
                 }
                 WatchSyncTag()
             }
@@ -743,18 +765,27 @@ struct WatchScorePage: View {
         var parts: [String] = []
         if let p = s.putts { parts.append(p == 1 ? "1 putt" : "\(p) putts") }
         if let f = s.fairway { parts.append(f == "hit" ? "Fairway hit" : "Fairway \(f)") }
-        if let g = s.green { parts.append(g == "hit" ? "Green in reg" : "Missed green") }
+        if let g = s.green { parts.append(g == "hit" ? "Green in reg" : g == "miss" ? "Missed green" : "Missed \(g)") }
         return parts.joined(separator: " · ")
     }
     private var statsLine: String {
-        [fairway.map { $0 == "hit" ? "FW" : "FW \($0.prefix(1).uppercased())" }, green.map { $0 == "hit" ? "GIR" : "No GIR" }].compactMap { $0 }.joined(separator: " · ")
+        let g = green ?? inferredGreen(strokes, putts, par)
+        return [par > 3 ? fairway.map { $0 == "hit" ? "FW" : "FW \($0.prefix(1).uppercased())" } : nil, g.map { $0 == "hit" ? "GIR" : "No GIR" }].compactMap { $0 }.joined(separator: " · ")
     }
     private func step(_ icon: String, _ name: String, _ action: @escaping () -> Void) -> some View {
         Button(action: { action(); WKInterfaceDevice.current().play(.click) }) { Image(systemName: icon).font(.title3.weight(.bold)).frame(width: 44, height: 44).background(control, in: Circle()) }.buttonStyle(.plain).accessibilityLabel(name)
     }
 }
+// On in regulation is strokes minus putts at most par minus two. A putt from the fringe
+// counts as a putt, so this can call a fringe two-putt a green hit; the golfer can change it.
+func inferredGreen(_ strokes: Int, _ putts: Int?, _ par: Int) -> String? {
+    guard let putts, putts > 0 || strokes <= par - 2 else { return nil }
+    return strokes - putts <= par - 2 ? "hit" : nil
+}
 struct WatchStats: View {
     let par: Int
+    var strokes: Int = 4
+    var putts: Int? = nil
     @Binding var fairway: String?
     @Binding var green: String?
     @Binding var chips: Int?
@@ -766,10 +797,19 @@ struct WatchStats: View {
             VStack(alignment: .leading, spacing: 6) {
                 if par > 3 {
                     Text("Fairway").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                    HStack(spacing: 4) { pick("left", "arrow.left", "Left"); pick("hit", "checkmark", "Hit"); pick("right", "arrow.right", "Right"); pick("short", "arrow.down", "Short") }
+                    pick("long", "arrow.up", "Long").frame(maxWidth: .infinity)
+                    HStack(spacing: 4) { pick("left", "arrow.left", "Left"); pick("hit", "checkmark", "Hit"); pick("right", "arrow.right", "Right") }
+                    pick("short", "arrow.down", "Short").frame(maxWidth: .infinity)
                 }
-                Text("Green in regulation").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                HStack(spacing: 4) { choice("Yes", green == "hit") { green = green == "hit" ? nil : "hit" }; choice("No", green == "miss") { green = green == "miss" ? nil : "miss" } }
+                if inferredGreen(strokes, putts, par) == "hit" && (green == nil || green == "hit") {
+                    Label("Green in regulation", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(leaf)
+                    Text("From your strokes and putts.").font(.caption2).foregroundStyle(.secondary)
+                } else {
+                    Text(putts == nil ? "Green" : "Missed the green? Where").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    side("long", "Long").frame(maxWidth: .infinity)
+                    HStack(spacing: 4) { side("left", "Left"); side("hit", "On"); side("right", "Right") }
+                    side("short", "Short").frame(maxWidth: .infinity)
+                }
                 count("Chips", $chips); count("Sand", $sand); count("Penalties", $pen)
                 BigButton(title: "Done") { dismiss() }
             }
@@ -778,6 +818,10 @@ struct WatchStats: View {
     private func pick(_ key: String, _ icon: String, _ name: String) -> some View {
         Button { fairway = fairway == key ? nil : key } label: { Image(systemName: icon).font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 36) }
             .buttonStyle(.plain).background(fairway == key ? forest : control, in: RoundedRectangle(cornerRadius: 10)).accessibilityLabel("Fairway \(name)")
+    }
+    private func side(_ key: String, _ label: String) -> some View {
+        Button { green = green == key ? nil : key } label: { Text(label).font(.footnote.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 32) }
+            .buttonStyle(.plain).background(green == key ? forest : control, in: RoundedRectangle(cornerRadius: 10)).accessibilityLabel(key == "hit" ? "On the green" : "Missed \(label.lowercased())")
     }
     private func choice(_ label: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(label).font(.headline).frame(maxWidth: .infinity, minHeight: 36) }.buttonStyle(.plain).background(on ? forest : control, in: RoundedRectangle(cornerRadius: 10))
@@ -962,7 +1006,7 @@ struct WatchDone: View {
 }
 
 struct WatchCelebration { let id = UUID(); var strokes: Int; var par: Int; var hole: Int
-    var title: String { strokes == 1 ? "Hole in one!" : strokes <= par - 3 ? "Albatross!" : strokes == par - 2 ? "Eagle!" : "Birdie!" }
+    var title: String { strokes == 1 ? "Hole in one" : strokes <= par - 3 ? "Albatross" : strokes == par - 2 ? "Eagle" : "Birdie" }
 }
 struct WatchBirdie: View {
     var cheer: WatchCelebration
@@ -971,15 +1015,14 @@ struct WatchBirdie: View {
     @State private var appeared = false
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color(red: 0.12, green: 0.31, blue: 0.25)
-            Image("CelebrationHill").resizable().scaledToFit().frame(maxWidth: .infinity).offset(y: appeared || reduceMotion ? 0 : 50).opacity(0.9)
+            Color.black
             VStack(spacing: 4) {
-                Text(String(cheer.strokes)).font(.system(size: 50, weight: .bold, design: .rounded)).frame(width: 80, height: 80).overlay(Circle().stroke(Color(red: 0.94, green: 0.64, blue: 0.53), lineWidth: 4)).scaleEffect(appeared || reduceMotion ? 1 : 1.6)
+                Text(String(cheer.strokes)).font(.system(size: 50, weight: .bold, design: .rounded)).frame(width: 80, height: 80).overlay(Circle().stroke(Color.white, lineWidth: 2)).scaleEffect(appeared || reduceMotion ? 1 : 1.15)
                 Text(cheer.title).font(.title2.bold()).minimumScaleFactor(0.6)
-                Text("Hole \(cheer.hole) · saved").font(.caption2).padding(.horizontal, 7).padding(.vertical, 1).background(.black.opacity(0.3), in: Capsule())
+                Text("Hole \(cheer.hole) · Par \(cheer.par) · saved").font(.caption2).foregroundStyle(.secondary)
                 Spacer()
             }.foregroundStyle(.white).padding(.top, 26)
             VStack { HStack { Spacer(); Button(action: close) { Image(systemName: "xmark") }.buttonStyle(.plain).frame(width: 36, height: 36).accessibilityLabel("Close") }; Spacer() }
-        }.ignoresSafeArea().onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.7)) { appeared = true } }.accessibilityElement(children: .contain)
+        }.ignoresSafeArea().onAppear { WKInterfaceDevice.current().play(.success); withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) { appeared = true } }.accessibilityElement(children: .contain)
     }
 }
