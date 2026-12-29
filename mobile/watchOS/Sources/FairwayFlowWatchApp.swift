@@ -316,6 +316,7 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     @Published var nextAsk: Int?
     @Published var viewing: Int?
     @Published var openPlay = UUID()
+    @Published var page = 0  // 0 the hole, 1 the score, 2 the round
     @Published var waiting = 0
     let locator = Locator()
     let workout = Workout()
@@ -664,11 +665,10 @@ struct Panel<Content: View>: View {
 struct WatchHome: View {
     @EnvironmentObject var model: WatchStore
     @EnvironmentObject var locator: Locator
-    @State private var tab = 0
     var body: some View {
         Group {
             if model.active, model.course != nil {
-                TabView(selection: $tab) {
+                TabView(selection: $model.page) {
                     WatchHolePage().tag(0)
                     WatchScorePage().tag(1)
                     WatchRoundPage().tag(2)
@@ -684,9 +684,9 @@ struct WatchHome: View {
             if !model.notice.isEmpty { Text(model.notice).font(.caption2).multilineTextAlignment(.center).padding(.horizontal, 6).padding(.vertical, 3).background(panel, in: Capsule()) }
         }
         .onAppear { model.refresh() }
-        .onChange(of: model.openPlay) { _, _ in tab = 0 }
+        .onChange(of: model.openPlay) { _, _ in model.page = 0 }
         .onChange(of: locator.fix) { _, _ in model.moved() }
-        .onChange(of: model.round?.hole) { _, _ in tab = 0 }
+        .onChange(of: model.round?.hole) { _, _ in model.page = 0 }
         .onChange(of: model.notice) { _, value in
             guard !value.isEmpty else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if model.notice == value { model.notice = "" } }
@@ -694,11 +694,18 @@ struct WatchHome: View {
         .sheet(isPresented: Binding(get: { model.nextAsk != nil }, set: { if !$0 { model.nextAsk = nil } })) { WatchNextAsk().environmentObject(model).environmentObject(locator) }
         .overlay { if let cheer = model.celebration { WatchBirdie(cheer: cheer) { model.celebration = nil } } }
         .overlay(alignment: .bottomLeading) {
-            if Demo.on { Button { model.demoNext() } label: { Text("Walk ›").font(.system(size: 10, weight: .semibold)).padding(.horizontal, 6).padding(.vertical, 2).background(Color.white.opacity(0.18), in: Capsule()) }.buttonStyle(.plain).padding(.leading, 14).accessibilityIdentifier("demo.next").accessibilityLabel("Demo walk") }
+            if Demo.on {
+                HStack(spacing: 4) {
+                    Button { model.demoNext() } label: { demoPill("Walk ›") }.buttonStyle(.plain).accessibilityIdentifier("demo.next").accessibilityLabel("Demo walk")
+                    if model.active { Button { model.page = (model.page + 1) % 3 } label: { demoPill("Page ›") }.buttonStyle(.plain).accessibilityIdentifier("demo.page").accessibilityLabel("Demo page") }
+                }.padding(.leading, 14)
+            }
         }
         .background(Color.black)
     }
 }
+
+func demoPill(_ t: String) -> some View { Text(t).font(.system(size: 10, weight: .semibold)).padding(.horizontal, 6).padding(.vertical, 2).background(Color.white.opacity(0.18), in: Capsule()) }
 
 // MARK: Home: the logo, one Start round button, the course you are at
 struct WatchStartHome: View {
@@ -821,6 +828,10 @@ struct WatchHolePage: View {
                     }
                     if let s = model.phoneNow, !g.on, !model.strict, let like = s.playsLike { Text(playsLine(like, s.wind)).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) }
                     if !at.live { Text(locator.off ? "Location is off for Fairway Flow" : "From the tee until GPS is found").font(.caption2).foregroundStyle(.orange) }
+                    // Scoring one tap away from the yards: the Crown only scrolls a long page.
+                    if !dim, model.viewing == nil {
+                        BigButton(title: "Score hole \(model.shownHole)", icon: "pencil") { model.page = 1 }.padding(.top, 2)
+                    }
                     if !dim { ForEach(Course.trouble(h, at.point).prefix(3)) { t in
                         HStack(spacing: 6) {
                             RoundedRectangle(cornerRadius: 3).fill(t.water ? water : tan).frame(width: 9, height: 9)
@@ -890,13 +901,12 @@ struct WatchPuttRead: View {
             if let r = read {
                 let w = Putt.words(r)
                 Text("\(Int(r.feet.rounded())) ft").font(.system(size: 28, weight: .bold, design: .rounded)).accessibilityIdentifier("putt.feet")
-                Text("\(w.hill) · \(w.line)").font(.footnote.weight(.semibold)).foregroundStyle(leaf).multilineTextAlignment(.center).accessibilityIdentifier("putt.words")
-                if let b = w.brk { Text(b).font(.caption2).foregroundStyle(.secondary) }
+                Text(w.line).font(.footnote.weight(.semibold)).foregroundStyle(leaf).multilineTextAlignment(.center).accessibilityIdentifier("putt.words")
+                Text([w.hill, w.brk].compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
             } else { Text("Reading the green…").font(.caption2).foregroundStyle(.secondary) }
             if placed != nil { Button("Use my GPS spot") { placed = nil }.font(.caption2).buttonStyle(.plain).foregroundStyle(leaf) }
-            else { Text("From your GPS spot. Tap the green to move the ball.").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-            Text(pinWords(hole.pin)).font(.caption2).foregroundStyle(.secondary)
-            Text("A guide from survey data").font(.system(size: 10)).foregroundStyle(.secondary)
+            else { Text("Tap the green to move the ball").font(.system(size: 10)).foregroundStyle(.secondary) }
+            Text("\(pinWords(hole.pin)) · survey guide").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .task(id: ball.allSatisfy(\.isFinite) ? "\(hole.hole):\(Int((ball[0] * 2).rounded())):\(Int((ball[1] * 2).rounded()))" : "\(hole.hole)") {
             let g = grid, b = ball, c = hole.cup
@@ -909,12 +919,13 @@ struct WatchPuttRead: View {
         if let first = pts.first { green.move(to: first); for p in pts.dropFirst() { green.addLine(to: p) }; green.closeSubpath() }
         // High ground lighter, low ground darker, from the survey heights.
         var cells: [(CGRect, Double)] = [], lo = Double.infinity, hi = -Double.infinity
-        for y in stride(from: 0.0, to: size.height, by: 6) { for x in stride(from: 0.0, to: size.width, by: 6) {
-            let z = grid.height(f.course(CGPoint(x: x + 3, y: y + 3))); cells.append((CGRect(x: x, y: y, width: 6.5, height: 6.5), z)); lo = min(lo, z); hi = max(hi, z)
+        for y in stride(from: 0.0, to: size.height, by: 5) { for x in stride(from: 0.0, to: size.width, by: 5) {
+            let c = CGPoint(x: x + 2.5, y: y + 2.5), z = grid.height(f.course(c)); cells.append((CGRect(x: x, y: y, width: 5.5, height: 5.5), z))
+            if green.contains(c) { lo = min(lo, z); hi = max(hi, z) }
         } }
         ctx.drawLayer { layer in
             layer.clip(to: green)
-            for (r, z) in cells { let t = hi > lo ? (z - lo) / (hi - lo) : 0.5; layer.fill(Path(r), with: .color(Color(red: 0.11 + 0.30 * t, green: 0.29 + 0.38 * t, blue: 0.20 + 0.30 * t))) }
+            for (r, z) in cells { let t = hi > lo ? max(0, min(1, (z - lo) / (hi - lo))) : 0.5; layer.fill(Path(r), with: .color(Color(red: 0.08 + 0.42 * t, green: 0.22 + 0.55 * t, blue: 0.15 + 0.40 * t))) }
         }
         ctx.stroke(green, with: .color(.white.opacity(0.45)), lineWidth: 1)
         let b = f.screen(ball), cup = f.screen(hole.cup)

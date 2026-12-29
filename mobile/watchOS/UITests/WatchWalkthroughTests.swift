@@ -28,6 +28,7 @@ final class WatchWalkthroughTests: XCTestCase {
         if reveal(e) { e.tap() } else if reveal(e, up: false) { e.tap() } else { XCTFail("Could not find: \(what)"); shot("MISSING \(what)") }
     }
     func next(_ times: Int = 1) { for _ in 0..<times { let n = app.buttons["demo.next"]; if n.waitForExistence(timeout: 3) { n.tap() } else { XCTFail("demo.next missing") }; Thread.sleep(forTimeInterval: 1.0) } }
+    func page() { let p = app.buttons["demo.page"]; if p.waitForExistence(timeout: 3) { p.tap() } else { XCTFail("demo.page missing") }; Thread.sleep(forTimeInterval: 1.0) }
     func back() {
         let b = app.buttons["BackButton"]
         if b.exists { b.tap() } else if app.navigationBars.buttons.count > 0 { app.navigationBars.buttons.element(boundBy: 0).tap() } else { app.swipeRight() }
@@ -62,8 +63,7 @@ final class WatchWalkthroughTests: XCTestCase {
         tap(button("Use my GPS spot"), "Use my GPS spot"); shot("Back to the GPS spot", wait: 3)
 
         // Score hole 1: par, 1 putt, tee shot long, missed short, a sand shot
-        tap(button("Save hole 1"), "Save hole 1 (score page)")
-        _ = reveal(app.staticTexts["Hole 1 · Par 4"], up: false, tries: 2)
+        tap(button("Score hole 1"), "Score hole 1")
         shot("Score page, hole 1")
         tap(app.buttons["One more stroke"], "One more stroke"); shot("5 strokes")
         tap(app.buttons["One fewer stroke"], "One fewer stroke"); shot("Back to 4")
@@ -76,7 +76,6 @@ final class WatchWalkthroughTests: XCTestCase {
         tap(button("Save hole 1"), "Save hole 1"); shot("Hole 1 saved", wait: 2)
 
         // Walk to the 2nd tee: it asks before moving on
-        _ = reveal(app.buttons["demo.next"], up: false, tries: 1)
         next(); shot("Walking off the green")
         next(); shot("On the 2nd tee: it asks", wait: 2.5)
         tap(button("Go to hole 2"), "Go to hole 2"); shot("Hole 2 from the tee", wait: 2)
@@ -84,7 +83,7 @@ final class WatchWalkthroughTests: XCTestCase {
         next(); shot("Hole 2: on the green", wait: 4)
 
         // Birdie on hole 2: on in 2, two putts, so it knows the green was hit
-        tap(button("Save hole 2"), "Save hole 2 (score page)")
+        tap(button("Score hole 2"), "Score hole 2")
         tap(app.buttons["One fewer stroke"], "One fewer stroke"); shot("4 on a par 5")
         tap(app.buttons["2 putts"], "2 putts")
         tap(button("More stats"), "More stats"); shot("Green in regulation worked out", wait: 2)
@@ -93,9 +92,7 @@ final class WatchWalkthroughTests: XCTestCase {
         shot("Birdie", wait: 0.6); shot("After the birdie", wait: 3.5)
 
         // The round page: card, shot tracking, messages, end
-        tap(app.buttons["End round"], "Round page")
-        _ = reveal(app.staticTexts["Front 9"], up: false, tries: 3)
-        shot("Round page: card")
+        page(); shot("Round page: card", wait: 2)
         tap(button("Mark shot"), "Mark shot"); shot("Mark shot")
         if app.buttons["Done"].waitForExistence(timeout: 2) { app.buttons["Done"].tap() }
         tap(button("Messages"), "Messages"); shot("Messages"); back()
