@@ -35,6 +35,8 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
+          # Keep the watch app on screen between taps (the default goes back to the clock after 2 minutes).
+          xcrun simctl spawn "$UDID" defaults write com.apple.Carousel ReturnToClockTimeout -int 3600 || true
       - name: Build for testing
         working-directory: mobile/watchOS
         run: |

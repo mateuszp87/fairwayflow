@@ -337,6 +337,8 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
             pack = d.pack; library = [d.pack]; demoGround = d.ground; demoSpots = d.spots
             for key in ["ff.round", "ff.outbox"] { defaults.removeObject(forKey: key) }
             demoAt = -1; demoNext()
+            // No golf workout in demo mode, so ask to stay in front longer between taps.
+            DispatchQueue.main.async { WKExtension.shared().isFrontmostTimeoutExtended = true }
             return
         }
         round = load("ff.round"); pack = load("ff.pack"); library = load("ff.library") ?? []
