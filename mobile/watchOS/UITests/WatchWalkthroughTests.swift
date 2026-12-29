@@ -25,9 +25,12 @@ final class WatchWalkthroughTests: XCTestCase {
         return e.exists && e.isHittable
     }
     func tap(_ e: XCUIElement, _ what: String) {
+        front()
         if reveal(e) { e.tap() } else if reveal(e, up: false) { e.tap() } else { XCTFail("Could not find: \(what)"); shot("MISSING \(what)") }
     }
-    func next(_ times: Int = 1) { for _ in 0..<times { let n = app.buttons["demo.next"]; if n.waitForExistence(timeout: 3) { n.tap() } else { XCTFail("demo.next missing") }; Thread.sleep(forTimeInterval: 1.0) } }
+    // If the watch went back to the clock, bring the app to the front again (as raising your wrist does).
+    func front() { if app.state != .runningForeground { app.activate(); Thread.sleep(forTimeInterval: 2) } }
+    func next(_ times: Int = 1) { for _ in 0..<times { front(); let n = app.buttons["demo.next"]; if n.waitForExistence(timeout: 3) { n.tap() } else { XCTFail("demo.next missing") }; Thread.sleep(forTimeInterval: 1.0) } }
     // Tap, then make sure the next screen came up; the simulator sometimes drops the first tap.
     func tapUntil(_ e: XCUIElement, shows next: XCUIElement, _ what: String) {
         for _ in 0..<3 {
