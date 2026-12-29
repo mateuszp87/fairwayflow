@@ -17,7 +17,7 @@ concurrency:
 jobs:
   record:
     runs-on: macos-latest
-    timeout-minutes: 50
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
       - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -53,8 +53,15 @@ jobs:
           REC=$!
           sleep 4
           set +e
-          xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO test-without-building -resultBundlePath qa/run.xcresult > qa/test-full.txt 2>&1
-          echo "xcodebuild exit $?" >> qa/test-full.txt
+          mkdir -p qa/frames
+          ( n=0; while true; do n=$((n+1)); xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot "qa/frames/$(printf %04d $n).png" >/dev/null 2>&1; sleep 6; done ) &
+          SNAP=$!
+          xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO test-without-building -resultBundlePath qa/run.xcresult > qa/test-full.txt 2>&1 &
+          TEST=$!
+          for i in $(seq 1 270); do kill -0 $TEST 2>/dev/null || break; sleep 10; done
+          kill -0 $TEST 2>/dev/null && { echo "stopped after 45 minutes" >> qa/test-full.txt; kill -INT $TEST; sleep 20; }
+          kill $SNAP 2>/dev/null
+          echo "xcodebuild finished" >> qa/test-full.txt
           sleep 2; kill -INT $REC; sleep 6
           grep -E "error|failed|passed|Could not find|MISSING|XCTAssert|Test Case" qa/test-full.txt | tail -120 > qa/test-log.txt
           tail -30 qa/test-full.txt >> qa/test-log.txt

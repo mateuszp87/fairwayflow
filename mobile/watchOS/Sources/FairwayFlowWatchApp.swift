@@ -691,7 +691,7 @@ struct WatchHome: View {
         .sheet(isPresented: Binding(get: { model.nextAsk != nil }, set: { if !$0 { model.nextAsk = nil } })) { WatchNextAsk().environmentObject(model).environmentObject(locator) }
         .overlay { if let cheer = model.celebration { WatchBirdie(cheer: cheer) { model.celebration = nil } } }
         .overlay(alignment: .bottomLeading) {
-            if Demo.on { Button { model.demoNext() } label: { Color.white.opacity(0.03).frame(width: 18, height: 18) }.buttonStyle(.plain).accessibilityIdentifier("demo.next").accessibilityLabel("Demo next spot") }
+            if Demo.on { Button { model.demoNext() } label: { Text("Walk ›").font(.system(size: 10, weight: .semibold)).padding(.horizontal, 6).padding(.vertical, 2).background(Color.white.opacity(0.18), in: Capsule()) }.buttonStyle(.plain).padding(.leading, 14).accessibilityIdentifier("demo.next").accessibilityLabel("Demo walk") }
         }
         .background(Color.black)
     }

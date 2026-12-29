@@ -18,7 +18,8 @@ final class WatchWalkthroughTests: XCTestCase {
     func button(_ label: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch }
     // Scrolling on the watch is the Digital Crown: down the page, then on to the next page.
     func crown(_ down: Bool, _ amount: Double = 0.3) { XCUIDevice.shared.rotateDigitalCrown(delta: down ? amount : -amount); Thread.sleep(forTimeInterval: 0.6) }
-    func reveal(_ e: XCUIElement, up: Bool = true, tries: Int = 10) -> Bool {
+    func reveal(_ e: XCUIElement, up: Bool = true, tries: Int = 4) -> Bool {
+        if e.exists && e.isHittable { return true }
         var i = 0
         while !(e.exists && e.isHittable) && i < tries { crown(up); i += 1 }
         return e.exists && e.isHittable
