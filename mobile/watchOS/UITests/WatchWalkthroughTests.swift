@@ -16,9 +16,11 @@ final class WatchWalkthroughTests: XCTestCase {
         a.name = String(format: "%02d %@", step, name); a.lifetime = .keepAlways; add(a)
     }
     func button(_ label: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch }
-    func reveal(_ e: XCUIElement, up: Bool = true, tries: Int = 8) -> Bool {
+    // Scrolling on the watch is the Digital Crown: down the page, then on to the next page.
+    func crown(_ down: Bool, _ amount: Double = 0.3) { XCUIDevice.shared.rotateDigitalCrown(delta: down ? amount : -amount); Thread.sleep(forTimeInterval: 0.6) }
+    func reveal(_ e: XCUIElement, up: Bool = true, tries: Int = 10) -> Bool {
         var i = 0
-        while !(e.exists && e.isHittable) && i < tries { up ? app.swipeUp() : app.swipeDown(); Thread.sleep(forTimeInterval: 0.7); i += 1 }
+        while !(e.exists && e.isHittable) && i < tries { crown(up); i += 1 }
         return e.exists && e.isHittable
     }
     func tap(_ e: XCUIElement, _ what: String) {
@@ -43,17 +45,17 @@ final class WatchWalkthroughTests: XCTestCase {
         if rules.waitForExistence(timeout: 3) { rules.tap(); shot("Rules round on"); rules.tap(); shot("Rules round off") } else { XCTFail("rules switch missing") }
         tap(button("Two/Three"), "Two/Three tees")
         shot("Hole 1 from the tee", wait: 2.5)
-        app.swipeUp(); shot("Hole 1: trouble and layup")
+        crown(true, 0.4); shot("Hole 1: trouble and layup")
         _ = reveal(app.buttons["Next hole"], up: false)
         tap(app.buttons["Next hole"], "Next hole"); shot("Looking at hole 2")
         tap(button("Back to hole 1"), "Back to hole 1"); shot("Back on hole 1")
 
         // Walk the hole
         next(); shot("Hole 1: 152 out", wait: 2)
-        app.swipeUp(); shot("Hole 1: from the fairway, scrolled")
+        crown(true, 0.4); shot("Hole 1: from the fairway, scrolled")
         _ = reveal(app.buttons["Next hole"], up: false)
         next(); shot("On the green: putt read", wait: 4)
-        app.swipeUp(); shot("Putt read, scrolled")
+        crown(true, 0.4); shot("Putt read, scrolled")
         let green = app.otherElements["green.read"]
         if green.exists { green.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.75)).tap(); shot("Ball moved by a tap", wait: 3) }
         tap(button("Use my GPS spot"), "Use my GPS spot"); shot("Back to the GPS spot", wait: 3)
@@ -100,7 +102,7 @@ final class WatchWalkthroughTests: XCTestCase {
         let ends = app.buttons.matching(NSPredicate(format: "label == 'End round'"))
         if ends.count > 0 { ends.element(boundBy: ends.count - 1).tap() }
         shot("Round done", wait: 2.5)
-        app.swipeUp(); shot("Round done, scrolled")
+        crown(true, 0.4); shot("Round done, scrolled")
 
         // A rules round: yards only, no putt read
         tap(button("New round"), "New round"); shot("Home again")
