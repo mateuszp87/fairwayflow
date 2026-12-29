@@ -37,7 +37,14 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
       - name: Build for testing
         working-directory: mobile/watchOS
-        run: xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build-for-testing 2>&1 | tail -40
+        run: |
+          mkdir -p qa
+          set +e
+          xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build-for-testing > qa/build-full.txt 2>&1
+          echo "build exit $?" >> qa/build-full.txt
+          grep -E " error: |BUILD (SUCCEEDED|FAILED)|TEST BUILD|build exit" qa/build-full.txt | sort -u | head -60 > qa/build-errors.txt
+          cat qa/build-errors.txt
+          exit 0
       - name: Record the walkthrough
         working-directory: mobile/watchOS
         run: |
@@ -55,9 +62,10 @@ jobs:
           ls -la qa qa/shots | head -80
           exit 0
       - name: Save to the qa-recordings branch
+        if: always()
         working-directory: mobile/watchOS/qa
         run: |
-          rm -rf run.xcresult
+          rm -rf run.xcresult build-full.txt
           git init -q && git checkout -q -b qa-recordings
           git config user.name "watch-qa" && git config user.email "watch-qa@users.noreply.github.com"
           echo "Watch walkthrough for ${{ github.sha }} on $(date -u)" > README.txt
