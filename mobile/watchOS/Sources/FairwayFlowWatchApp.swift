@@ -184,7 +184,7 @@ enum Putt {
             if abs(turn) > 1.2 { break }
         }
         guard let b = best, b.miss <= 0.4 else { return PuttRead(feet: d * 3.28084, rise: rise, aim: nil, line: [ball, cup], steep: true) }
-        let aim = tan(b.turn) * d // metres right of the hole, minus for left
+        let aim = Foundation.tan(b.turn) * d // metres right of the hole, minus for left
         return PuttRead(feet: d * 3.28084, rise: rise, aim: aim, line: b.line, steep: abs(aim) > 2.4)
     }
     // In words a person would use. Never more exact than the survey is.
