@@ -118,6 +118,7 @@ struct GroundPack: Codable { var v: Int?; var id: String; var step: Double; var 
 struct GreenGrid {
     let x0: Double, y0: Double, step: Double, w: Int, h: Int, z: [Double]
     func height(_ p: [Double]) -> Double {
+        guard p.count >= 2, p[0].isFinite, p[1].isFinite, w >= 2, h >= 2, z.count >= w * h else { return z.first ?? 0 }
         let fx = max(0, min(Double(w) - 1.001, (p[0] - x0) / step - 0.5)), fy = max(0, min(Double(h) - 1.001, (p[1] - y0) / step - 0.5))
         let x = Int(fx.rounded(.down)), y = Int(fy.rounded(.down)), u = fx - Double(x), v = fy - Double(y), i = y * w + x
         return (z[i] * (1 - u) + z[i + 1] * u) * (1 - v) + (z[i + w] * (1 - u) + z[i + w + 1] * u) * v
@@ -146,7 +147,7 @@ enum Putt {
     // Roll a ball over the green at an everyday speed, then change the aim until it drops.
     static func read(_ g: GreenGrid, ball: [Double], cup: [Double], stimp: Double = 9.5) -> PuttRead? {
         let slow = (1.83 * 1.83) / (2 * stimp * 0.3048), d = hypot(cup[0] - ball[0], cup[1] - ball[1]), way = atan2(cup[1] - ball[1], cup[0] - ball[0]), rise = g.height(cup) - g.height(ball)
-        if d < 0.3 { return nil }
+        if d < 0.3 || !d.isFinite || !rise.isFinite { return nil }
         let pass = (2 * slow * 0.4).squareRoot(), ux = cos(way), uy = sin(way)
         struct Roll { var there: Bool; var off: Double; var v: Double; var line: [[Double]] }
         func roll(_ turn: Double, _ speed: Double) -> Roll {
@@ -154,7 +155,7 @@ enum Putt {
             var line: [[Double]] = [[x, y]]; let dt = 0.02
             for i in 0..<900 {
                 let (tx, ty) = g.tilt([x, y]), v = hypot(vx, vy)
-                if v < 0.05 && i > 0 { break }
+                if (v < 0.05 && i > 0) || !v.isFinite || v == 0 { break }
                 vx -= (tx * G * 5) / 7 * dt + (vx / v) * slow * dt; vy -= (ty * G * 5) / 7 * dt + (vy / v) * slow * dt
                 x += vx * dt; y += vy * dt
                 let along = (x - ball[0]) * ux + (y - ball[1]) * uy, off = (y - ball[1]) * ux - (x - ball[0]) * uy
@@ -864,7 +865,7 @@ struct GreenFrame {
     init(ball: [Double], cup: [Double], size: CGSize) {
         let dx = cup[0] - ball[0], dy = cup[1] - ball[1], d = max(0.5, hypot(dx, dy))
         fx = dx / d; fy = dy / d; c = [(ball[0] + cup[0]) / 2, (ball[1] + cup[1]) / 2]
-        scale = min(size.width / 10, size.height / (d + 4)); mid = CGPoint(x: size.width / 2, y: size.height / 2)
+        scale = max(0.5, min(size.width / 10, size.height / (d + 4))); mid = CGPoint(x: size.width / 2, y: size.height / 2)
     }
     // Ball at the bottom, hole at the top.
     func screen(_ p: [Double]) -> CGPoint { let x = p[0] - c[0], y = p[1] - c[1]; return CGPoint(x: mid.x + (x * -fy + y * fx) * scale, y: mid.y - (x * fx + y * fy) * scale) }
@@ -897,7 +898,7 @@ struct WatchPuttRead: View {
             Text(pinWords(hole.pin)).font(.caption2).foregroundStyle(.secondary)
             Text("A guide from survey data").font(.system(size: 10)).foregroundStyle(.secondary)
         }
-        .task(id: "\(hole.hole):\(Int((ball[0] * 2).rounded())):\(Int((ball[1] * 2).rounded()))") {
+        .task(id: ball.allSatisfy(\.isFinite) ? "\(hole.hole):\(Int((ball[0] * 2).rounded())):\(Int((ball[1] * 2).rounded()))" : "\(hole.hole)") {
             let g = grid, b = ball, c = hole.cup
             read = await Task.detached(priority: .userInitiated) { Putt.read(g, ball: b, cup: c) }.value
         }

@@ -65,7 +65,9 @@ jobs:
           sleep 2; kill -INT $REC; sleep 6
           grep -E "error|failed|passed|Could not find|MISSING|XCTAssert|Test Case" qa/test-full.txt | tail -120 > qa/test-log.txt
           tail -30 qa/test-full.txt >> qa/test-log.txt
-          mkdir -p qa/crashes; find ~/Library/Logs/DiagnosticReports -name "*FairwayFlow*" -mmin -60 -exec cp {} qa/crashes/ \; 2>/dev/null; ls qa/crashes >> qa/test-log.txt
+          sleep 15; mkdir -p qa/crashes; find ~/Library/Logs/DiagnosticReports -mmin -90 \( -name "*FairwayFlow*" -o -name "*Jetsam*" \) -exec cp {} qa/crashes/ \; 2>/dev/null; ls qa/crashes >> qa/test-log.txt
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 60m --style compact --predicate 'process == "FairwayFlowWatch" AND (messageType == fault OR messageType == error OR eventMessage CONTAINS[c] "fatal")' > qa/app-log.txt 2>&1 || true
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 60m --style compact --predicate 'eventMessage CONTAINS[c] "FairwayFlowWatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "jetsam")' > qa/system-log.txt 2>&1 || true
           xcrun xcresulttool export attachments --path qa/run.xcresult --output-path qa/shots >> qa/test-log.txt 2>&1 || echo "no attachments export" >> qa/test-log.txt
           ls -la qa qa/shots | head -80
           exit 0
