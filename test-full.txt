@@ -1,0 +1,103 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination id=2FB3329A-A658-4930-8A43-35FA7C27485A -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO "-only-testing:FairwayFlowWatchUITests/WatchWalkthroughTests" test-without-building -resultBundlePath qa/run.xcresult
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGNING_REQUIRED = NO
+
+Writing result bundle at path:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-31 09:17:33.194115+0000 FairwayFlowWatchUITests-Runner[6235:24331] [SceneConfiguration] Info.plist contained no UIScene configuration dictionary (looking for configuration named "Default Configuration")
+2026-12-31 09:17:33.253850+0000 FairwayFlowWatchUITests-Runner[6235:24331] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-12-31 09:17:35.052.
+Test Suite 'FairwayFlowWatchUITests.xctest' started at 2026-12-31 09:17:35.053.
+Test Suite 'WatchWalkthroughTests' started at 2026-12-31 09:17:35.053.
+Test Case '-[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound]' started.
+    t =     0.00s Start Test at 2026-12-31 09:17:35.054
+    t =     0.04s Set Up
+    t =     0.04s Open com.drewmanley.fairwayflow.watchkitapp
+    t =     0.04s     Launch com.drewmanley.fairwayflow.watchkitapp
+    t =     0.04s         Waiting for system app quiescence
+2026-12-31 09:17:35.431 xcodebuild[5710:22826] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:17:35.431 xcodebuild[5710:22826] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.57s         Setting up automation session
+    t =     4.72s         Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =     6.11s Waiting 30.0s for "Start round" Button to exist
+    t =     7.12s     Checking `Expect predicate `existsNoRetry == 1` for object "Start round" Button`
+    t =     7.12s         Checking existence of `"Start round" Button`
+    t =    15.53s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    15.82s Added attachment named '01 Home: start a round'
+    t =    15.82s Checking existence of `"Start round" Button`
+    t =    16.14s Find the "Start round" Button
+    t =    17.36s Tap "Start round" Button
+    t =    17.36s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    17.36s     Find the "Start round" Button
+    t =    17.50s     Check for interrupting elements affecting "Start round" Button
+    t =    17.57s     Synthesize event
+    t =    17.97s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    18.30s Waiting 5.0s for "rules" Switch to exist
+    t =    19.33s     Checking `Expect predicate `existsNoRetry == 1` for object "rules" Switch`
+    t =    19.33s         Checking existence of `"rules" Switch`
+    t =    20.77s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    20.82s Added attachment named '02 Pick tees'
+    t =    20.82s Waiting 3.0s for "rules" Switch to exist
+    t =    21.83s     Checking `Expect predicate `existsNoRetry == 1` for object "rules" Switch`
+    t =    21.83s         Checking existence of `"rules" Switch`
+    t =    21.95s Tap "rules" Switch
+    t =    21.95s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    21.95s     Find the "rules" Switch
+    t =    21.97s     Check for interrupting elements affecting "rules" Switch
+    t =    21.99s     Synthesize event
+    t =    22.29s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    23.75s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    23.79s Added attachment named '03 Rules round on'
+    t =    23.79s Tap "rules" Switch
+    t =    23.79s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    23.80s     Find the "rules" Switch
+    t =    23.82s     Check for interrupting elements affecting "rules" Switch
+    t =    23.84s     Synthesize event
+    t =    24.13s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    25.59s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    25.63s Added attachment named '04 Rules round off'
+    t =    25.63s Checking existence of `Button (First Match)`
+    t =    25.66s Find the Button (First Match)
+    t =    25.70s Checking existence of `"Two/Three, 5,886 yd" Button`
+    t =    25.74s Find the "Two/Three, 5,886 yd" Button
+    t =    25.77s Scrolling digital crown with rotation 0.3 and velocity 0.75
+    t =    32.20s Checking existence of `"Two/Three, 5,886 yd" Button`
+    t =    33.58s Find the "Two/Three, 5,886 yd" Button
+    t =    35.13s Checking existence of `"Two/Three, 5,886 yd" Button`
+    t =    36.18s Find the "Two/Three, 5,886 yd" Button
+    t =    38.95s Tap "Two/Three, 5,886 yd" Button
+    t =    38.95s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    38.95s     Find the "Two/Three, 5,886 yd" Button
+    t =    44.02s     Check for interrupting elements affecting "Two/Three, 5,886 yd" Button
+    t =    44.77s Requesting snapshot of accessibility hierarchy for app with pid 6318
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchWalkthroughTests.swift:37: error: -[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound] : Failed to tap "Two/Three, 5,886 yd" Button: Targeted element Button, {{2.0, 226.0}, {207.0, 50.5}}, label: 'Two/Three, 5,886 yd' is no longer valid after interruption handling. This can happen with UI that auto-dismisses when it loses first-responder status, which may occur as part of interruption handling. A retry-loop around the event may resolve the issue.
+    t =    45.61s Tear Down
+    t =    46.11s Checking for crash reports corresponding to unexpected termination of com.drewmanley.fairwayflow.watchkitapp
+Test Case '-[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound]' failed (66.124 seconds).
+Test Suite 'WatchWalkthroughTests' failed at 2026-12-31 09:18:41.179.
+	 Executed 1 test, with 1 failure (0 unexpected) in 66.124 (66.125) seconds
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:18:41.179.
+	 Executed 1 test, with 1 failure (0 unexpected) in 66.124 (66.126) seconds
+Test Suite 'Selected tests' failed at 2026-12-31 09:18:41.179.
+	 Executed 1 test, with 1 failure (0 unexpected) in 66.124 (66.127) seconds
+2026-12-31 09:19:13.761 xcodebuild[5710:22826] [MT] IDETestOperationsObserverDebug: 107.393 elapsed -- Testing started completed.
+2026-12-31 09:19:13.761 xcodebuild[5710:22826] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:19:13.761 xcodebuild[5710:22826] [MT] IDETestOperationsObserverDebug: 107.393 sec, +107.393 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+Failing tests:
+	WatchWalkthroughTests.testWholeRound()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+xcodebuild finished

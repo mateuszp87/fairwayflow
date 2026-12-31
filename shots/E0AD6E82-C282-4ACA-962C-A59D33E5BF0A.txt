@@ -1,0 +1,1 @@
+Failed to tap "Two/Three, 5,886 yd" Button: Targeted element Button, {{2.0, 226.0}, {207.0, 50.5}}, label: 'Two/Three, 5,886 yd' is no longer valid after interruption handling. This can happen with UI that auto-dismisses when it loses first-responder status, which may occur as part of interruption handling. A retry-loop around the event may resolve the issue.

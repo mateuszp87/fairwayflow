@@ -1,0 +1,6 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-31 09:17:39.759 E  FairwayFlowWatch[6318:60f0] [com.apple.UIKit:SceneConfiguration] Info.plist contained no UIScene configuration dictionary (looking for configuration named "Default Configuration")
+2026-12-31 09:17:40.148 E  FairwayFlowWatch[6318:60f0] [com.apple.watchkit:default] -[WKExtension setFrontmostTimeoutExtended:]:168: frontmostTimeoutExtended is no longer supported
+2026-12-31 09:17:40.148 E  FairwayFlowWatch[6318:60f0] [com.apple.wcd:WC] WCSession has not been activated
+2026-12-31 09:17:51.735 E  FairwayFlowWatch[6318:60f0] [com.apple.Accessibility:AXRuntimeCommon] Unknown client: FairwayFlowWatch

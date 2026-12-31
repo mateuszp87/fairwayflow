@@ -1,0 +1,53 @@
+Watch: Apple Watch Ultra 3 (49mm) · text: 
+Test Case '-[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound]' started.
+2026-12-31 09:17:35.431 xcodebuild[5710:22826] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchWalkthroughTests.swift:37: error: -[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound] : Failed to tap "Two/Three, 5,886 yd" Button: Targeted element Button, {{2.0, 226.0}, {207.0, 50.5}}, label: 'Two/Three, 5,886 yd' is no longer valid after interruption handling. This can happen with UI that auto-dismisses when it loses first-responder status, which may occur as part of interruption handling. A retry-loop around the event may resolve the issue.
+Test Case '-[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound]' failed (66.124 seconds).
+Test Suite 'WatchWalkthroughTests' failed at 2026-12-31 09:18:41.179.
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:18:41.179.
+Test Suite 'Selected tests' failed at 2026-12-31 09:18:41.179.
+    t =    36.18s Find the "Two/Three, 5,886 yd" Button
+    t =    38.95s Tap "Two/Three, 5,886 yd" Button
+    t =    38.95s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    38.95s     Find the "Two/Three, 5,886 yd" Button
+    t =    44.02s     Check for interrupting elements affecting "Two/Three, 5,886 yd" Button
+    t =    44.77s Requesting snapshot of accessibility hierarchy for app with pid 6318
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchWalkthroughTests.swift:37: error: -[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound] : Failed to tap "Two/Three, 5,886 yd" Button: Targeted element Button, {{2.0, 226.0}, {207.0, 50.5}}, label: 'Two/Three, 5,886 yd' is no longer valid after interruption handling. This can happen with UI that auto-dismisses when it loses first-responder status, which may occur as part of interruption handling. A retry-loop around the event may resolve the issue.
+    t =    45.61s Tear Down
+    t =    46.11s Checking for crash reports corresponding to unexpected termination of com.drewmanley.fairwayflow.watchkitapp
+Test Case '-[FairwayFlowWatchUITests.WatchWalkthroughTests testWholeRound]' failed (66.124 seconds).
+Test Suite 'WatchWalkthroughTests' failed at 2026-12-31 09:18:41.179.
+	 Executed 1 test, with 1 failure (0 unexpected) in 66.124 (66.125) seconds
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:18:41.179.
+	 Executed 1 test, with 1 failure (0 unexpected) in 66.124 (66.126) seconds
+Test Suite 'Selected tests' failed at 2026-12-31 09:18:41.179.
+	 Executed 1 test, with 1 failure (0 unexpected) in 66.124 (66.127) seconds
+2026-12-31 09:19:13.761 xcodebuild[5710:22826] [MT] IDETestOperationsObserverDebug: 107.393 elapsed -- Testing started completed.
+2026-12-31 09:19:13.761 xcodebuild[5710:22826] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:19:13.761 xcodebuild[5710:22826] [MT] IDETestOperationsObserverDebug: 107.393 sec, +107.393 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+Failing tests:
+	WatchWalkthroughTests.testWholeRound()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+xcodebuild finished
+Exported 12 attachments for: WatchWalkthroughTests/testWholeRound():
+File: 5BE613E6-1BE2-4D51-A184-05AA306564B9.png, suggested name: "04 Rules round off_0_903156BB-A5C0-42A7-B887-4DAE267D69DB.png"
+File: 62C3BC54-9D95-40F9-9D4D-09D801D406C1, suggested name: "UI Snapshot 2026-12-31 at 09.17.58 AM"
+File: 122D6990-21F8-4913-A821-483E72772B1C, suggested name: "Synthesized Event 2026-12-31 at 09.17.59 AM"
+File: 2BA0B664-DF37-4FBA-9B1C-961E49F07C6F.png, suggested name: "03 Rules round on_0_32FB225A-5155-45E0-89D8-993BB1454092.png"
+File: 3210244C-4D7D-48A4-A6C5-3FB3871BC944, suggested name: "UI Snapshot 2026-12-31 at 09.17.57 AM"
+File: C1200A0D-6454-4829-B321-8BB60C8083D1, suggested name: "Synthesized Event 2026-12-31 at 09.17.57 AM"
+File: D25E4841-52B6-4254-9084-764BE7C18529.png, suggested name: "02 Pick tees_0_0BE1305A-60DD-4C35-90C0-BB5607937CD7.png"
+File: 55DB83AA-1628-492F-9CD9-CF13A63436ED, suggested name: "UI Snapshot 2026-12-31 at 09.17.52 AM"
+File: BC7231D9-48E2-47FC-B57A-1D956355362F, suggested name: "Synthesized Event 2026-12-31 at 09.17.53 AM"
+File: A30D3D2A-11C7-4433-B1AE-5AB3CC77EE27.png, suggested name: "01 Home start a round_0_D54D3D88-191F-454A-A81C-1BD0086F10C4.png"
+File: FE11C2C0-DB8C-4618-A7B7-B5FB9879F3BC.mp4, suggested name: "Screen Recording 2026-12-31 at 09.17.35 AM.mp4"
+File: E0AD6E82-C282-4ACA-962C-A59D33E5BF0A.txt, suggested name: "Complete Issue Description.txt"
+
+Generated manifest file with attachment details: /Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/shots/manifest.json
