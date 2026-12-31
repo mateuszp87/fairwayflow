@@ -1,0 +1,53 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2FB3329A-A658-4930-8A43-35FA7C27485A",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "711684DE-7355-4241-8BE8-BC15FB90173C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "004 Home · scroll 3_0_A6D4A8A7-B2CB-4B3B-BC46-F9D5BFD10E03.png",
+        "timestamp" : 1798708680.48
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2FB3329A-A658-4930-8A43-35FA7C27485A",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "61E1133C-1DF1-4472-AE2E-EF6F2726A322.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "003 Home · scroll 2_0_91F9371F-EC55-40AF-9880-64B05DD00324.png",
+        "timestamp" : 1798708673.982
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2FB3329A-A658-4930-8A43-35FA7C27485A",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "A719FCC7-48CF-428B-8E3E-A5ED84B9EA20.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "002 Home · scroll 1_0_925DDE8A-AA0E-4F80-A06A-D155D7A1FE93.png",
+        "timestamp" : 1798708667.278
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2FB3329A-A658-4930-8A43-35FA7C27485A",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "86BC4B0B-E48F-4182-A706-320C6FEB4B15.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "001 Home · top_0_4E81DDEF-4454-4846-A4DE-C8E9783684F9.png",
+        "timestamp" : 1798708660.039
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2FB3329A-A658-4930-8A43-35FA7C27485A",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "B9350EAD-59A8-4982-9851-E4124F31FAAF.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-31 at 09.17.29 AM.mp4",
+        "timestamp" : 1798708649.381
+      }
+    ],
+    "testIdentifier" : "WatchScreenTourTests/testEveryScreen()",
+    "testIdentifierURL" : "test://com.apple.xcode/FairwayFlowWatch/FairwayFlowWatchUITests/WatchScreenTourTests/testEveryScreen"
+  }
+]

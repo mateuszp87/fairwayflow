@@ -1,0 +1,47 @@
+Watch: Apple Watch Ultra 3 (49mm) · text: 
+TIMING launch to home: 8.66 s
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' started.
+2026-12-31 09:17:29.848 xcodebuild[4053:16932] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchScreenTourTests.swift:63: error: -[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen] : Failed to application com.drewmanley.fairwayflow.watchkitapp is not running
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' failed (108.250 seconds).
+Test Suite 'WatchScreenTourTests' failed at 2026-12-31 09:19:17.597.
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:19:17.599.
+Test Suite 'Selected tests' failed at 2026-12-31 09:19:17.599.
+    t =    86.69s     Retrying `Tap "Start round" Button` (attempt #2)
+    t =    86.69s         Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    86.69s         Find the "Start round" Button
+    t =    87.73s     Retrying `Tap "Start round" Button` (attempt #3)
+    t =    87.73s         Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    87.73s         Find the "Start round" Button
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchScreenTourTests.swift:63: error: -[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen] : Failed to application com.drewmanley.fairwayflow.watchkitapp is not running
+    t =    88.16s Tear Down
+    t =    88.23s Checking for crash reports corresponding to unexpected termination of com.drewmanley.fairwayflow.watchkitapp
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' failed (108.250 seconds).
+Test Suite 'WatchScreenTourTests' failed at 2026-12-31 09:19:17.597.
+	 Executed 1 test, with 1 failure (0 unexpected) in 108.250 (108.251) seconds
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:19:17.599.
+	 Executed 1 test, with 1 failure (0 unexpected) in 108.250 (108.253) seconds
+Test Suite 'Selected tests' failed at 2026-12-31 09:19:17.599.
+	 Executed 1 test, with 1 failure (0 unexpected) in 108.250 (108.254) seconds
+2026-12-31 09:19:52.132 xcodebuild[4053:16932] [MT] IDETestOperationsObserverDebug: 153.360 elapsed -- Testing started completed.
+2026-12-31 09:19:52.146 xcodebuild[4053:16932] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:19:52.146 xcodebuild[4053:16932] [MT] IDETestOperationsObserverDebug: 153.360 sec, +153.360 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+Failing tests:
+	WatchScreenTourTests.testEveryScreen()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+xcodebuild finished
+Exported 5 attachments for: WatchScreenTourTests/testEveryScreen():
+File: 711684DE-7355-4241-8BE8-BC15FB90173C.png, suggested name: "004 Home · scroll 3_0_A6D4A8A7-B2CB-4B3B-BC46-F9D5BFD10E03.png"
+File: 61E1133C-1DF1-4472-AE2E-EF6F2726A322.png, suggested name: "003 Home · scroll 2_0_91F9371F-EC55-40AF-9880-64B05DD00324.png"
+File: A719FCC7-48CF-428B-8E3E-A5ED84B9EA20.png, suggested name: "002 Home · scroll 1_0_925DDE8A-AA0E-4F80-A06A-D155D7A1FE93.png"
+File: 86BC4B0B-E48F-4182-A706-320C6FEB4B15.png, suggested name: "001 Home · top_0_4E81DDEF-4454-4846-A4DE-C8E9783684F9.png"
+File: B9350EAD-59A8-4982-9851-E4124F31FAAF.mp4, suggested name: "Screen Recording 2026-12-31 at 09.17.29 AM.mp4"
+
+Generated manifest file with attachment details: /Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/shots/manifest.json

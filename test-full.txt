@@ -1,0 +1,90 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination id=2FB3329A-A658-4930-8A43-35FA7C27485A -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO "-only-testing:FairwayFlowWatchUITests/WatchScreenTourTests" test-without-building -resultBundlePath qa/run.xcresult
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGNING_REQUIRED = NO
+
+Writing result bundle at path:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, name:iPhone 17 }
+2026-12-31 09:17:27.114124+0000 FairwayFlowWatchUITests-Runner[4140:17610] [SceneConfiguration] Info.plist contained no UIScene configuration dictionary (looking for configuration named "Default Configuration")
+2026-12-31 09:17:27.170233+0000 FairwayFlowWatchUITests-Runner[4140:17610] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-12-31 09:17:29.345.
+Test Suite 'FairwayFlowWatchUITests.xctest' started at 2026-12-31 09:17:29.346.
+Test Suite 'WatchScreenTourTests' started at 2026-12-31 09:17:29.346.
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' started.
+    t =     0.00s Start Test at 2026-12-31 09:17:29.347
+    t =     0.04s Set Up
+    t =     0.04s Open com.drewmanley.fairwayflow.watchkitapp
+    t =     0.04s     Launch com.drewmanley.fairwayflow.watchkitapp
+    t =     0.04s         Waiting for system app quiescence
+2026-12-31 09:17:29.848 xcodebuild[4053:16932] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-31 09:17:29.849 xcodebuild[4053:16932] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     4.40s         Setting up automation session
+    t =     5.53s         Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =     6.75s Waiting 30.0s for "Start round" Button to exist
+    t =     7.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Start round" Button`
+    t =     7.82s         Checking existence of `"Start round" Button`
+TIMING launch to home: 8.66 s
+    t =     9.69s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    10.69s Added attachment named '001 Home · top'
+    t =    10.69s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    11.23s Scrolling digital crown with rotation 0.22 and velocity 0.75
+    t =    17.33s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    17.80s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    17.93s Added attachment named '002 Home · scroll 1'
+    t =    17.93s Scrolling digital crown with rotation 0.22 and velocity 0.75
+    t =    23.93s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    24.50s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    24.64s Added attachment named '003 Home · scroll 2'
+    t =    24.64s Scrolling digital crown with rotation 0.22 and velocity 0.75
+    t =    30.63s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    31.09s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    31.13s Added attachment named '004 Home · scroll 3'
+    t =    31.14s Scrolling digital crown with rotation 0.22 and velocity 0.75
+    t =    37.13s Find the Target Application 'com.drewmanley.fairwayflow.watchkitapp'
+    t =    37.77s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    43.76s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    49.76s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    55.75s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    61.73s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    67.73s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    73.71s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    79.70s Scrolling digital crown with rotation -0.22 and velocity 0.75
+    t =    85.69s Tap "Start round" Button
+    t =    85.69s     Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    85.69s     Find the "Start round" Button
+    t =    86.69s     Retrying `Tap "Start round" Button` (attempt #2)
+    t =    86.69s         Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    86.69s         Find the "Start round" Button
+    t =    87.73s     Retrying `Tap "Start round" Button` (attempt #3)
+    t =    87.73s         Wait for com.drewmanley.fairwayflow.watchkitapp to idle
+    t =    87.73s         Find the "Start round" Button
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchScreenTourTests.swift:63: error: -[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen] : Failed to application com.drewmanley.fairwayflow.watchkitapp is not running
+    t =    88.16s Tear Down
+    t =    88.23s Checking for crash reports corresponding to unexpected termination of com.drewmanley.fairwayflow.watchkitapp
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' failed (108.250 seconds).
+Test Suite 'WatchScreenTourTests' failed at 2026-12-31 09:19:17.597.
+	 Executed 1 test, with 1 failure (0 unexpected) in 108.250 (108.251) seconds
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:19:17.599.
+	 Executed 1 test, with 1 failure (0 unexpected) in 108.250 (108.253) seconds
+Test Suite 'Selected tests' failed at 2026-12-31 09:19:17.599.
+	 Executed 1 test, with 1 failure (0 unexpected) in 108.250 (108.254) seconds
+2026-12-31 09:19:52.132 xcodebuild[4053:16932] [MT] IDETestOperationsObserverDebug: 153.360 elapsed -- Testing started completed.
+2026-12-31 09:19:52.146 xcodebuild[4053:16932] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:19:52.146 xcodebuild[4053:16932] [MT] IDETestOperationsObserverDebug: 153.360 sec, +153.360 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+Failing tests:
+	WatchScreenTourTests.testEveryScreen()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+xcodebuild finished

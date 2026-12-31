@@ -1,0 +1,2 @@
+** TEST BUILD SUCCEEDED **
+build exit 0

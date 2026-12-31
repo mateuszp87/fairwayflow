@@ -1,0 +1,169 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-31 09:17:19.451 Df testmanagerd[4083:42b5] [com.apple.dt.xctest:Default] Received request to collect crash reports in directories '/Users/runner/Library/Logs/DiagnosticReports', '/Library/Logs/DiagnosticReports' for processes with names 'backboardd', 'DTServiceHub', 'xctest', 'runningboardd', 'testmanagerd', 'debugserver', 'FairwayFlowWatch', 'FairwayFlowWatchUITests-Runner', 'assertiond', 'FairwayFlowWatchUITests', 'Carousel'
+2026-12-31 09:17:31.720 Df runningboardd[1481:445f] [com.apple.runningboard:job_oversize] 'DAAFA9BA-177F-4DCD-A882-54D746554215' Submitting extension overlay (host PID 1548, path /Users/runner/Library/Developer/CoreSimulator/Devices/2FB3329A-A658-4930-8A43-35FA7C27485A/data/Containers/Bundle/Application/49BD855E-8BC7-44A7-9A9F-EDF799D3BFC6/FairwayFlowWatch.app/PlugIns/FairwayFlowShortcut.appex/FairwayFlowShortcut):
+<dictionary: 0x100f28420> { count = 2, transaction: 0, voucher = 0x0, contents =
+	"XPCService" => <dictionary: 0x100f28600> { count = 16, transaction: 0, voucher = 0x0, contents =
+		"_ManagedBy" => <string: 0x100eb2e20> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+		"RunLoopType" => <string: 0x100eb0840> { string cache = 0x0, length = 9, contents = "NSRunLoop" }
+		"Platform" => <int64: 0xab7652c5e154948f>: 9
+		"JoinExistingSession" => <bool: 0x1e61dd490>: false
+		"_SandboxProfile" => <string: 0x100eb14d0> { string cache = 0x0, length = 6, contents = "plugin" }
+		"_LaunchWatchdogTimeOut" => <int64: 0xab7652c5e15494c7>: 0
+		"_AdditionalSubServices" => <dictionary: 0x100f28ae0> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"xpc-session" => <bool: 0x1e61dd470>: true
+		}
+		"_ProcessType" => <string: 0x100eb1080> { string cache = 0x0, length = 8, contents = "AppNonUI" }
+		"_AdditionalProperties" => <dictionary: 0x100f28d20> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"RunningBoard" => <dictionary: 0x100f28d80> { count = 3, transaction: 0, voucher = 0x0, contents =
+				"RunningBoardLaunchedIdentity" => <dictionary: 0x100f286c0> { count = 6, transaction: 0, voucher = 0x0, contents =
+					"TYPE" => <int64: 0xab7652c5e15494e7>: 4
+					"v" => <data: 0x100ee2e80>: { length = 106 bytes, contents = 0x7b226164646974696f6e616c456e7669726f6e6d656e7456... }
+					"h" => <int64: 0xab7652c5e154a4a7>: 1548
+					"i" => <string: 0x100eb3240> { string cache = 0x0, length = 47, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut" }
+					"r" => <int64: 0xab7652c5e15494d7>: 2
+					"H" => <dictionary: 0x100f28a80> { count = 4, transaction: 0, voucher = 0x0, contents =
+						"l" => <string: 0x100eb33f0> { string cache = 0x0, length = 17, contents = "com.apple.chronod" }
+						"t" => <int64: 0xab7652c5e15494d7>: 2
+						"TYPE" => <int64: 0xab7652c5e15494f7>: 6
+						"p" => <int64: 0xab7652c5e15494c7>: 0
+					}
+				}
+				"RunningBoardLaunched" => <bool: 0x1e61dd470>: true
+				"LaunchRequestEndpointIdentifiers" => <dictionary: 0x100f28900> { count = 2, transaction: 0, voucher = 0x0, contents =
+					"com.drewmanley.fairwayflow.watchkitapp.shortcut" => <bool: 0x1e61dd470>: true
+					"com.drewmanley.fairwayflow.watchkitapp.shortcut.xpc-session" => <bool: 0x1e61dd470>: true
+				}
+			}
+		}
+		"EnvironmentVariables" => <dictionary: 0x100f288a0> { count = 2, transaction: 0, voucher = 0x0, contents =
+			"EXTENSION_KIT_EXTENSION_TYPE" => <string: 0x100eb3cc0> { string cache = 0x0, length = 1, contents = "1" }
+			"BSServiceDomains" => <string: 0x100eb06c0> { string cache = 0x0, length = 46, contents = "{"XPCService":{"Services":{"MainService":{}}}}" }
+		}
+		"_OmitSandboxParameters" => <bool: 0x1e61dd490>: false
+		"_AbandonCoalition" => <bool: 0x1e61dd470>: true
+		"_MultipleInstances" => <bool: 0x1e61dd470>: true
+		"ServiceType" => <string: 0x100eb3480> { string cache = 0x0, length = 11, contents = "Application" }
+		"ProgramArguments" => <array: 0x100eb2760> { count = 3, capacity = 8, contents =
+			0: <string: 0x100eb03f0> { string cache = 0x0, length = 237, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/2FB3329A-A658-4930-8A43-35FA7C27485A/data/Containers/Bundle/Application/49BD855E-8BC7-44A7-9A9F-EDF799D3BFC6/FairwayFlowWatch.app/PlugIns/FairwayFlowShortcut.appex/FairwayFlowShortcut" }
+			1: <string: 0x100eb2820> { string cache = 0x0, length = 16, contents = "-LaunchArguments" }
+			2: <string: 0x100eb0e40> { string cache = 0x0, length = 132, contents = "eyJlbmhhbmNlZFNlY3VyaXR5IjpmYWxzZSwic2VydmljZU5hbWUiOiJjb20uZHJld21hbmxleS5mYWlyd2F5Zmxvdy53YXRjaGtpdGFwcC5zaG9ydGN1dCIsInR5cGUiOjF9" }
+		}
+		"_ManagedBy_Services" => <array: 0x100eb38d0> { count = 2, capacity = 8, contents =
+			0: <string: 0x100eb03c0> { string cache = 0x0, length = 47, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut" }
+			1: <string: 0x100eb2b50> { string cache = 0x0, length = 59, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut.xpc-session" }
+		}
+	}
+	"CFBundlePackageType" => <string: 0x100eb0090> { string cache = 0x0, length = 4, contents = "XPC!" }
+}
+2026-12-31 09:17:32.341 Df runningboardd[1481:381a] [com.apple.runningboard:job_oversize] 'DAAFA9BA-177F-4DCD-A882-54D746554215' Submitting extension overlay (host PID 1548, path /Users/runner/Library/Developer/CoreSimulator/Devices/2FB3329A-A658-4930-8A43-35FA7C27485A/data/Containers/Bundle/Application/49BD855E-8BC7-44A7-9A9F-EDF799D3BFC6/FairwayFlowWatch.app/PlugIns/FairwayFlowShortcut.appex/FairwayFlowShortcut):
+<dictionary: 0x100f29380> { count = 2, transaction: 0, voucher = 0x0, contents =
+	"XPCService" => <dictionary: 0x100f292c0> { count = 16, transaction: 0, voucher = 0x0, contents =
+		"_ManagedBy" => <string: 0x100ee4bd0> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+		"RunLoopType" => <string: 0x100ee50e0> { string cache = 0x0, length = 9, contents = "NSRunLoop" }
+		"Platform" => <int64: 0xab7652c5e154948f>: 9
+		"JoinExistingSession" => <bool: 0x1e61dd490>: false
+		"_SandboxProfile" => <string: 0x100ee5080> { string cache = 0x0, length = 6, contents = "plugin" }
+		"_LaunchWatchdogTimeOut" => <int64: 0xab7652c5e15494c7>: 0
+		"_AdditionalSubServices" => <dictionary: 0x100f29560> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"xpc-session" => <bool: 0x1e61dd470>: true
+		}
+		"_ProcessType" => <string: 0x100ee4780> { string cache = 0x0, length = 8, contents = "AppNonUI" }
+		"_AdditionalProperties" => <dictionary: 0x100f294a0> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"RunningBoard" => <dictionary: 0x100f295c0> { count = 3, transaction: 0, voucher = 0x0, contents =
+				"RunningBoardLaunchedIdentity" => <dictionary: 0x100f296e0> { count = 6, transaction: 0, voucher = 0x0, contents =
+					"TYPE" => <int64: 0xab7652c5e15494e7>: 4
+					"v" => <data: 0x100cdc040>: { length = 106 bytes, contents = 0x7b226164646974696f6e616c456e7669726f6e6d656e7456... }
+					"h" => <int64: 0xab7652c5e154a4a7>: 1548
+					"i" => <string: 0x100ee4b70> { string cache = 0x0, length = 47, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut" }
+					"r" => <int64: 0xab7652c5e15494d7>: 2
+					"H" => <dictionary: 0x100f293e0> { count = 4, transaction: 0, voucher = 0x0, contents =
+						"l" => <string: 0x100ee4240> { string cache = 0x0, length = 17, contents = "com.apple.chronod" }
+						"t" => <int64: 0xab7652c5e15494d7>: 2
+						"TYPE" => <int64: 0xab7652c5e15494f7>: 6
+						"p" => <int64: 0xab7652c5e15494c7>: 0
+					}
+				}
+				"RunningBoardLaunched" => <bool: 0x1e61dd470>: true
+				"LaunchRequestEndpointIdentifiers" => <dictionary: 0x100f29620> { count = 2, transaction: 0, voucher = 0x0, contents =
+					"com.drewmanley.fairwayflow.watchkitapp.shortcut" => <bool: 0x1e61dd470>: true
+					"com.drewmanley.fairwayflow.watchkitapp.shortcut.xpc-session" => <bool: 0x1e61dd470>: true
+				}
+			}
+		}
+		"EnvironmentVariables" => <dictionary: 0x100f29440> { count = 2, transaction: 0, voucher = 0x0, contents =
+			"EXTENSION_KIT_EXTENSION_TYPE" => <string: 0x100ee5620> { string cache = 0x0, length = 1, contents = "1" }
+			"BSServiceDomains" => <string: 0x100ee56e0> { string cache = 0x0, length = 46, contents = "{"XPCService":{"Services":{"MainService":{}}}}" }
+		}
+		"_OmitSandboxParameters" => <bool: 0x1e61dd490>: false
+		"_AbandonCoalition" => <bool: 0x1e61dd470>: true
+		"_MultipleInstances" => <bool: 0x1e61dd470>: true
+		"ServiceType" => <string: 0x100ee4f60> { string cache = 0x0, length = 11, contents = "Application" }
+		"_ManagedBy_Services" => <array: 0x100ee55c0> { count = 2, capacity = 8, contents =
+			0: <string: 0x100ee4090> { string cache = 0x0, length = 47, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut" }
+			1: <string: 0x100ee51d0> { string cache = 0x0, length = 59, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut.xpc-session" }
+		}
+		"ProgramArguments" => <array: 0x100ee4ea0> { count = 3, capacity = 8, contents =
+			0: <string: 0x100ee5650> { string cache = 0x0, length = 237, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/2FB3329A-A658-4930-8A43-35FA7C27485A/data/Containers/Bundle/Application/49BD855E-8BC7-44A7-9A9F-EDF799D3BFC6/FairwayFlowWatch.app/PlugIns/FairwayFlowShortcut.appex/FairwayFlowShortcut" }
+			1: <string: 0x100ee5560> { string cache = 0x0, length = 16, contents = "-LaunchArguments" }
+			2: <string: 0x100ee55f0> { string cache = 0x0, length = 132, contents = "eyJlbmhhbmNlZFNlY3VyaXR5IjpmYWxzZSwidHlwZSI6MSwic2VydmljZU5hbWUiOiJjb20uZHJld21hbmxleS5mYWlyd2F5Zmxvdy53YXRjaGtpdGFwcC5zaG9ydGN1dCJ9" }
+		}
+	}
+	"CFBundlePackageType" => <string: 0x100ee56b0> { string cache = 0x0, length = 4, contents = "XPC!" }
+}
+2026-12-31 09:17:32.425 Df runningboardd[1481:38ea] [com.apple.runningboard:job_oversize] 'DAAFA9BA-177F-4DCD-A882-54D746554215' Submitting extension overlay (host PID 1548, path /Users/runner/Library/Developer/CoreSimulator/Devices/2FB3329A-A658-4930-8A43-35FA7C27485A/data/Containers/Bundle/Application/49BD855E-8BC7-44A7-9A9F-EDF799D3BFC6/FairwayFlowWatch.app/PlugIns/FairwayFlowShortcut.appex/FairwayFlowShortcut):
+<dictionary: 0x100f28f60> { count = 2, transaction: 0, voucher = 0x0, contents =
+	"XPCService" => <dictionary: 0x100f295c0> { count = 16, transaction: 0, voucher = 0x0, contents =
+		"_ManagedBy" => <string: 0x100ee4420> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+		"RunLoopType" => <string: 0x100ee5a70> { string cache = 0x0, length = 9, contents = "NSRunLoop" }
+		"Platform" => <int64: 0xab7652c5e154948f>: 9
+		"JoinExistingSession" => <bool: 0x1e61dd490>: false
+		"_SandboxProfile" => <string: 0x100ee57a0> { string cache = 0x0, length = 6, contents = "plugin" }
+		"_LaunchWatchdogTimeOut" => <int64: 0xab7652c5e15494c7>: 0
+		"_AdditionalSubServices" => <dictionary: 0x100f287e0> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"xpc-session" => <bool: 0x1e61dd470>: true
+		}
+		"_ProcessType" => <string: 0x100ee5440> { string cache = 0x0, length = 8, contents = "AppNonUI" }
+		"_AdditionalProperties" => <dictionary: 0x100f297a0> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"RunningBoard" => <dictionary: 0x100f29800> { count = 3, transaction: 0, voucher = 0x0, contents =
+				"RunningBoardLaunchedIdentity" => <dictionary: 0x100f29920> { count = 6, transaction: 0, voucher = 0x0, contents =
+					"TYPE" => <int64: 0xab7652c5e15494e7>: 4
+					"v" => <data: 0x100ce5740>: { length = 106 bytes, contents = 0x7b226164646974696f6e616c456e7669726f6e6d656e7456... }
+					"h" => <int64: 0xab7652c5e154a4a7>: 1548
+					"i" => <string: 0x100ee45d0> { string cache = 0x0, length = 47, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut" }
+					"r" => <int64: 0xab7652c5e15494d7>: 2
+					"H" => <dictionary: 0x100f29620> { count = 4, transaction: 0, voucher = 0x0, contents =
+						"l" => <string: 0x100ee5410> { string cache = 0x0, length = 17, contents = "com.apple.chronod" }
+						"t" => <int64: 0xab7652c5e15494d7>: 2
+						"TYPE" => <int64: 0xab7652c5e15494f7>: 6
+						"p" => <int64: 0xab7652c5e15494c7>: 0
+					}
+				}
+				"RunningBoardLaunched" => <bool: 0x1e61dd470>: true
+				"LaunchRequestEndpointIdentifiers" => <dictionary: 0x100f29980> { count = 2, transaction: 0, voucher = 0x0, contents =
+					"com.drewmanley.fairwayflow.watchkitapp.shortcut" => <bool: 0x1e61dd470>: true
+					"com.drewmanley.fairwayflow.watchkitapp.shortcut.xpc-session" => <bool: 0x1e61dd470>: true
+				}
+			}
+		}
+		"EnvironmentVariables" => <dictionary: 0x100f29740> { count = 2, transaction: 0, voucher = 0x0, contents =
+			"EXTENSION_KIT_EXTENSION_TYPE" => <string: 0x100ee5e00> { string cache = 0x0, length = 1, contents = "1" }
+			"BSServiceDomains" => <string: 0x100ee4de0> { string cache = 0x0, length = 46, contents = "{"XPCService":{"Services":{"MainService":{}}}}" }
+		}
+		"_OmitSandboxParameters" => <bool: 0x1e61dd490>: false
+		"_AbandonCoalition" => <bool: 0x1e61dd470>: true
+		"_MultipleInstances" => <bool: 0x1e61dd470>: true
+		"ServiceType" => <string: 0x100ee5530> { string cache = 0x0, length = 11, contents = "Application" }
+		"ProgramArguments" => <array: 0x100ee5d70> { count = 3, capacity = 8, contents =
+			0: <string: 0x100ee5dd0> { string cache = 0x0, length = 237, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/2FB3329A-A658-4930-8A43-35FA7C27485A/data/Containers/Bundle/Application/49BD855E-8BC7-44A7-9A9F-EDF799D3BFC6/FairwayFlowWatch.app/PlugIns/FairwayFlowShortcut.appex/FairwayFlowShortcut" }
+			1: <string: 0x100ee4300> { string cache = 0x0, length = 16, contents = "-LaunchArguments" }
+			2: <string: 0x100ee4ae0> { string cache = 0x0, length = 132, contents = "eyJlbmhhbmNlZFNlY3VyaXR5IjpmYWxzZSwic2VydmljZU5hbWUiOiJjb20uZHJld21hbmxleS5mYWlyd2F5Zmxvdy53YXRjaGtpdGFwcC5zaG9ydGN1dCIsInR5cGUiOjF9" }
+		}
+		"_ManagedBy_Services" => <array: 0x100ee5ad0> { count = 2, capacity = 8, contents =
+			0: <string: 0x100ee5e60> { string cache = 0x0, length = 47, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut" }
+			1: <string: 0x100ee5da0> { string cache = 0x0, length = 59, contents = "com.drewmanley.fairwayflow.watchkitapp.shortcut.xpc-session" }
+		}
+	}
+	"CFBundlePackageType" => <string: 0x100ee5920> { string cache = 0x0, length = 4, contents = "XPC!" }
+}
+2026-12-31 09:20:26.752 Df log[10821:0] [com.apple.log:] log run noninteractively, parent: 1472 (launchd_sim), args: 'log' 'show' '--last' '60m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS[c] "FairwayFlowWatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMes
