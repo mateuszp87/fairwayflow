@@ -1,0 +1,26 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-31 09:20:20.285 E  FairwayFlowWatch[6845:5fbe] [com.apple.UIKit:SceneConfiguration] Info.plist contained no UIScene configuration dictionary (looking for configuration named "Default Configuration")
+2026-12-31 09:20:20.666 E  FairwayFlowWatch[6845:5fbe] [com.apple.watchkit:default] -[WKExtension setFrontmostTimeoutExtended:]:168: frontmostTimeoutExtended is no longer supported
+2026-12-31 09:20:20.666 E  FairwayFlowWatch[6845:5fbe] [com.apple.wcd:WC] WCSession has not been activated
+2026-12-31 09:21:37.838 E  FairwayFlowWatch[6845:5fbe] [com.apple.Accessibility:AXRuntimeCommon] Unknown client: FairwayFlowWatch
+2026-12-31 09:23:26.620 E  FairwayFlowWatch[6845:5fbe] [com.apple.wcd:WC] WCSession has not been activated
+2026-12-31 09:23:26.903 E  FairwayFlowWatch[6845:5fbe] [com.apple.wcd:WC] WCSession has not been activated
+2026-12-31 09:27:37.964 E  FairwayFlowWatch[6845:5fbe] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-31 09:27:38.518 E  FairwayFlowWatch[6845:5fbe] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-31 09:27:38.588 F  FairwayFlowWatch[6845:5fbe] [com.apple.renderbox:error] building pipeline path_edges-hfa15feba4 took 0.622129 seconds
+2026-12-31 09:39:58.623 E  FairwayFlowWatch[6845:5fbe] [com.apple.wcd:WC] WCSession has not been activated
+2026-12-31 09:40:00.156 E  FairwayFlowWatch[6845:5fbe] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-31 09:40:00.157 F  FairwayFlowWatch[6845:5fbe] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-31 09:40:01.992 E  FairwayFlowWatch[6845:26bef] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:02.070 E  FairwayFlowWatch[6845:2670c] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:02.125 E  FairwayFlowWatch[6845:26bda] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:02.192 E  FairwayFlowWatch[6845:2670c] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:02.255 E  FairwayFlowWatch[6845:2670c] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:02.330 E  FairwayFlowWatch[6845:26bda] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:03.425 E  FairwayFlowWatch[6845:26bda] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:03.488 E  FairwayFlowWatch[6845:2670c] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:03.564 E  FairwayFlowWatch[6845:26bda] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:04.649 E  FairwayFlowWatch[6845:26bda] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:04.696 E  FairwayFlowWatch[6845:2670c] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48
+2026-12-31 09:40:04.764 E  FairwayFlowWatch[6845:26bda] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UILabel:UIAccessibilityElement, traits 8589934593, but AXAutomationType returned 48 which maps to 48

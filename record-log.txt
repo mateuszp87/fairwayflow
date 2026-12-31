@@ -1,0 +1,5 @@
+Note: No display specified. Defaulting to display: AA863DE9-DA3E-4D9D-AC53-71204C647C1C (screenID: 1, name: LCD)
+Recording started
+Recording completed. Writing to disk.
+
+Wrote video to: /Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/walkthrough.mp4

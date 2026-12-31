@@ -1,0 +1,170 @@
+Watch: Apple Watch SE 3 (40mm) · text: 
+TIMING launch to home: 9.88 s
+TIMING Start round to tees: 1.68 s
+TIMING Tee to hole 1: 20.50 s
+TIMING Walk onto green to putt read: 4.55 s
+TIMING Score button to score page: 20.41 s
+TIMING More stats to stats: 2.19 s
+TIMING Walk to 2nd tee to the ask: 4.05 s
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' started.
+2026-12-31 09:20:14.714 xcodebuild[5333:20262] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchScreenTourTests.swift:102: error: -[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen] : Failed to not hittable: Button, {{83.0, 114.0}, {77.0, 46.0}}, label: 'End round'
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' failed (1192.733 seconds).
+Test Suite 'WatchScreenTourTests' failed at 2026-12-31 09:40:05.768.
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:40:05.769.
+Test Suite 'Selected tests' failed at 2026-12-31 09:40:05.769.
+    t =  1191.63s         Check for interrupting elements affecting "End round" Button
+    t =  1191.67s         Synthesize event
+    t =  1191.71s             Scroll element to visible
+    t =  1191.71s             Find the "End round" Button
+    t =  1191.77s             Computed hit point {-1, -1} after scrolling to visible
+    t =  1191.77s             Failed: Not hittable: Button, {{83.0, 114.0}, {77.0, 46.0}}, label: 'End round'
+    t =  1191.77s Requesting snapshot of accessibility hierarchy for app with pid 6845
+/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/UITests/WatchScreenTourTests.swift:102: error: -[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen] : Failed to not hittable: Button, {{83.0, 114.0}, {77.0, 46.0}}, label: 'End round'
+    t =  1192.22s Tear Down
+Test Case '-[FairwayFlowWatchUITests.WatchScreenTourTests testEveryScreen]' failed (1192.733 seconds).
+Test Suite 'WatchScreenTourTests' failed at 2026-12-31 09:40:05.768.
+	 Executed 1 test, with 1 failure (0 unexpected) in 1192.733 (1192.736) seconds
+Test Suite 'FairwayFlowWatchUITests.xctest' failed at 2026-12-31 09:40:05.769.
+	 Executed 1 test, with 1 failure (0 unexpected) in 1192.733 (1192.737) seconds
+Test Suite 'Selected tests' failed at 2026-12-31 09:40:05.769.
+	 Executed 1 test, with 1 failure (0 unexpected) in 1192.733 (1192.740) seconds
+2026-12-31 09:40:33.468 xcodebuild[5333:20262] [MT] IDETestOperationsObserverDebug: 1249.230 elapsed -- Testing started completed.
+2026-12-31 09:40:33.469 xcodebuild[5333:20262] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 09:40:33.469 xcodebuild[5333:20262] [MT] IDETestOperationsObserverDebug: 1249.230 sec, +1249.230 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/run.xcresult
+
+Failing tests:
+	WatchScreenTourTests.testEveryScreen()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+xcodebuild finished
+Exported 122 attachments for: WatchScreenTourTests/testEveryScreen():
+File: 493D13C5-B2C2-464E-B3F4-A913F16F27E8, suggested name: "UI Snapshot 2026-12-31 at 09.40.04 AM"
+File: 03546A1B-394F-46EB-A006-7FC900C1478B, suggested name: "UI Snapshot 2026-12-31 at 09.40.03 AM"
+File: F2FCB286-49CF-45FD-9AF6-04CB29109BC9, suggested name: "UI Snapshot 2026-12-31 at 09.40.02 AM"
+File: D7613ADD-F95F-441A-AB81-D58C79ADCA6D.png, suggested name: "068 End round?_0_E48D1039-F0C0-4F20-888C-22E861684912.png"
+File: C7F0874F-6B57-4B2F-8E59-22A9FE0F51A5, suggested name: "UI Snapshot 2026-12-31 at 09.39.59 AM"
+File: 490F5D9F-7377-450C-9F9D-E8B2710632DF, suggested name: "Synthesized Event 2026-12-31 at 09.40.00 AM"
+File: BB3EC190-2AA3-42C8-8CE5-7D1595F74529, suggested name: "UI Snapshot 2026-12-31 at 09.39.58 AM"
+File: 8E5ECAC4-07B6-4275-8786-F4F05973CF1F, suggested name: "Synthesized Event 2026-12-31 at 09.39.58 AM"
+File: 921C6374-A9EA-4AE2-95E1-1C0CA6035D6C.png, suggested name: "067 Messages_0_6CED4B87-4208-452B-B88E-2BB3EB01EE4E.png"
+File: D7293C1B-BD3E-44C1-A4D2-F62E62BD4948, suggested name: "UI Snapshot 2026-12-31 at 09.39.56 AM"
+File: A89B31B0-BA69-4B75-8C34-CA59F92D5EB1, suggested name: "Synthesized Event 2026-12-31 at 09.39.56 AM"
+File: B34F1347-73ED-4D78-8569-F7D92B666784, suggested name: "UI Snapshot 2026-12-31 at 09.39.49 AM"
+File: F3D3A740-2C04-4376-884D-B05FDC5CB6F3, suggested name: "Synthesized Event 2026-12-31 at 09.39.49 AM"
+File: A235F0E6-B938-4E55-948B-090E5902F965.png, suggested name: "066 Mark shot · top_0_902DD892-D3B6-4733-BC78-71D18DCCBCEA.png"
+File: 6871C1CD-CA44-48A3-A7CD-2BB4F73415DD, suggested name: "UI Snapshot 2026-12-31 at 09.39.10 AM"
+File: 7D3DEC72-C85C-4248-982A-E11EC0BA33CC, suggested name: "Synthesized Event 2026-12-31 at 09.39.11 AM"
+File: 5EB19CCE-C5D8-4ABE-B5FC-15B1E2BBC72C.png, suggested name: "065 Round page · scroll 6_0_E9BD4C45-4853-47D9-B1E2-6903EBBF9F36.png"
+File: A88AA466-EC87-45D9-BBA6-3004D42E3D94.png, suggested name: "064 Round page · scroll 5_0_211791CB-81D3-4348-9CC0-114A8E7E2D1A.png"
+File: 9EB220B5-DA81-4DB9-9B9C-8FA5AC75736D.png, suggested name: "063 Round page · scroll 4_0_43EEDDCC-34B0-4E6D-8D83-00C16F655498.png"
+File: C0936572-EFCD-4143-8B05-44B57543EF8E.png, suggested name: "062 Round page · scroll 3_0_5E1FE1F1-E900-4020-889A-9BD786284CE5.png"
+File: B3980F7F-C8C0-4FBE-BFD6-BE4235EA6567.png, suggested name: "061 Round page · scroll 2_0_B030E07D-D1EF-49C7-AF98-3A4E66469FA6.png"
+File: A4EA98F4-CCE1-41DE-9832-510239F4773B.png, suggested name: "060 Round page · scroll 1_0_7AD85574-6DBC-401A-ABAE-1BFE04759F8D.png"
+File: 2F5F06DE-547F-437A-A12E-01187CFBC8AE.png, suggested name: "059 Round page · top_0_EE2B887F-B3B2-41E9-B8DB-14D9ADAF4E0D.png"
+File: 281015FC-FB90-4B10-BA34-3A8A6589D87A, suggested name: "UI Snapshot 2026-12-31 at 09.36.39 AM"
+File: 104924BE-692A-4C93-9AAB-D3F85EA394E2, suggested name: "Synthesized Event 2026-12-31 at 09.36.39 AM"
+File: B584B6FC-EDE5-4CDA-81AD-E2968075FC5E, suggested name: "UI Snapshot 2026-12-31 at 09.36.37 AM"
+File: CE80A7EF-23E4-4080-89F5-F017EC21C4CB, suggested name: "Synthesized Event 2026-12-31 at 09.36.37 AM"
+File: 93BC74B0-FF05-444D-89AC-9F1FCBAA5FA8.png, suggested name: "058 Hole 2 from the tee · scroll 3_0_E9A49EAF-5E56-4559-A4D5-BEED7A008663.png"
+File: 15F10ED3-4EA0-4C7B-A708-8B90AE564BE9.png, suggested name: "057 Hole 2 from the tee · scroll 2_0_3E6BECF0-974B-4336-9AED-4C4EE6FEF922.png"
+File: 6907753A-6A6C-4D7D-BE19-E676679C7C52.png, suggested name: "056 Hole 2 from the tee · scroll 1_0_E2C64B3D-851E-4A18-9389-A00086EF524E.png"
+File: 62829307-223B-4FF8-9898-B6FD0796F430.png, suggested name: "055 Hole 2 from the tee · top_0_5ED0D371-E2CA-47E1-AE7B-8A178F9126B3.png"
+File: DF0B316B-96EF-4BB1-ADB1-B94BB610D9A3, suggested name: "UI Snapshot 2026-12-31 at 09.35.45 AM"
+File: 0683EDEF-A1FB-4E0C-B016-F18E48182996, suggested name: "Synthesized Event 2026-12-31 at 09.35.45 AM"
+File: 75E26BB7-3CEB-4EC3-80CC-A031E0505E89.png, suggested name: "054 Next tee ask · scroll 2_0_743AC322-FC08-4F1F-BCE9-C83F6EFABB79.png"
+File: 44C3589E-27E4-4694-A2F7-B6A4DB04819B.png, suggested name: "053 Next tee ask · scroll 1_0_10F944AB-0A7D-4D06-B769-F20854342FFA.png"
+File: 14A98C65-4849-4E96-9C07-943D6DEC302F.png, suggested name: "052 Next tee ask · top_0_FC4A8E5A-1E9B-451C-A6EE-A2548F3430D0.png"
+File: 8883A186-93C3-42DF-991B-C7B435D75625, suggested name: "UI Snapshot 2026-12-31 at 09.34.45 AM"
+File: 768B9791-3628-4A53-B25B-1A1AF1AA2DAF, suggested name: "Synthesized Event 2026-12-31 at 09.34.45 AM"
+File: DD15577A-0315-4A6D-9DDD-7AEEF6A7FF2C.png, suggested name: "051 Walking off_0_E10EFECF-58CB-4C75-9230-6B480DB9FA73.png"
+File: F7C4A2E1-7BF9-4747-B4EB-63E209C81234, suggested name: "UI Snapshot 2026-12-31 at 09.34.42 AM"
+File: 38538374-913B-460B-A71D-783DC22FE961, suggested name: "Synthesized Event 2026-12-31 at 09.34.42 AM"
+File: 932244D2-6D9B-4D47-B657-083151CF9E47.png, suggested name: "050 Hole 1 saved · scroll 1_0_5A38A99C-E71B-4C69-99AD-A5FE8710D1C5.png"
+File: 136C8D92-6A26-40AE-B556-5D28FD891B72.png, suggested name: "049 Hole 1 saved · top_0_B04CB101-A190-408B-A974-EA80C63E4B41.png"
+File: 555CCB66-5926-4936-A570-DEE930E5CC4C, suggested name: "UI Snapshot 2026-12-31 at 09.33.38 AM"
+File: D864809C-4697-4DD5-A8E3-242550A2692A, suggested name: "Synthesized Event 2026-12-31 at 09.33.39 AM"
+File: 9B0ADEBF-03A0-42A9-BC10-DF7152521D59, suggested name: "UI Snapshot 2026-12-31 at 09.33.25 AM"
+File: 0A090B12-AC79-4669-B389-031B0FB2FBD3, suggested name: "Synthesized Event 2026-12-31 at 09.33.25 AM"
+File: 246B43B8-5DC0-465A-A9B3-7854B8E25AC9.png, suggested name: "048 Stats picked_0_85011404-47D9-4313-A172-5892165F6F1F.png"
+File: 923BC388-BD2B-4BAE-A976-A64243BE42E3, suggested name: "UI Snapshot 2026-12-31 at 09.33.11 AM"
+File: 48FFFBDA-7DAA-484C-81BF-BB5FA37EDC17, suggested name: "Synthesized Event 2026-12-31 at 09.33.11 AM"
+File: 3B4CB0B4-735F-47B8-BAAE-F2C236170022, suggested name: "UI Snapshot 2026-12-31 at 09.32.58 AM"
+File: 63A1CA5A-5C72-443B-A2DF-7B5205727595, suggested name: "Synthesized Event 2026-12-31 at 09.32.58 AM"
+File: 94627A74-8084-4E57-86DF-997021398503, suggested name: "UI Snapshot 2026-12-31 at 09.32.39 AM"
+File: 2659E56B-A612-4174-8FCC-90B691262583, suggested name: "Synthesized Event 2026-12-31 at 09.32.39 AM"
+File: 9B07253E-9444-435F-B1A7-BC4178DBA558.png, suggested name: "047 More stats · scroll 8_0_5F28A9D9-7514-43D5-8E89-A3D2A7243771.png"
+File: 812190F1-08B3-49B4-A836-D4958076D89C.png, suggested name: "046 More stats · scroll 7_0_4B9211EA-152A-4DE8-91D4-3BD18EDAE85A.png"
+File: 685E015B-A939-4BCD-9148-0522C4128127.png, suggested name: "045 More stats · scroll 6_0_577AD833-5847-4EF3-A300-72682EBBAFD1.png"
+File: DDCC059E-ED7F-4C27-8C1A-E44C3ADC33A5.png, suggested name: "044 More stats · scroll 5_0_8593C97D-3343-4733-847F-CE21C471B3C7.png"
+File: 95B10A02-E54D-41E8-A504-8DF3E97E7A0C.png, suggested name: "043 More stats · scroll 4_0_F6C4FD11-1A0D-4759-8665-BAA7DBE0274F.png"
+File: EB636931-5780-4133-87F0-58EC03CCAE9D.png, suggested name: "042 More stats · scroll 3_0_EF5D8697-23A2-4D1E-8C3E-362D07A50F99.png"
+File: F800F90B-C737-4AD4-B44A-79F2BB2DB942.png, suggested name: "041 More stats · scroll 2_0_D2B1E415-41F4-4FF0-AAF0-224AAD82DE9B.png"
+File: CA4494D9-3B69-4D4D-84AF-37A522FD35C8.png, suggested name: "040 More stats · scroll 1_0_F94E5E9F-9927-47A1-83FA-3D0A0D5EE30D.png"
+File: 99BDA789-7F2C-452A-B788-E2B936E3B822.png, suggested name: "039 More stats · top_0_3A56AD97-DD33-4DE7-94DD-973ACF6FDF73.png"
+File: 6B329A5E-0E15-4B43-819A-D248A9DAF01B, suggested name: "UI Snapshot 2026-12-31 at 09.30.43 AM"
+File: C3DA1CB1-FD9D-4B78-B4EC-02F8E8214420, suggested name: "Synthesized Event 2026-12-31 at 09.30.44 AM"
+File: 0E9B4806-3702-4AF1-B6B4-E06A4BDBAEE7, suggested name: "UI Snapshot 2026-12-31 at 09.30.43 AM"
+File: 95A757BB-F48B-41D5-8E4C-A23C6FD82E71, suggested name: "Synthesized Event 2026-12-31 at 09.30.43 AM"
+File: 96FE7B25-A4F0-4322-BEAE-36D6CD4D769B.png, suggested name: "038 Score page · scroll 3_0_0FFB3F5F-3E41-4D41-9BEF-DF0F96F21763.png"
+File: E5C7BB28-4AFB-49FC-B750-4E7B91C07278.png, suggested name: "037 Score page · scroll 2_0_786C1064-04AF-4E63-924F-2F9A1FC72F48.png"
+File: E2DCD0DF-38B2-45C8-8B24-329D330F32C1.png, suggested name: "036 Score page · scroll 1_0_6141B0A2-12FA-40E2-B02F-5A730AAD2AB0.png"
+File: 69727C8B-B727-4DC3-8EB3-2F8C4A598A34.png, suggested name: "035 Score page · top_0_3D8F70DD-A13E-47BA-A8F8-5B370130BDAF.png"
+File: D65E8F5B-BFBC-464F-9074-11E229C1F011, suggested name: "UI Snapshot 2026-12-31 at 09.29.20 AM"
+File: 7D953D82-F30D-4437-9591-A188D412F704, suggested name: "Synthesized Event 2026-12-31 at 09.29.21 AM"
+File: 37B7D810-1B2C-4D90-98D9-FF18E6ACBD52.png, suggested name: "034 Hole 1 putt read · scroll 4_0_06CB9EB0-8FC1-4E3D-AC9E-E37ACBFB4876.png"
+File: CE7973F6-85C3-49DF-9AA5-3746652CB154.png, suggested name: "033 Hole 1 putt read · scroll 3_0_1368D65B-4F54-4B92-B3F0-62CD3AF82E48.png"
+File: 06BC513B-1EA3-4774-A134-796E7AD140E5.png, suggested name: "032 Hole 1 putt read · scroll 2_0_3C229CEC-A1EA-44B1-A8F8-6FAB608D5693.png"
+File: 9975EF0D-BA96-4A8B-86E8-8EC7D676DA59.png, suggested name: "031 Hole 1 putt read · scroll 1_0_390350DB-14E1-4797-BB64-90E17A35240D.png"
+File: 84BC67B2-70DC-4380-8B6B-177EFFF7F3FF.png, suggested name: "030 Hole 1 putt read · top_0_D628F26D-A81D-4783-AB2E-C2B61DF5B4B8.png"
+File: BE9252D0-D35F-4019-A5AA-9E539D22F364, suggested name: "UI Snapshot 2026-12-31 at 09.27.37 AM"
+File: 87735A9B-2D57-445B-8DCD-919F0C3FAF4B, suggested name: "Synthesized Event 2026-12-31 at 09.27.37 AM"
+File: 340DCB1F-EEE5-48E0-9873-8AFEE199D3AA.png, suggested name: "029 Hole 1 at 152 · scroll 6_0_7023300E-0E47-4C9F-B844-9E0B45B78F8F.png"
+File: 411DA97A-B4AA-4F7E-B46C-F20AAC0F5431.png, suggested name: "028 Hole 1 at 152 · scroll 5_0_3E4A04CB-3282-4080-9A36-8378E281E830.png"
+File: 24D659D6-F7D6-4EB3-B4D1-17041AB50352.png, suggested name: "027 Hole 1 at 152 · scroll 4_0_DA7E5B80-5F0A-4847-8246-5D3649CC0566.png"
+File: 72ED9E79-C2A3-46E3-BAB6-DE3554F3FD69.png, suggested name: "026 Hole 1 at 152 · scroll 3_0_C10DC423-313F-41E9-9E0E-4144A8CFC6EF.png"
+File: 646A2F1E-244E-4C79-A880-CE13B8B8E811.png, suggested name: "025 Hole 1 at 152 · scroll 2_0_32FB0F6A-1789-43E3-A827-DA5BF9BC72D5.png"
+File: 5C38BEE5-7F8F-4DEE-848C-B350AECBB5CF.png, suggested name: "024 Hole 1 at 152 · scroll 1_0_74C9547D-E0A2-4B9C-8B48-BC34A9C4F792.png"
+File: 1845DC16-C891-4137-8E65-89DA65124A43.png, suggested name: "023 Hole 1 at 152 · top_0_9CF79A50-2E20-450A-9C1C-8CE90B795A8A.png"
+File: A8AC8302-680B-4CDF-9903-2C127EF23C1E, suggested name: "UI Snapshot 2026-12-31 at 09.26.07 AM"
+File: D0CEA0AD-3BFD-4AEE-9453-1ACEAFD3FF1B, suggested name: "Synthesized Event 2026-12-31 at 09.26.07 AM"
+File: 747335B3-C7F8-4B44-940C-6C550A893B99, suggested name: "UI Snapshot 2026-12-31 at 09.26.05 AM"
+File: D0C850BF-07AC-4351-AD87-EE2EE1B73232, suggested name: "Synthesized Event 2026-12-31 at 09.26.06 AM"
+File: 4A013F60-0670-43D8-A829-7C415F9C469D.png, suggested name: "022 Looking at hole 2 · scroll 3_0_18D771CC-7FE5-4885-AA5F-6C27D4D7A9B8.png"
+File: 23251F4D-20FE-4526-8CAA-D981D673D574.png, suggested name: "021 Looking at hole 2 · scroll 2_0_C157F599-12F9-4E8C-A3A8-C23934586296.png"
+File: C05B7FF0-6B65-4B02-A45D-14D139D2939A.png, suggested name: "020 Looking at hole 2 · scroll 1_0_6F05A10F-5D3F-430D-B451-B495381C1D52.png"
+File: B0C8491F-2BD3-4205-95D5-F6CB61104CCF.png, suggested name: "019 Looking at hole 2 · top_0_500C92CA-971F-4D2C-A077-33D399C277ED.png"
+File: 75729E52-6E9E-444E-A7B9-A36B5EA66C4D, suggested name: "UI Snapshot 2026-12-31 at 09.24.56 AM"
+File: 608BD2E7-EE19-4155-811A-84213393A8EF, suggested name: "Synthesized Event 2026-12-31 at 09.24.56 AM"
+File: 2B6DDF4F-FB46-4DD0-BD9E-5B588B76FF4C.png, suggested name: "018 Hole 1 from the tee · scroll 6_0_A8207E8D-E473-49B7-AC1C-195CE37A774E.png"
+File: C77502F4-1202-4789-8D14-1348AFC1577B.png, suggested name: "017 Hole 1 from the tee · scroll 5_0_1DA1962E-5781-49AF-97C4-F78D886ACAC4.png"
+File: 5E70C3FF-E5F8-4078-B4E5-884879BAC072.png, suggested name: "016 Hole 1 from the tee · scroll 4_0_A4A4C1CF-90AC-4183-B3DF-A68653CB349B.png"
+File: 2A4924B0-7426-4F1C-9E36-4107856940BA.png, suggested name: "015 Hole 1 from the tee · scroll 3_0_66B636F1-27A0-4505-A000-37C866298072.png"
+File: C45B3C12-4F73-475D-8918-0A30CAEA04A7.png, suggested name: "014 Hole 1 from the tee · scroll 2_0_F3060725-E100-4C9B-91CB-17CF58D1372F.png"
+File: 7AF8573A-6390-4794-8AF0-66A4A88252C4.png, suggested name: "013 Hole 1 from the tee · scroll 1_0_43285AEA-7D47-420C-807E-C84D6D3F97B5.png"
+File: 6C3C6933-FB62-42CB-B04E-7A6F4EFE02AB.png, suggested name: "012 Hole 1 from the tee · top_0_CD592E3A-7D1F-4AD8-BF3C-E245C38D98CB.png"
+File: 26C8C94C-5D00-4255-A230-5A73E83DFABA, suggested name: "UI Snapshot 2026-12-31 at 09.23.26 AM"
+File: 131878D1-8A17-4ACE-ADB3-D647FC9010BF, suggested name: "Synthesized Event 2026-12-31 at 09.23.26 AM"
+File: 1508D697-A314-4BAA-AD67-CF5E0CB5A4E6.png, suggested name: "011 Tees · scroll 6_0_7AC0585C-7B6A-441C-BC27-D39EBCA8F9DD.png"
+File: 561F6129-43D7-4226-A8CC-8AF1E9B23AFE.png, suggested name: "010 Tees · scroll 5_0_2793C52C-16EA-4D1E-B502-6FA391CE06C6.png"
+File: 996B3922-B8B1-4B27-B3A3-A397A13811E4.png, suggested name: "009 Tees · scroll 4_0_A43820E0-2F8F-4AE0-BA21-AA86B9C8CED8.png"
+File: 1442A233-460E-42D7-8891-2250237CC52F.png, suggested name: "008 Tees · scroll 3_0_74834ED8-FB54-4D7A-A814-90F862DCE29D.png"
+File: 1B4C9400-F625-47C6-9B99-186AD19763CA.png, suggested name: "007 Tees · scroll 2_0_8464B9D1-1E74-467A-8C1C-7942F5FB55F4.png"
+File: 3099A666-89ED-49A1-9982-F926B0CF722E.png, suggested name: "006 Tees · scroll 1_0_9C28C600-D17E-44B8-9D84-A0AB4F6CBDFC.png"
+File: 62954C11-C411-43C2-8ED7-A02EBA4EE85C.png, suggested name: "005 Tees · top_0_7221DC7C-3E0E-414F-B820-DA9219950EEB.png"
+File: 3FC7AE6D-3221-4F5F-A9D5-749EEF3CAACD, suggested name: "UI Snapshot 2026-12-31 at 09.21.37 AM"
+File: 3378E71C-A76E-4FF2-9FDE-03D85A1C3827, suggested name: "Synthesized Event 2026-12-31 at 09.21.38 AM"
+File: A2C0C03E-2BA8-4C46-B9FD-B886DC118D56.png, suggested name: "004 Home · scroll 3_0_987B1025-2DE5-4D6E-AB2A-B1BF31C02855.png"
+File: 736D82C4-74D6-44D1-B83B-61ECE61005AF.png, suggested name: "003 Home · scroll 2_0_CF588B49-FABD-4E27-A113-AA772F4A104A.png"
+File: 4822764E-C605-43F8-AEE8-F306A0EBBB0B.png, suggested name: "002 Home · scroll 1_0_CECEFD84-4431-4639-A3C6-C2608F2EE0E8.png"
+File: B8B44A78-A995-4C51-9BF8-9EF16B435A06.png, suggested name: "001 Home · top_0_7C71EFB6-A285-400E-B172-400C43BD7B12.png"
+File: 521F4C55-8909-4206-8053-C8E32493B351.mp4, suggested name: "Screen Recording 2026-12-31 at 09.20.13 AM.mp4"
+File: 71F1B793-34F2-45E7-934D-E787E5E4769C.txt, suggested name: "App UI hierarchy for com.drewmanley.fairwayflow_0_636DBBE3-2F28-4A7D-9D6D-13BF8495CFDC.watchkitapp"
+File: 61EAF989-992C-453B-8C98-8E322C3EFFFE, suggested name: "UI Snapshot 2026-12-31 at 09.40.04 AM"
+
+Generated manifest file with attachment details: /Users/runner/work/fairwayflow/fairwayflow/mobile/watchOS/qa/shots/manifest.json
