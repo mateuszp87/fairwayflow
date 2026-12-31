@@ -643,6 +643,13 @@ func ordinal(_ n: Int) -> String { let t = n % 100; let s = (11...13).contains(t
 func toPar(_ d: Int) -> String { d == 0 ? "E" : d > 0 ? "+\(d)" : "\(d)" }
 func scoreName(_ n: Int, _ par: Int) -> String { n == 1 ? "Hole in one" : n <= par - 3 ? "Albatross" : n == par - 2 ? "Eagle" : n == par - 1 ? "Birdie" : n == par ? "Par" : n == par + 1 ? "Bogey" : n == par + 2 ? "Double bogey" : "\(toPar(n - par))" }
 
+// Plain buttons answered only on their text, so the empty middle of a row (More stats, tees)
+// did nothing. This makes the whole row tappable and dims it while pressed, so a tap feels answered.
+struct Pressable: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.contentShape(Rectangle()).opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
 // Double Tap (Series 9, Ultra 2 and later) presses the main button of a screen.
 struct PrimaryTap: ViewModifier {
     func body(content: Content) -> some View {
@@ -656,7 +663,7 @@ struct BigButton: View {
             HStack(spacing: 6) { if let icon { Image(systemName: icon) }; Text(title).fontWeight(.semibold) }
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.plain).background(tint, in: Capsule())
+        .buttonStyle(Pressable()).background(tint, in: Capsule())
     }
 }
 struct Panel<Content: View>: View {
@@ -698,8 +705,8 @@ struct WatchHome: View {
         .overlay(alignment: .bottomLeading) {
             if Demo.on {
                 HStack(spacing: 4) {
-                    Button { model.demoNext() } label: { demoPill("Walk ›") }.buttonStyle(.plain).accessibilityIdentifier("demo.next").accessibilityLabel("Demo walk")
-                    if model.active { Button { model.page = (model.page + 1) % 3 } label: { demoPill("Page ›") }.buttonStyle(.plain).accessibilityIdentifier("demo.page").accessibilityLabel("Demo page") }
+                    Button { model.demoNext() } label: { demoPill("Walk ›") }.buttonStyle(Pressable()).accessibilityIdentifier("demo.next").accessibilityLabel("Demo walk")
+                    if model.active { Button { model.page = (model.page + 1) % 3 } label: { demoPill("Page ›") }.buttonStyle(Pressable()).accessibilityIdentifier("demo.page").accessibilityLabel("Demo page") }
                 }.padding(.leading, 14)
             }
         }
@@ -727,11 +734,11 @@ struct WatchStartHome: View {
                 if let first = sorted.first {
                     NavigationLink { WatchPickTee(course: first) } label: {
                         Label("Start round", systemImage: "flag.fill").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 46)
-                    }.buttonStyle(.plain).background(forest, in: Capsule())
+                    }.buttonStyle(Pressable()).background(forest, in: Capsule())
                     NavigationLink { WatchPickTee(course: first) } label: {
                         Panel { VStack(alignment: .leading, spacing: 1) { Text(first.name).font(.headline).lineLimit(2); Text(whereText(first)).font(.caption2).foregroundStyle(.secondary) } }
-                    }.buttonStyle(.plain)
-                    if sorted.count > 1 { NavigationLink("Other courses") { WatchCourseList(courses: Array(sorted.dropFirst())) }.font(.footnote).buttonStyle(.plain).foregroundStyle(.secondary) }
+                    }.buttonStyle(Pressable())
+                    if sorted.count > 1 { NavigationLink("Other courses") { WatchCourseList(courses: Array(sorted.dropFirst())) }.font(.footnote).buttonStyle(Pressable()).foregroundStyle(.secondary) }
                 } else {
                     Panel { Text("Open a course on your iPhone once, and you can start it here.").font(.footnote) }
                 }
@@ -768,7 +775,7 @@ struct WatchPickTee: View {
                         }
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(t.name == course.tee ? forest : panel, in: RoundedRectangle(cornerRadius: 13))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(Pressable())
                 }
                 Text("Rating / slope from the course’s scorecard.").font(.caption2).foregroundStyle(.secondary)
             }
@@ -804,7 +811,7 @@ struct WatchHoleTitle: View {
         return parts.joined(separator: " · ")
     }
     private func circle(_ icon: String, _ name: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 34, height: 34).background(control, in: Circle()) }.buttonStyle(.plain).accessibilityLabel(name)
+        Button(action: action) { Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 34, height: 34).background(control, in: Circle()) }.buttonStyle(Pressable()).accessibilityLabel(name)
     }
 }
 struct WatchHolePage: View {
@@ -856,6 +863,8 @@ struct WatchHolePage: View {
                 }
             }
         }
+        // Each hole opens at the top: the old scroll position carried over and cut off the yards.
+        .id(model.shownHole)
     }
     // The layup number: how far to hit to leave 100 to the middle of the green.
     private func layup(_ middle: Double, _ u: String) -> String? {
@@ -906,7 +915,7 @@ struct WatchPuttRead: View {
                 Text(w.line).font(.footnote.weight(.semibold)).foregroundStyle(leaf).multilineTextAlignment(.center).accessibilityIdentifier("putt.words")
                 Text([w.hill, w.brk].compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
             } else { Text("Reading the green…").font(.caption2).foregroundStyle(.secondary) }
-            if placed != nil { Button("Use my GPS spot") { placed = nil }.font(.caption2).buttonStyle(.plain).foregroundStyle(leaf) }
+            if placed != nil { Button("Use my GPS spot") { placed = nil }.font(.caption2).buttonStyle(Pressable()).foregroundStyle(leaf) }
             else { Text("Tap the green to move the ball").font(.system(size: 10)).foregroundStyle(.secondary) }
             Text("\(pinWords(hole.pin)) · survey guide").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
@@ -1005,13 +1014,13 @@ struct WatchScorePage: View {
                     HStack(spacing: 4) {
                         ForEach(0...4, id: \.self) { k in
                             Button { putts = putts == k ? nil : k } label: { Text("\(k)").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
-                                .buttonStyle(.plain).background(putts == k ? forest : control, in: RoundedRectangle(cornerRadius: 10)).disabled(k >= strokes && k > 0)
+                                .buttonStyle(Pressable()).background(putts == k ? forest : control, in: RoundedRectangle(cornerRadius: 10)).disabled(k >= strokes && k > 0)
                                 .accessibilityLabel("\(k) putts")
                         }
                     }
                     Button { statsOpen = true } label: {
                         HStack { Text("More stats").font(.footnote); Spacer(); Text(statsLine).font(.caption2).foregroundStyle(.secondary); Image(systemName: "chevron.right").font(.caption2) }.padding(.vertical, 4)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(Pressable())
                     if used > strokes { Text("Putts and shots add up to more than \(strokes).").font(.caption2).foregroundStyle(.orange) }
                     BigButton(title: "Save hole \(n)") {
                         model.save(hole: n, strokes: strokes, fairway: par > 3 ? fairway : nil, green: green ?? inferredGreen(strokes, putts, par), chips: chips, putts: putts, sand: sand, pen: pen)
@@ -1039,7 +1048,7 @@ struct WatchScorePage: View {
         return [par > 3 ? fairway.map { $0 == "hit" ? "FW" : "FW \($0.prefix(1).uppercased())" } : nil, g.map { $0 == "hit" ? "GIR" : "No GIR" }].compactMap { $0 }.joined(separator: " · ")
     }
     private func step(_ icon: String, _ name: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: { action(); WKInterfaceDevice.current().play(.click) }) { Image(systemName: icon).font(.title3.weight(.bold)).frame(width: 44, height: 44).background(control, in: Circle()) }.buttonStyle(.plain).accessibilityLabel(name)
+        Button(action: { action(); WKInterfaceDevice.current().play(.click) }) { Image(systemName: icon).font(.title3.weight(.bold)).frame(width: 44, height: 44).background(control, in: Circle()) }.buttonStyle(Pressable()).accessibilityLabel(name)
     }
 }
 // On in regulation is strokes minus putts at most par minus two. A putt from the fringe
@@ -1083,22 +1092,22 @@ struct WatchStats: View {
     }
     private func pick(_ key: String, _ icon: String, _ name: String) -> some View {
         Button { fairway = fairway == key ? nil : key } label: { Image(systemName: icon).font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 36) }
-            .buttonStyle(.plain).background(fairway == key ? forest : control, in: RoundedRectangle(cornerRadius: 10)).accessibilityLabel("Fairway \(name)")
+            .buttonStyle(Pressable()).background(fairway == key ? forest : control, in: RoundedRectangle(cornerRadius: 10)).accessibilityLabel("Fairway \(name)")
     }
     private func side(_ key: String, _ label: String) -> some View {
         Button { green = green == key ? nil : key } label: { Text(label).font(.footnote.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 32) }
-            .buttonStyle(.plain).background(green == key ? forest : control, in: RoundedRectangle(cornerRadius: 10)).accessibilityLabel(key == "hit" ? "On the green" : "Missed \(label.lowercased())")
+            .buttonStyle(Pressable()).background(green == key ? forest : control, in: RoundedRectangle(cornerRadius: 10)).accessibilityLabel(key == "hit" ? "On the green" : "Missed \(label.lowercased())")
     }
     private func choice(_ label: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(label).font(.headline).frame(maxWidth: .infinity, minHeight: 36) }.buttonStyle(.plain).background(on ? forest : control, in: RoundedRectangle(cornerRadius: 10))
+        Button(action: action) { Text(label).font(.headline).frame(maxWidth: .infinity, minHeight: 36) }.buttonStyle(Pressable()).background(on ? forest : control, in: RoundedRectangle(cornerRadius: 10))
     }
     private func count(_ label: String, _ value: Binding<Int?>) -> some View {
         HStack {
             Text(label).font(.footnote)
             Spacer()
-            Button { value.wrappedValue = max(0, (value.wrappedValue ?? 0) - 1) } label: { Image(systemName: "minus").frame(width: 30, height: 30).background(control, in: Circle()) }.buttonStyle(.plain).accessibilityLabel("Fewer \(label.lowercased())")
+            Button { value.wrappedValue = max(0, (value.wrappedValue ?? 0) - 1) } label: { Image(systemName: "minus").frame(width: 30, height: 30).background(control, in: Circle()) }.buttonStyle(Pressable()).accessibilityLabel("Fewer \(label.lowercased())")
             Text("\(value.wrappedValue ?? 0)").font(.headline.monospacedDigit()).frame(width: 22)
-            Button { value.wrappedValue = min(9, (value.wrappedValue ?? 0) + 1) } label: { Image(systemName: "plus").frame(width: 30, height: 30).background(control, in: Circle()) }.buttonStyle(.plain).accessibilityLabel("More \(label.lowercased())")
+            Button { value.wrappedValue = min(9, (value.wrappedValue ?? 0) + 1) } label: { Image(systemName: "plus").frame(width: 30, height: 30).background(control, in: Circle()) }.buttonStyle(Pressable()).accessibilityLabel("More \(label.lowercased())")
         }
     }
 }
@@ -1135,7 +1144,7 @@ struct WatchRoundPage: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
                     tile("scope", "Mark shot") { shot = model.markShot(); shotOpen = shot != nil }
                     if model.course?.phone != nil { tile("phone.fill", "Call course") { model.call() } }
-                    NavigationLink { WatchMessages(list: s?.messages ?? []) } label: { tileLabel("envelope.fill", (s?.messages.count ?? 0) > 0 ? "Messages · \(s?.messages.count ?? 0)" : "Messages") }.buttonStyle(.plain)
+                    NavigationLink { WatchMessages(list: s?.messages ?? []) } label: { tileLabel("envelope.fill", (s?.messages.count ?? 0) > 0 ? "Messages · \(s?.messages.count ?? 0)" : "Messages") }.buttonStyle(Pressable())
                     if s?.courseConnected == true { tile("hand.raised.fill", "Tell staff") { request = "hand" } }
                     tile("stop.fill", "End round") { ending = true }
                 }
@@ -1176,7 +1185,7 @@ struct WatchRoundPage: View {
         VStack(alignment: .leading, spacing: 2) { Image(systemName: icon).font(.body); Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.8) }
             .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).padding(.horizontal, 9).background(panel, in: RoundedRectangle(cornerRadius: 13))
     }
-    private func tile(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View { Button(action: action) { tileLabel(icon, title) }.buttonStyle(.plain) }
+    private func tile(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View { Button(action: action) { tileLabel(icon, title) }.buttonStyle(Pressable()) }
 }
 struct WatchCardCell: View {
     let hole: Int; let par: Int; let strokes: Int?
@@ -1212,7 +1221,7 @@ struct WatchShotSheet: View {
                 Text("Shot \(model.shotCount) · hole \(model.round?.hole ?? 1)").font(.caption2).foregroundStyle(.secondary)
             }
             BigButton(title: "Done") { dismiss() }
-            Button("Undo") { model.undoShot(); dismiss() }.buttonStyle(.plain).font(.footnote).foregroundStyle(.secondary)
+            Button("Undo") { model.undoShot(); dismiss() }.buttonStyle(Pressable()).font(.footnote).foregroundStyle(.secondary)
         }
     }
 }
@@ -1238,7 +1247,7 @@ struct WatchNextAsk: View {
                         }
                     }
                     BigButton(title: "Go to hole \(n)") { model.go(to: n) }
-                    Button("Not yet") { model.nextAsk = nil }.buttonStyle(.plain).foregroundStyle(.secondary)
+                    Button("Not yet") { model.nextAsk = nil }.buttonStyle(Pressable()).foregroundStyle(.secondary)
                 }
             }
         }
