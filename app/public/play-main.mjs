@@ -22,6 +22,9 @@ import { Ready } from './checkin.mjs';
 import { Welcome } from './welcome.mjs';
 import { AllCourses, notCourse } from './nearmap.mjs';
 import { weatherAt } from '../shared/ground.mjs';
+import { teeSpots } from '../shared/teebox.mjs';
+import { cupOf } from './map.mjs';
+import { coursePack, watchRound } from './watch-pack.mjs';
 
 watch(); flushReports();
 
@@ -187,6 +190,26 @@ function App() {
   };
   useEffect(() => { const c = query.get('c'); if (c) open({ id: c }); }, []);
   useEffect(() => { const f = () => redraw(n => n + 1); addEventListener('ff-round', f); return () => removeEventListener('ff-round', f); }, []);
+  // Apple Watch: the courses played lately go to the watch, so a round can start there without the phone.
+  // A round started on the watch opens here as the open round, with the watch's own id, then its scores come in.
+  useEffect(() => {
+    const W = globalThis.FF_NATIVE?.companion; if (!W?.library) return;
+    const packs = kept().slice(0, 4).map(c => R.read(`ff-map-${c.id}`, null)).filter(Boolean).map(m => { const last = R.pastRounds().find(x => x.course === m.id)?.tee, tee = m.tees?.find(t => t.name === last) || m.tees?.[Math.floor(((m.tees?.length || 1) - 1) / 2)]; try { return coursePack(m, { tee, units: R.units() === 'metres' ? 'metres' : 'yards', phone: m.info?.phone || null, teeSpots: h => teeSpots(m, h), cup: h => cupOf(m.holes[h - 1]), hazards: (h, from) => R.hazards(m, m.holes[h - 1], from), rate: R.rateOf }); } catch { return null; } }).filter(Boolean);
+    if (packs.length) W.library(packs);
+    let on = true;
+    const take = async () => {
+      const items = (await W.pending().catch(() => [])).filter(x => x.kind === 'start'), item = items.sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (!on || !item) return;
+      const open1 = R.openRound(), m = R.read(`ff-map-${item.course}`, null);
+      if (open1 && String(open1.id) === String(item.roundId)) { W.ack(items.map(x => x.id)).catch(() => {}); return; }
+      if (!m) return; // the phone has not got that course any more; the watch keeps the round and its scores
+      const round = watchRound(R.newRound, m, item); if (!round) return;
+      if (open1 && !open1.done && Object.values(open1.scores || {}).some(x => x?.strokes?.[0])) { try { R.shelve(typed(await getCourse({ id: open1.course })), open1); } catch { /* kept as it is */ } }
+      R.write('ff-round', round); W.ack(items.map(x => x.id)).catch(() => {});
+      go.current({ id: m.id });
+    };
+    take(); const stop = W.queued?.(take);
+    return () => { on = false; stop?.(); };
+  }, []);
   // The browser's own back button goes from a course to the list, the way anyone would expect.
   useEffect(() => { const back = () => { const c = new URLSearchParams(location.search).get('c'); if (!c) { setMap(null); key.current = null; document.title = 'Fairway Flow'; } else if (!on.current) go.current({ id: c }); }; addEventListener('popstate', back); return () => removeEventListener('popstate', back); }, []);
   const on = useRef(null), go = useRef(open); on.current = map; go.current = open;

@@ -1,0 +1,101 @@
+name: Watch walkthrough
+# Runs the real watch app on a watch simulator in demo mode (Pine Ridge, no phone), drives a whole
+# round with a UI test, and records the screen. The video, screenshots and test log go to the
+# qa-recordings branch, replaced each run. Nothing here is published or shipped.
+on:
+  workflow_dispatch:
+  push:
+    branches: [watch-own-gps]
+    paths:
+      - 'mobile/watchOS/**'
+      - '.github/workflows/watch-qa.yml'
+permissions:
+  contents: write
+concurrency:
+  group: watch-qa
+  cancel-in-progress: true
+jobs:
+  record:
+    runs-on: macos-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: walkthrough, size: large, text: '', test: 'FairwayFlowWatchUITests/WatchWalkthroughTests', branch: qa-recordings }
+          - { name: tour-small, size: small, text: '', test: 'FairwayFlowWatchUITests/WatchScreenTourTests', branch: qa-small }
+          - { name: tour-large, size: large, text: '', test: 'FairwayFlowWatchUITests/WatchScreenTourTests', branch: qa-large }
+          - { name: tour-small-big-text, size: small, text: 'UICTContentSizeCategoryXXL', test: 'FairwayFlowWatchUITests/WatchScreenTourTests', branch: qa-bigtext }
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - run: xcodegen generate
+        working-directory: mobile/watchOS
+      - name: Pick and boot a watch simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(k,x) for k,v in d.items() if 'watchOS' in k for x in v]
+          import re
+          newest=max(k for k,_ in c); c=[x for k,x in c if k==newest]
+          mm=lambda x:int((re.search(r'(\d+)mm',x['name']) or [0,0])[1]) + (100 if 'Ultra' in x['name'] else 0)
+          c.sort(key=mm); pick=c[0] if '${{ matrix.size }}'=='small' else c[-1]
+          print(pick['udid']); sys.stderr.write(newest+' '+pick['name']+'\n')
+          open('/tmp/simname','w').write(pick['name'])")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # Keep the watch app on screen between taps (the default goes back to the clock after 2 minutes).
+          xcrun simctl spawn "$UDID" defaults write com.apple.Carousel ReturnToClockTimeout -int 3600 || true
+      - name: Build for testing
+        working-directory: mobile/watchOS
+        run: |
+          mkdir -p qa
+          set +e
+          xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build-for-testing > qa/build-full.txt 2>&1
+          echo "build exit $?" >> qa/build-full.txt
+          grep -E " error: |BUILD (SUCCEEDED|FAILED)|TEST BUILD|build exit" qa/build-full.txt | sort -u | head -60 > qa/build-errors.txt
+          cat qa/build-errors.txt
+          exit 0
+      - name: Record the walkthrough
+        working-directory: mobile/watchOS
+        env:
+          TEST_RUNNER_FF_TEXT: ${{ matrix.text }}
+        run: |
+          mkdir -p qa/shots
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 --force qa/walkthrough.mp4 > qa/record-log.txt 2>&1 &
+          REC=$!
+          sleep 4
+          set +e
+          mkdir -p qa/frames
+          ( n=0; while true; do n=$((n+1)); xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot "qa/frames/$(printf %04d $n).png" >/dev/null 2>&1; sleep 6; done ) &
+          SNAP=$!
+          xcodebuild -project FairwayFlowWatch.xcodeproj -scheme FairwayFlowWatch -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -only-testing:${{ matrix.test }} test-without-building -resultBundlePath qa/run.xcresult > qa/test-full.txt 2>&1 &
+          TEST=$!
+          for i in $(seq 1 270); do kill -0 $TEST 2>/dev/null || break; sleep 10; done
+          kill -0 $TEST 2>/dev/null && { echo "stopped after 45 minutes" >> qa/test-full.txt; kill -INT $TEST; sleep 20; }
+          kill $SNAP 2>/dev/null
+          echo "xcodebuild finished" >> qa/test-full.txt
+          sleep 2; kill -INT $REC; sleep 6
+          echo "Watch: $(cat /tmp/simname) · text: ${{ matrix.text }}" > qa/test-log.txt
+          grep -E "TIMING" qa/test-full.txt >> qa/test-log.txt
+          grep -E "error|failed|passed|Could not find|NOT REACHED|MISSING|XCTAssert|Test Case" qa/test-full.txt | tail -120 >> qa/test-log.txt
+          tail -30 qa/test-full.txt >> qa/test-log.txt
+          sleep 15; mkdir -p qa/crashes; find ~/Library/Logs/DiagnosticReports -mmin -90 \( -name "*FairwayFlow*" -o -name "*Jetsam*" \) -exec cp {} qa/crashes/ \; 2>/dev/null; ls qa/crashes >> qa/test-log.txt
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 60m --style compact --predicate 'process == "FairwayFlowWatch" AND (messageType == fault OR messageType == error OR eventMessage CONTAINS[c] "fatal")' > qa/app-log.txt 2>&1 || true
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 60m --style compact --predicate 'eventMessage CONTAINS[c] "FairwayFlowWatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "jetsam")' > qa/system-log.txt 2>&1 || true
+          xcrun xcresulttool export attachments --path qa/run.xcresult --output-path qa/shots >> qa/test-log.txt 2>&1 || echo "no attachments export" >> qa/test-log.txt
+          ls -la qa qa/shots | head -80
+          exit 0
+      - name: Save to the qa-recordings branch
+        if: always()
+        working-directory: mobile/watchOS/qa
+        run: |
+          rm -rf run.xcresult build-full.txt
+          git init -q && git checkout -q -b ${{ matrix.branch }}
+          git config user.name "watch-qa" && git config user.email "watch-qa@users.noreply.github.com"
+          echo "${{ matrix.name }} for ${{ github.sha }} on $(date -u)" > README.txt
+          git add -A && git commit -qm "${{ matrix.name }} for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.branch }}

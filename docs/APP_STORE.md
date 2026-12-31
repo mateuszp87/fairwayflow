@@ -13,7 +13,7 @@ The phone apps live in `mobile/`. They are the golfer app from `app/public`, wra
 
 1. **Apple Developer Program**, $99 a year, in your name or a company's. A company account (needs a D-U-N-S number) shows the company as the seller; an individual account shows your name.
 2. **Google Play Console**, $25 once.
-3. **Pick the app id.** `com.fairwayflow.app` is a placeholder. `com.playfairwayflow.app` matches the domain you own. It cannot change after release.
+3. **Pick the app id.** The App Store record lives on Drew Manley's developer team, so the iPhone app is `com.drewmanley.fairwayflow` (watch: `.watchkitapp`). It cannot change after the first upload.
 4. **A Mac with Xcode**, or let GitHub build the iPhone app on its Mac machines once the signing keys are added as repository secrets (you add them; Claude never handles keys).
 
 ## Store listing (draft)
